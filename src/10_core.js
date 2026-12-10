@@ -51,6 +51,8 @@ function buildLevel(){
   ent('lore', 25, 50, { text: 'The Veilwrights bound their oaths in heartstone and gave them weight. A vow that cannot be lifted was never a vow.', hint: 'X strikes, three in a chain. Hold up or, in the air, down to aim. C raises the hammer for a heavy slam that breaks weak stone.' });
   ent('lore', 7, 39, { text: 'We sealed the first vial where only a shadow could pass. If you read this, you have become one.' });
   ent('elixir', 5, 39, { id: 0 });
+  // the camp: three who were never Tuned
+  ent('npc', 13, 50, { who: 'nell', flip: true }); ent('npc', 17, 48, { who: 'orren', ox: 10 }); ent('npc', 22, 50, { who: 'rue', ox: -6 });
   fill(27, 50, 28, 51, CRACK); carve(27, 52, 28, 56);
   carve(22, 57, 40, 60); carve(41, 59, 47, 60);
   ent('lore', 24, 61, { text: 'Below the Nave the roots have found the old conduits and drink the light out of them. The Sovereign does not look down here.' });

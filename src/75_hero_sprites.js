@@ -94,8 +94,20 @@ function heroFrame(h, t){
   if(run) return { s: 'grun', i: Math.floor((((h.runPhase / 6.2832) % 1 + 1) % 1) * RUN_POSES), run: true };
   return P(0, { idle: true });
 }
+// the ward's facets, over his head: shown while it is up, and while any of them is still growing back
+function drawWard(hx, feet){
+  var h = hero, i, x, y = feet - 108, on, grow;
+  var WM = wardMax(); if(h.dead || (h.ward >= WM && !(h.guardT > 0))) return;
+  for(i = 0; i < WM; i++){
+    x = hx + (i - (WM - 1) / 2) * 12; on = i < h.ward; grow = i === h.ward ? clamp(h.wardT / wardRegen(), 0, 1) : 0;
+    ctx.beginPath(); ctx.moveTo(x, y - 6); ctx.lineTo(x + 4.5, y); ctx.lineTo(x, y + 6); ctx.lineTo(x - 4.5, y); ctx.closePath();
+    ctx.fillStyle = on ? '#ff6a86' : 'rgba(20,10,24,0.75)'; ctx.fill();
+    if(grow > 0){ ctx.save(); ctx.clip(); ctx.fillStyle = 'rgba(255,106,134,0.55)'; ctx.fillRect(x - 5, y + 6 - 12 * grow, 10, 12 * grow); ctx.restore(); }
+    ctx.strokeStyle = on ? 'rgba(255,226,232,0.95)' : (h.gbreak > 0 && G.frame % 8 < 4 ? '#ff5a6e' : 'rgba(210,160,180,0.6)'); ctx.lineWidth = 1; ctx.stroke();
+  }
+}
 function drawGuard(hx, feet, face, t){
-  var h = hero, pop = clamp(h.guardT / 6, 0, 1), par = h.guardT <= 10 ? 1 : 0, r = 46 * (0.6 + 0.4 * pop);
+  var h = hero, pop = clamp(h.guardT / 6, 0, 1), par = h.guardT <= PARRY_T ? 1 : 0, r = 46 * (0.6 + 0.4 * pop);
   ctx.save(); ctx.translate(hx + face * 6, feet - 38); ctx.scale(face, 1); ctx.globalCompositeOperation = 'lighter';
   for(var i = 0; i < 5; i++){
     var a0 = -1.15 + i * 0.46, a1 = a0 + 0.42, rr = r + Math.sin(t * 6 + i) * 1.5;
@@ -258,6 +270,7 @@ function drawHero(t, al){
   if(hm && hm[3]) drawBigHammer(hmp[0], hmp[1], hma, fs, 1);
   ctx.restore();
   if(f.guard) drawGuard(hx, feet, face, t);
+  drawWard(hx, feet);
   // the eyes burn: a tight ember that breathes, flaring on a strike or while focusing. Kept small so the white mask stays the brightest shape on him
   var ey = cm.eyes && cm.eyes[f.i];
   if(ey && !flash){ var ep = cellPt(cm, ey[0], ey[1], hx, fy, fxs, sx, sy, f.spin ? 0 : rot), ex2 = ep[0], ey2 = ep[1], fl = 0.5 + 0.12 * Math.sin(t * 5.3) + 0.06 * Math.sin(t * 13.1) + (a ? 0.3 : 0) + (h.focusT > 0 ? 0.35 : 0) + (h.dashT > 0 ? 0.25 : 0);

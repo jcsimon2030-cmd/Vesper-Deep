@@ -213,6 +213,23 @@ function drawGhostsRig(){
 
 // ---------- enemies ----------
 function whiteOut(x, y, w, h){ ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(255,255,255,0.75)'; ctx.beginPath(); ctx.ellipse(x, y, w, h, 0, 0, 6.283); ctx.fill(); ctx.restore(); }
+// How hard the dust is holding on: a thin bar over it that fills from the middle as blows shake it, and, once its grip is broken, a mark that it stands open
+// (closing as the dust gets its hold back).
+function drawGrip(e, cx, t){
+  if(e.dying || e.dead) return;
+  var m = gripMax(e), top = foeBox(e).y - 12, w = 36, u, s;
+  if(e.state === 'stagger'){
+    u = clamp(1 - e.t / (e.type === 'sentinel' ? 170 : 100), 0, 1); s = 7 + 1.5 * Math.sin(t * 10);
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.translate(cx, top - 8); ctx.rotate(0.7854);
+    ctx.strokeStyle = 'rgba(255,224,150,' + (0.45 + 0.5 * u) + ')'; ctx.lineWidth = 2; ctx.strokeRect(-s, -s, s * 2, s * 2); ctx.fillStyle = 'rgba(255,244,210,0.95)'; ctx.fillRect(-2.5, -2.5, 5, 5); ctx.restore();
+    ctx.fillStyle = 'rgba(8,10,20,0.7)'; ctx.fillRect(cx - w / 2 - 1, top + 5, w + 2, 4); ctx.fillStyle = '#fff0c0'; ctx.fillRect(cx - w * u / 2, top + 6, w * u, 2);
+    glowAt('gold', cx, top - 8, 64, 0.5); return;
+  }
+  if(!m || !(e.grip > 0.05)) return;
+  u = clamp(e.grip / m, 0, 1);
+  ctx.fillStyle = 'rgba(8,10,20,0.7)'; ctx.fillRect(cx - w / 2 - 1, top - 1, w + 2, 5);
+  ctx.fillStyle = u > 0.66 ? '#ffb24a' : '#ffe2a0'; ctx.fillRect(cx - w * u / 2, top, w * u, 3);
+}
 function drawEnemies(t){
   for(var i = 0; i < enemies.length; i++){
     var e = enemies[i], cx = e.x + e.w / 2, by = e.y + e.h;
@@ -225,7 +242,7 @@ function drawEnemies(t){
     else if(e.type === 'sentinel') drawSentinel(e, cx, by, t);
     else drawSpitter(e, cx, e.y, t);
     ctx.restore();
-    drawDustOn(e, t);
+    drawDustOn(e, t); drawGrip(e, cx, t);
     // the flash of a blow: bright for an instant, then out of the way so the flinch can be seen
     if(fl){ var gw = Math.min(e.w, 40), ga = clamp((e.flash - 4) / 5, 0, 1); glowAt('white', cx, e.y + e.h / 2, gw * 2.1, 0.55 * ga); glowAt('gold', cx, e.y + e.h / 2, gw * 4.4, 0.7 * ga); }
   }
@@ -314,7 +331,7 @@ function drawSpitterRig(e, cx, top, t){
 }
 function drawBossRig(t){
   var b = boss; if(!b || b.dead || (b.state === 'sleep' && !G.fight && Math.abs(b.x - RX - VIEW_W / 2) > 800)) return;
-  var st = b.state, tell = b.glow, p2 = b.phase === 2, grounded = st === 'grounded' || st === 'stuck' || st === 'shockTell', sleep = st === 'sleep';
+  var st = b.state, tell = b.glow, p2 = b.phase === 2, grounded = st === 'grounded' || st === 'stuck' || st === 'fell' || st === 'shockTell', sleep = st === 'sleep';
   var flap = sleep ? -0.9 : (grounded ? 0.5 + Math.sin(t * 2) * 0.04 : Math.sin(b.wing) * 0.5), dive = st === 'dive' || st === 'slamFall';
   if(dive) flap = -0.7;
   ctx.save(); ctx.translate(b.x, b.y); if(sleep) ctx.scale(1, -1);
@@ -352,7 +369,7 @@ function drawBossRig(t){
   glowAt(p2 ? 'red' : 'violet', b.x - 15, b.y - 11, 44, 0.8); glowAt(p2 ? 'red' : 'violet', b.x + 15, b.y - 11, 44, 0.8);
   addLight(b.x, b.y, 260 + tell * 120, 0.8);
   if(b.flash > 0) whiteOut(b.x, b.y, 50, 44);
-  if(st === 'stuck' || st === 'grounded'){ ctx.fillStyle = 'rgba(255,240,180,' + (0.6 + 0.4 * Math.sin(t * 10)) + ')'; ctx.font = 'bold 20px ' + FONT; ctx.textAlign = 'center'; ctx.fillText('✦', b.x, b.y - 84); }
+  if(st === 'stuck' || st === 'grounded' || st === 'fell'){ ctx.fillStyle = 'rgba(255,240,180,' + (0.6 + 0.4 * Math.sin(t * 10)) + ')'; ctx.font = 'bold 20px ' + FONT; ctx.textAlign = 'center'; ctx.fillText('✦', b.x, b.y - 84); }
   // telegraph lines
   if(st === 'diveTell'){ ctx.save(); ctx.globalAlpha = 0.25 + 0.25 * Math.sin(b.t * 0.8); ctx.strokeStyle = eye; ctx.lineWidth = 3; ctx.setLineDash([10, 12]); ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.quadraticCurveTo(clamp(heroCX(), ARENA.x0 + 90, ARENA.x1 - 90), 2 * (FLOOR_Y - 56) - (b.y + FLOOR_Y - 290) / 2, b.side > 0 ? ARENA.x0 + 90 : ARENA.x1 - 90, FLOOR_Y - 290); ctx.stroke(); ctx.restore(); }
   if(st === 'slamTell' || st === 'slamTrack'){ ctx.save(); ctx.globalAlpha = st === 'slamTell' ? 0.5 : 0.18; ctx.fillStyle = eye; ctx.fillRect(b.x - 3, b.y + 40, 6, FLOOR_Y - b.y - 40); ctx.beginPath(); ctx.ellipse(b.x, FLOOR_Y - 2, 70, 7, 0, 0, 6.283); ctx.fill(); ctx.restore(); }
@@ -379,6 +396,7 @@ function drawItems(t){
     if(x < RX - 160 || x > RX + VIEW_W + 160 || y < RY - 160 || y > RY + VIEW_H + 200) continue;
     var hit = e.hitT > 0 ? e.hitT / 40 : 0, wob = Math.sin(e.hitT * 0.9) * hit * 0.25;
     switch(e.type){
+      case 'npc': drawNpc(e, t); break;
       case 'lore':
         poly([x - 13, y, x - 11, y - 28, x - 4, y - 36, x + 6, y - 35, x + 12, y - 26, x + 13, y], '#33495a', 2); poly([x - 13, y, x - 11, y - 28, x - 4, y - 36, x - 3, y], '#4a667a', 0);
         ctx.strokeStyle = 'rgba(150,240,255,' + (0.5 + 0.4 * Math.sin(t * 2 + e.ph)) + ')'; ctx.lineWidth = 1.5;

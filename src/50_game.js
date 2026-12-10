@@ -23,7 +23,7 @@ function writeSave(){
     var sh = ''; for(var i = 0; i < G.gotShard.length; i++) sh += G.gotShard[i] ? '1' : '0';
     var gates = {}; for(var k in L.gates) if(L.gates[k].perm) gates[k] = 1;
     localStorage.setItem(SAVE_KEY, JSON.stringify({ v: 1, way: G.way, veil: hero.veil, elixirs: G.elixirs, shards: sh, gates: gates, cracks: G.cracks, bossDead: G.bossDead,
-      time: G.time, hits: G.hits, deaths: G.deaths, res: hero.res, lore: G.loreSeen, freed: G.freed, ex: Array.prototype.slice.call(explored) }));
+      time: G.time, hits: G.hits, deaths: G.deaths, res: hero.res, lore: G.loreSeen, freed: G.freed, morrow: G.morrow ? 1 : 0, spent: G.spent || 0, cape: G.cape || 0, maps: G.maps || {}, rue: G.rue ? 1 : 0, finds: G.finds || {}, met: G.met || {}, ex: Array.prototype.slice.call(explored) }));
   }catch(e){}
 }
 function wipeSave(){ try{ localStorage.removeItem(SAVE_KEY); }catch(e){} }
@@ -31,17 +31,17 @@ function wipeSave(){ try{ localStorage.removeItem(SAVE_KEY); }catch(e){} }
 function newGame(save){
   L = buildLevel();
   enemies = []; shots = []; parts = []; waves = []; rocks = []; ghosts = [];
-  G.gotShard = new Uint8Array(L.shards.length); G.freed = {}; G.freedN = 0; G.elixirs = {}; G.cracks = []; G.loreSeen = {}; G.way = 'hollow';
+  G.gotShard = new Uint8Array(L.shards.length); G.freed = {}; G.freedN = 0; G.elixirs = {}; G.cracks = []; G.loreSeen = {}; G.way = 'hollow'; G.morrow = 0; G.spent = 0; G.cape = 0; G.maps = {}; G.rue = 0; G.finds = {}; G.met = {};
   G.time = 0; G.hits = 0; G.deaths = 0; G.bossDead = false; G.fight = false; G.sealOpen = false; G.won = false; G.shardCount = 0; G.freeze = 0; G.seq = 0;
   explored = new Uint8Array(Math.ceil(L.W / 4) * Math.ceil(L.H / 4));
   hero = makeHero(L.spawn.px, L.spawn.py);
   var h = hero;
   h.hp = 5; h.maxHp = 5; h.res = 3; h.resMax = 6; h.invuln = 0; h.flash = 0; h.atk = null; h.comboN = 0; h.comboT = 0; h.atkBuf = 0; h.heavyBuf = 0;
-  h.focusT = 0; h.guardT = 0; h.gbreak = 0; h.safeX = h.x; h.safeY = h.y; h.dead = false; h.runPhase = 0; h.landT = 0; h.idleT = 0; h.wallT = 0; h.stepT = 0;
+  h.focusT = 0; h.guardT = 0; h.gbreak = 0; h.ward = WARD_MAX; h.wardT = 0; h.passT = 0; h.safeX = h.x; h.safeY = h.y; h.dead = false; h.runPhase = 0; h.landT = 0; h.idleT = 0; h.wallT = 0; h.stepT = 0;
   h.hairX = 0; h.hairY = 0; h.cape = null; h.ox = h.x; h.oy = h.y; h.blockT = 0; h.djT = 0; h.djDir = 1;
   if(save){
     G.way = save.way || 'hollow'; h.veil = !!save.veil; G.elixirs = save.elixirs || {}; G.cracks = save.cracks || []; G.bossDead = !!save.bossDead;
-    G.time = save.time || 0; G.hits = save.hits || 0; G.deaths = save.deaths || 0; G.loreSeen = save.lore || {}; G.freed = save.freed || {}; G.freedN = Object.keys(G.freed).length; h.res = save.res != null ? save.res : 3;
+    G.time = save.time || 0; G.hits = save.hits || 0; G.deaths = save.deaths || 0; G.loreSeen = save.lore || {}; G.morrow = save.morrow ? 1 : 0; G.spent = save.spent || 0; G.cape = save.cape || 0; G.maps = save.maps || {}; G.rue = save.rue ? 1 : 0; G.finds = save.finds || {}; G.met = save.met || {}; G.freed = save.freed || {}; G.freedN = Object.keys(G.freed).length; h.res = save.res != null ? save.res : 3;
     if(save.shards) for(var i = 0; i < G.gotShard.length; i++) if(save.shards.charAt(i) === '1'){ G.gotShard[i] = 1; G.shardCount++; }
     G.cracks.forEach(function(ix){ if(L.grid[ix] === CRACK) L.grid[ix] = AIR; });
     for(var k in (save.gates || {})) if(L.gates[k]){ setGate(L, k, true); L.gates[k].perm = true; }
@@ -49,12 +49,12 @@ function newGame(save){
     G.sealOpen = !!(save.gates && save.gates.seal);
     if(G.bossDead){ setGate(L, 'seal', true); setGate(L, 'exit', true); }
   }
-  h.resMax = 6 + Object.keys(G.elixirs).length;
-  items = L.ents.filter(function(e){ return ['lore', 'way', 'elixir', 'relic', 'bell', 'tone', 'mural', 'lever', 'bulb', 'exit'].indexOf(e.type) >= 0; });
+  h.resMax = 6 + Object.keys(G.elixirs).length; h.ward = wardMax();
+  items = L.ents.filter(function(e){ return ['npc', 'lore', 'way', 'elixir', 'relic', 'bell', 'tone', 'mural', 'lever', 'bulb', 'exit'].indexOf(e.type) >= 0; });
   items.forEach(function(e){ e.ph = h2(e.c, e.r, 1) * 6.28; e.hitT = 0; e.got = false; if(e.type === 'elixir' && G.elixirs[e.id]) e.got = true; if(e.type === 'relic' && h.veil) e.got = true; if(e.type === 'lever' && L.gates[e.opens].open) e.pulled = true; });
   mural = items.filter(function(e){ return e.type === 'mural'; })[0]; tones = items.filter(function(e){ return e.type === 'tone'; });
   mural.cueT = 0; mural.lit = -1; mural.solved = L.gates.sq.open;
-  placeAtWay(G.way);
+  placeAtWay(G.way); morrowNew();
   spawnEnemies();
   cam.x = clamp(h.x - VIEW_W / 2, 0, L.pxW - VIEW_W); cam.y = clamp(h.y - VIEW_H * 0.6, 0, L.pxH - VIEW_H);
   G.region = null; G.banner = null; G.toast = null; G.lore = null;
@@ -88,21 +88,38 @@ function spawnEnemies(){
 }
 
 // ---------- hurting and healing the hero ----------
+// The ward. Raised in the last moments before a blow lands (PARRY_T ticks) it turns the blow back and breaks the grip of whatever struck: that one is open, and
+// one clean note lets it go. Held, it stops light blows from the front, and each one it stops costs a facet of it (WARD_MAX); the last facet goes with the blow
+// it stops, and the ward is down until one grows back. A heavy blow goes through a held ward and breaks it outright.
+var WARD_MAX = 3, PARRY_T = 12;
+// Nell's work on the cape: a fourth facet, then a ward that knits back sooner
+function wardMax(){ return WARD_MAX + (G.cape >= 1 ? 1 : 0); }
+function wardRegen(){ return hero.guardT > 0 ? (G.cape >= 2 ? 104 : 150) : (G.cape >= 2 ? 56 : 84); }
+function wardBreak(gx, gy){
+  var h = hero; h.ward = 0; h.wardT = 0; h.gbreak = 50; h.guardT = 0;
+  ring(gx, gy, 64, 'rgba(255,90,110,0.9)', 18); burst(gx, gy, 14, '#ff5a6e', 6, 'shard', 30, 5); sfx('gbreak'); shake(6, -h.face, 0);
+  toastOnce('wardbreak', 'The ward is broken. It grows back a facet at a time: turn blows at the last moment, or dash through them.');
+}
 function hurtHero(dmg, fromX, noKnock, src){
   var h = hero;
   if(h.dead || h.invuln > 0 || h.dashT > 0 || G.freeze > 0) return false;
   if(h.guardT > 0 && !noKnock && (fromX - (h.x + h.w / 2)) * h.face >= -8){
     var gx = h.x + h.w / 2 + h.face * 30, gy = h.y + 22;
-    if(h.guardT <= 10){
-      // parry: a guard raised at the last moment turns the blow back
-      h.invuln = 26; hitstop(8); shake(5, h.face, 0); addRes(1); sfx('reflect'); sfx('block'); G.flash = Math.max(G.flash, 0.25); G.parries = (G.parries || 0) + 1;
-      ring(gx, gy, 70, 'rgba(255,236,190,0.95)', 20); burst(gx, gy, 16, '#ffe9b0', 6, 'spark', 22, 3);
-      if(src && src !== boss && !src.dead && src.type){ if(src.type === 'sentinel'){ src.guard = false; src.state = 'stagger'; src.t = 0; src.hitT = 10; sfx('shatter'); } else hitEnemy(src, 1, 'fwd', h.x + h.w / 2); }
+    if(h.guardT <= PARRY_T){
+      // parry: a ward raised at the last moment turns the blow back, and breaks the grip of the dust in whatever threw it
+      h.invuln = 30; hitstop(9); shake(6, h.face, 0); addRes(1); sfx('parry'); G.flash = Math.max(G.flash, 0.3); G.parries = (G.parries || 0) + 1; h.ward = Math.min(wardMax(), h.ward + 1); h.wardT = 0; h.parryT = 16;
+      ring(gx, gy, 70, 'rgba(255,236,190,0.95)', 20); ring(gx, gy, 34, 'rgba(255,255,255,0.95)', 12); burst(gx, gy, 16, '#ffe9b0', 6, 'spark', 22, 3); part(gx, gy, 0, 0, 10, 70, '#fff6dc', 'star', 0);
+      if(src === boss) bossParried(); else if(src && !src.dead && !src.dying && src.type) gripBreak(src, true);
+      toastOnce('parry', 'Turned. Its grip is broken: strike now, and one clean note lets it go.');
       return 'parry';
     }
-    if(dmg < 2){ h.invuln = 18; h.knockVX = -h.face * 3.6; hitstop(3); sfx('block'); burst(gx, gy, 8, '#ff9ab0', 4, 'spark', 16, 3); G.blocks = (G.blocks || 0) + 1; return 'guard'; }
-    // a heavy blow breaks the guard, but the shield eats half of it
-    dmg = 1; h.gbreak = 45; ring(gx, gy, 60, 'rgba(255,90,110,0.9)', 18); burst(gx, gy, 14, '#ff5a6e', 6, 'shard', 30, 5); sfx('block');
+    if(dmg < 2){
+      h.invuln = 18; h.knockVX = -h.face * 3.6; hitstop(3); burst(gx, gy, 8, '#ff9ab0', 4, 'spark', 16, 3); G.blocks = (G.blocks || 0) + 1; h.wardT = 0;
+      if(--h.ward <= 0) wardBreak(gx, gy); else sfx('block');
+      return 'guard';
+    }
+    // a heavy blow breaks the ward outright, but the ward eats half of it
+    dmg = 1; wardBreak(gx, gy);
   }
   h.guardT = 0;
   h.hp -= dmg; G.hits++; h.invuln = 80; h.flash = 10; h.atk = null; h.plunge = false; h.focusT = 0; h.root = 0;
@@ -114,7 +131,7 @@ function hurtHero(dmg, fromX, noKnock, src){
 }
 function respawn(){
   hero.dead = false; hero.hp = hero.maxHp; hero.invuln = 90; hero.plunge = false; hero.atk = null; hero.lock = 0; hero.knockVX = 0;
-  placeAtWay(G.way); spawnEnemies(); G.fade = 1;
+  placeAtWay(G.way); spawnEnemies(); morrowHome(); G.fade = 1;
   cam.x = clamp(hero.x - VIEW_W / 2, 0, L.pxW - VIEW_W); cam.y = clamp(hero.y - VIEW_H * 0.6, 0, L.pxH - VIEW_H);
 }
 function addRes(v){ hero.res = Math.min(hero.resMax, hero.res + v); }
@@ -312,8 +329,11 @@ function heroTick(){
     if(h.focusT >= 54){ h.focusT = 0; h.res -= 3; h.hp++; sfx('heal'); ring(heroCX(), heroCY(), 80, 'rgba(255,150,170,0.9)', 26); burst(heroCX(), heroCY(), 16, '#ff9ab0', 4, 'glow', 34, 4, -0.03); }
   } else h.focusT = 0;
   // guard: raise the crystal ward. Raised just in time it parries; held, it stops light blows from the front
-  if(h.gbreak > 0) h.gbreak--;
-  if(!frozen && held.guard && h.onGround && !a && h.dashT <= 0 && h.focusT === 0 && h.lock <= 0 && !(h.gbreak > 0) && !jp && !ja && !dp && h.atkBuf <= 0 && h.heavyBuf <= 0){
+  if(h.gbreak > 0) h.gbreak--; if(h.parryT > 0) h.parryT--;
+  if(h.ward < wardMax() && ++h.wardT >= wardRegen()){ h.ward++; h.wardT = 0; if(h.ward === 1) sfx('guard'); }
+  // the dash goes through the lesser Tuned: for a moment after it he is still passing through them, and is carried out of the far side
+  if(h.dashT > 0) h.passT = 14; else if(h.passT > 0) h.passT--;
+  if(!frozen && held.guard && h.ward > 0 && h.onGround && !a && h.dashT <= 0 && h.focusT === 0 && h.lock <= 0 && !(h.gbreak > 0) && !jp && !ja && !dp && h.atkBuf <= 0 && h.heavyBuf <= 0){
     if(!h.guardT){ sfx('guard'); h.guardT = 0; }
     h.guardT++; h.root = 2;
     if(held.left && !held.right) h.face = -1; else if(held.right && !held.left) h.face = 1;
@@ -386,7 +406,7 @@ function heroTick(){
 
 // ---------- pickups, waystones, lore, gates ----------
 function itemsTick(){
-  var h = hero, cx = heroCX(), cy = heroCY(), i, e;
+  var h = hero, cx = heroCX(), cy = heroCY(), i, e, talk = false;
   for(i = 0; i < L.shards.length; i++){
     if(G.gotShard[i]) continue; var s = L.shards[i], d = dist(s[0], s[1], cx, cy);
     if(d < 150 && d > 26){ s[0] += (cx - s[0]) / d * Math.max(0, (90 - d)) * 0.08; s[1] += (cy - s[1]) / d * Math.max(0, (90 - d)) * 0.08; }
@@ -396,7 +416,8 @@ function itemsTick(){
   for(i = 0; i < items.length; i++){
     e = items[i]; if(e.hitT > 0) e.hitT--;
     var near = Math.abs(e.px - cx) < 46 && Math.abs(e.py - 30 - cy) < 60;
-    if(e.type === 'lore' && Math.abs(e.px - cx) < 70 && Math.abs(e.py - 30 - cy) < 70){ G.lore = e; G.loreSeen[e.uid] = 1; }
+    if(e.type === 'npc'){ if(npcTick(e)) talk = true; continue; }
+    if(e.type === 'lore' && !talk && Math.abs(e.px - cx) < 70 && Math.abs(e.py - 30 - cy) < 70){ G.lore = e; G.loreSeen[e.uid] = 1; }
     else if(e.type === 'way'){
       if(near && G.way !== e.id){ G.way = e.id; writeSave(); }
       if(near && h.onGround){ G.prompt = 'Down: rest at the waystone'; if(take('down') || (held.down && h.idleT > 6 && !e.rested)){ e.rested = true; h.hp = h.maxHp; G.way = e.id; spawnEnemies(); writeSave(); sfx('rest'); e.hitT = 60; toast('Rested. The cavern stirs again.'); ring(e.px, e.py - 40, 100, 'rgba(160,240,255,0.8)', 40); } }
@@ -476,5 +497,5 @@ function tick(){
   if(G.hitstop > 0){ G.hitstop--; hero.ox = hero.x; hero.oy = hero.y; cam.px = cam.x; cam.py = cam.y; return 'hold'; }
   if(G.freeze > 0){ G.freeze--; if(G.freeze % 6 === 0) part(heroCX() + rnd(-40, 40), hero.y + hero.h, 0, -rnd(1, 3), 40, 3, '#d9b0ff', 'glow', -0.03); }
   if(!G.won) G.time += 1 / 60;
-  heroTick(); enemiesTick(); bossTick(); shotsTick(); itemsTick(); ambientTick(); partsTick(); dustTick(); cameraTick();
+  heroTick(); enemiesTick(); bossTick(); shotsTick(); itemsTick(); ambientTick(); partsTick(); dustTick(); morrowTick(); cameraTick();
 }

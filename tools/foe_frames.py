@@ -1,6 +1,7 @@
 # Cuts the generated 4x3 enemy sheets into registered frames.
 #   python3 -I tools/foe_frames.py <sheets_dir> [preview_dir]
-# in:  <sheets>/out_<name>.png, guide_<name>.png, guide.json     out: art/fr_<name>.webp, art/frames.json
+# in:  <sheets>/out_<name>.png, guide_<name>.png, guide.json     out: art/fr_<name>.webp, art/frames.json,
+#      <sheets>/anchors.json (each frame's anchor in sheet pixels and the stored scale: tools/free_frames.py registers the armor-off drawings to these)
 import sys, json, os, numpy as np, cv2
 from PIL import Image
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -11,7 +12,7 @@ DX = {'tender': [0,0,0,0,0,0,0,26,46,14,-12,0], 'courier': [0,0,0,0,0,6,-10,0,0,
 PAINT_H = {'tender': 300, 'courier': 250, 'warden': 300}
 def fftcorr(a, b):
     fa = np.fft.rfft2(a); fb = np.fft.rfft2(b); c = np.fft.irfft2(fa * np.conj(fb), s=a.shape); return c
-out = {}; GL = {}
+out = {}; GL = {}; AN = {}
 for name in ('tender', 'courier', 'warden'):
     an = A[name]; im = np.array(Image.open(sd + '/out_%s.png' % name).convert('RGBA')).astype(np.float32)
     a = np.clip((im[..., 3] - 24) / (232 - 24), 0, 1); im[..., 3] = a * 255
@@ -68,7 +69,7 @@ for name in ('tender', 'courier', 'warden'):
             keep = [j for j in range(1, kb) if sb[j][4] >= 0.12 * sb[1:, 4].max()]; big = cv2.dilate(np.isin(lb, keep).astype(np.uint8), ke); ys_, xs_ = np.nonzero(big)
             cores.append([round(float(xs_.min() - fxs), 1), round(float(ys_.min() - fys), 1), round(float(xs_.max() + 1 - fxs), 1), round(float(ys_.max() + 1 - fys), 1)])
         else: cores.append([round(-fxs, 1), round(-fys, 1), round(fr.shape[1] - fxs, 1), round(fr.shape[0] - fys, 1)])
-        frames.append((fr, fxs, fys))
+        frames.append((fr, fxs, fys)); AN.setdefault(name, {'k': kst, 'a': []})['a'].append([float(ax), float(ay)])
         log.append('  %2d shift %+4d %+4d score %.3f  best s %.2f  bottom-floor %+3d  size %dx%d' % (i, dx, dy, sc, best[i], bottom - ROWY[r] - an['floor'], w2, h2))
     print(name, 'scale vs guide %.3f' % s, 'store k %.3f' % kst); print('\n'.join(log))
     # shelf-pack the atlas
@@ -97,4 +98,5 @@ for name in ('tender', 'courier', 'warden'):
             sh[ys0:ys1, xs0:xs1] = (sub[..., :3] * al + sh[ys0:ys1, xs0:xs1] * (1 - al)).astype(np.uint8)
         Image.fromarray(sh).save(pv + '/reg_%s.png' % name)
 json.dump(GL, open(sd + '/glows.json', 'w'))
+json.dump(AN, open(sd + '/anchors.json', 'w'))
 json.dump(out, open(root + '/art/frames.json', 'w'), separators=(',', ':'))

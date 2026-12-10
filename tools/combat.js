@@ -4,7 +4,7 @@ const { chromium } = require('playwright');
   const b = await chromium.launch(); const p = await b.newPage({ viewport:{width:960,height:540} });
   const errs=[]; p.on('pageerror',e=>errs.push(e.message)); p.on('console',m=>{ if(m.type()==='error') errs.push(m.text()); });
   await p.goto('file://'+__dirname+'/../debug.html'); await p.waitForTimeout(1500); await p.keyboard.press('Enter'); await p.waitForTimeout(1200);
-  await p.evaluate(()=>{ window.__man=true; });
+  await p.evaluate(()=>{ window.__man=true; window.__g.morrow.mode='off'; });
   const r = await p.evaluate(()=>{ const g=window.__g,h=g.hero,out={}; g.step(40); const X0=h.x,Y0=h.y;
     const pick={tender:e=>e.type==='slime'&&e.tall&&!e.big, courier:e=>e.type==='spitter'&&e.ground, warden:e=>e.type==='sentinel'};
     const reset=()=>{ h.x=X0; h.y=Y0; h.vx=h.vy=0; h.hp=h.maxHp; h.invuln=0; h.atk=null; h.face=1; h.dead=false; h.knockVX=0; g.enemies.forEach(o=>{ if(Math.abs(o.x-X0)<3000){ o.x-=9000; if(o.hx!=null) o.hx-=9000; } }); g.shots&&(g.shots.length=0); g.step(30); h.x=X0; h.y=Y0; h.invuln=0; h.hp=h.maxHp; };

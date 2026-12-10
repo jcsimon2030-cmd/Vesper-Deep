@@ -21,6 +21,32 @@ function foeStrike(e){
   if(e.type === 'sentinel' && e.state === 'strike' && e.t >= 2 && e.t <= 8) return e.dir > 0 ? { x: cx + 8, y: e.y - 8, w: 100, h: e.h + 8 } : { x: cx - 108, y: e.y - 8, w: 100, h: e.h + 8 };
   return null;
 }
+// ---------- grip: how hard the dust is holding on. Blows shake it, a turned blow (a parry) breaks it outright; with its grip broken the thing stands open,
+// and the next note goes clean through: the lesser ones are let go by it, a Warden takes it like three. ----------
+function lowTier(e){ return e.type !== 'sentinel' && e.type !== 'boss'; }
+function gripMax(e){ return e.type === 'boss' ? 10 : e.type === 'sentinel' ? 6 : e.mite ? 0 : e.big ? 5 : (e.type === 'slime' && e.tall ? 4 : 3); }
+function gripAdd(e, v){
+  if(e.dead || e.dying || !gripMax(e) || e.state === 'stagger') return;
+  if(e.type === 'boss'){ if(e.inv || /^(sleep|intro|dying|rage|fell|stuck|grounded)$/.test(e.state)) return; e.grip = (e.grip || 0) + v * 0.5; e.gripT = 0; if(e.grip >= gripMax(e)) bossFell(); return; }
+  e.grip = (e.grip || 0) + v; e.gripT = 0; if(e.grip >= gripMax(e)) gripBreak(e, false);
+}
+function gripBreak(e, parry){
+  if(e.dead || e.dying) return;
+  var cx = e.x + e.w / 2, cy = e.y + e.h * 0.4;
+  e.grip = 0; e.gripT = 0; e.state = 'stagger'; e.t = 0; e.hitT = 10; e.vx = 0; e.rip = false; if(e.vy < -2.5) e.vy = -2.5; e.kvx = (cx < heroCX() ? -1 : 1) * (parry ? 5 : 2.5);
+  if(e.type === 'sentinel') e.guard = false;
+  sfx('break'); ring(cx, cy, 84, 'rgba(255,214,130,0.9)', 22); burst(cx, cy, 14, '#ffe2a0', 6, 'spark', 24, 3); if(!parry) hitstop(5);
+  G.breaks = (G.breaks || 0) + 1;
+  toastOnce('open', 'Its grip is broken. Strike now: one clean note and the dust lets go.');
+}
+// the warning before a blow lands: gold for one the ward will hold, red for one that goes through a held ward (turn it at the last moment, or be elsewhere)
+function glint(x, y, red){ part(x, y, 0, 0, 12, 64, red ? '#ff6a7e' : '#ffd98a', 'star', 0); ring(x, y, 30, red ? 'rgba(255,90,110,0.95)' : 'rgba(255,214,130,0.95)', 12); if(seen(x, y, 40)) sfx('glint', red ? 1 : 0); }
+// a dash taken straight through a blow as it lands: it finds nothing there, and whatever threw it is wrong-footed
+function slipped(e){
+  if(e.slipF && G.frame - e.slipF < 40) return; e.slipF = G.frame;
+  sfx('slip'); addRes(0.5); gripAdd(e, 2); G.slips = (G.slips || 0) + 1; part(heroCX(), heroCY(), 0, 0, 10, 50, '#c9d8ff', 'star', 0);
+  toastOnce('slip', 'Through it. A dash taken through a blow wrong-foots whatever threw it.');
+}
 function painted(e){ return (e.type === 'slime' && e.tall) || (e.type === 'spitter' && e.ground) || e.type === 'sentinel'; }
 // everything but the little mites goes down before it breaks: the walkers fold, the flier and the ceiling singer drop out of the air
 function falls(e){ return painted(e) || e.type === 'shrieker' || e.type === 'spitter'; }
@@ -30,24 +56,31 @@ function hitEnemy(e, dmg, kind, fromX){
   if(e.type === 'boss'){
     if(e.inv || e.state === 'sleep' || e.state === 'intro' || e.state === 'dying') return 'none';
     if(e.state === 'stuck' || e.state === 'grounded') dmg = Math.ceil(dmg * 1.5);
+    if(e.state === 'fell') dmg = dmg * 2;
   }
   if(e.type === 'sentinel' && e.guard && e.state !== 'stagger'){
     var front = (fromX - ecx) * e.dir > 0;
-    if(kind === 'heavy' || kind === 'burst'){ e.guard = false; e.state = 'stagger'; e.t = 0; sfx('shatter'); burst(ecx + e.dir * 20, e.y + 34, 18, '#bfe9ff', 6, 'shard', 40, 5); dmg = kind === 'heavy' ? 2 : 1; toastOnce('broke', 'Guard broken. Strike while it kneels.'); }
-    else if(front && kind === 'fwd') return 'block';
+    if(kind === 'heavy' || kind === 'burst'){ e.guard = false; e.state = 'stagger'; e.t = 0; e.grip = 0; e.rip = true; sfx('shatter'); burst(ecx + e.dir * 20, e.y + 34, 18, '#bfe9ff', 6, 'shard', 40, 5); dmg = kind === 'heavy' ? 2 : 1; toastOnce('broke', 'Guard broken. Strike while it kneels.'); }
+    else if(front && kind === 'fwd'){ gripAdd(e, 1); return 'block'; }   // every blow the shield turns still shakes the hold on him
   }
+  // open: the note goes clean through
+  var rip = e.type !== 'boss' && e.state === 'stagger' && !e.rip && kind !== 'bolt';
+  if(rip){ e.rip = true; dmg = e.type === 'sentinel' ? dmg + 3 : Math.max(dmg, e.hp); }
   e.hp -= dmg; e.flash = 9; e.hitT = 14;
   var kdir = ecx < fromX ? -1 : 1; e.kdir = kdir;
   // struck: knocked back and out of whatever it was doing, for long enough to read
-  if(e.type === 'slime'){ e.kvx = kdir * (kind === 'heavy' ? 8 : 4.5); if(e.tall){ e.state = 'hurt'; e.t = 0; e.hurtDur = kind === 'heavy' ? 24 : 15; } else { e.state = 'recover'; e.t = 20; } }
-  if(e.type === 'shrieker'){ e.state = 'rise'; e.t = 0; e.kvx = kdir * 5; e.cool = 70; }
-  if(e.type === 'spitter'){ e.state = e.ground ? 'hurt' : 'cool'; e.t = 0; e.cool = 60; }
+  var open = e.state === 'stagger';
+  if(e.type === 'slime'){ e.kvx = kdir * (kind === 'heavy' ? 8 : 4.5); if(open){} else if(e.tall){ e.state = 'hurt'; e.t = 0; e.hurtDur = kind === 'heavy' ? 24 : 15; } else { e.state = 'recover'; e.t = 20; } }
+  if(e.type === 'shrieker' && !open){ e.state = 'rise'; e.t = 0; e.kvx = kdir * 5; e.cool = 70; }
+  if(e.type === 'spitter' && !open){ e.state = e.ground ? 'hurt' : 'cool'; e.t = 0; e.cool = 60; }
   if(e.type === 'sentinel' && kind === 'heavy') e.kvx = kdir * 3;
   // nothing is broken: the note goes in where the hammer met the shell and the dust is driven out of the far side
   var cp = dustHit(e, kind, dmg, fromX);
   burst(cp[0], cp[1], 4, '#fff1c8', 4, 'spark', 12, 3);
   hitstop(kind === 'heavy' ? 4 : 3); shake(kind === 'heavy' ? 8 : 4, kdir, 0); sfx('hit'); sfx('toll', kind === 'heavy' || kind === 'burst' ? 1 : 0); part(cp[0], cp[1], 0, 0, 8, kind === 'heavy' ? 56 : 40, '#fff6dc', 'star', 0);
   if(e.type !== 'boss') toastOnce('dust', 'The hammer breaks nothing. Its note shakes the dust out of them: strike until it lets go.');
+  if(rip){ hitstop(11); shake(10, kdir, 0); G.flash = Math.max(G.flash, 0.35); sfx('riposte'); addRes(1); G.ripostes = (G.ripostes || 0) + 1; ring(cp[0], cp[1], 120, 'rgba(255,236,190,0.95)', 26); ring(cp[0], cp[1], 60, 'rgba(255,255,255,0.95)', 14); toll(cp[0], cp[1], 0, 150, true); }
+  else if(e.hp > 0) gripAdd(e, kind === 'heavy' || kind === 'bolt' ? 3 : (kind === 'burst' || dmg >= 2 ? 2 : 1));
   if(e.hp <= 0) killEnemy(e);
   return 'hit';
 }
@@ -86,19 +119,20 @@ function enemiesTick(){
     if(e.dead){ enemies.splice(i, 1); continue; }
     var ecx = e.x + e.w / 2, ecy = e.y + e.h / 2, dx = hx - ecx, dy = hy - ecy, ad = Math.abs(dx), mv;
     if(e.dying){
-      // folding up: it slides back a little, sinks, and the shell breaks where it lies
+      // let go: a painted one is rocked back a step and stays on its feet while the dust is driven out of it; the others fold up and break where they land
       e.t++; if(e.flash > 0) e.flash--; if(e.hitT > 0) e.hitT--; e.vy = Math.min(14, (e.vy || 0) + 0.55);
       moveBox(L, e, e.kvx, 0, false); e.kvx *= 0.86; mv = moveBox(L, e, 0, e.vy, false);
       if(!painted(e)){ e.anim += 1 / 60; if(mv.hitY > 0 || e.t >= 80 || touchesSpike(L, e)) shatterFoe(e, true); continue; }
       if(mv.hitY) e.vy = 0;
-      if(e.t === 24){ dust(ecx, e.y + e.h, 5, 0); sfx('land'); }
       // what got out of the big ones without dying: two knots of it, loose
       if(e.big && e.t === SW_HIT + 2) for(var mi = -1; mi <= 1; mi += 2) enemies.push({ type: 'slime', w: 26, h: 20, hp: 1, big: false, mite: true, state: 'recover', t: 30, dir: mi, x: ecx - 13 + mi * 26, y: e.y + e.h - 150, vx: mi * 3, vy: -5, flash: 0, dead: false, kvx: 0, ph: Math.random() * 6, maxHp: 1, onGround: false, anim: 0 });
+      if(e.t === SHED_T) shedStart(e);
       if(e.t >= FREE_T) releaseFoe(e);
       continue;
     }
     if(ad > 900 || Math.abs(dy) > 620) continue;
     if(e.flash > 0) e.flash--; if(e.hitT > 0) e.hitT--; e.t++; e.anim += 1 / 60;
+    if(e.grip > 0 && ++e.gripT > 110) e.grip = Math.max(0, e.grip - 0.03);
     var alive = !h.dead, hb = heroHurt(), sb;
     if(e.type === 'slime'){
       e.vy = Math.min(14, e.vy + 0.55);
@@ -108,14 +142,15 @@ function enemiesTick(){
           if(!e.rest){ e.rest = 70 + ((e.ph * 9) | 0); e.gt = (e.ph * 12) | 0; }
           e.gt++; if(e.gt > 46 + e.rest){ e.gt = 1; e.rest = 64 + ((Math.random() * 60) | 0); }
           e.vx = e.gt <= 46 ? e.dir * (e.big ? 2.75 : 2.37) * clamp(Math.min(e.gt, 47 - e.gt) / 5, 0.25, 1) : 0;
-          if(e.onGround && !groundAhead(e, e.dir)){ e.dir = -e.dir; e.vx = 0; e.gt = 46 + e.rest - 18; }
+          if(e.onGround && (!groundAhead(e, e.dir) || npcAhead(e))){ e.dir = -e.dir; e.vx = 0; e.gt = 46 + e.rest - 18; }
         } else {
           e.vx = e.dir * (e.mite ? 1.1 : 0.7);
           if(e.onGround && !groundAhead(e, e.dir)) e.dir = -e.dir;
         }
         if(alive && ad < 230 && Math.abs(dy) < 80 && e.onGround && losClear(ecx, ecy, hx, hy)){ e.state = 'tell'; e.t = 0; e.dir = dx > 0 ? 1 : -1; sfx('tell', 1); }
       } else if(e.state === 'tell'){
-        e.vx = 0; if(e.t >= (e.mite ? 18 : 28)){ e.state = 'lunge'; e.t = 0; e.vx = e.dir * (e.big ? 5.4 : 6.2); e.vy = -6.6; e.onGround = false; }
+        e.vx = 0; if(e.tall && e.t === 13) glint(ecx + e.dir * 26, e.y + e.h * 0.24, false);
+        if(e.t >= (e.mite ? 18 : 28)){ e.state = 'lunge'; e.t = 0; e.vx = e.dir * (e.big ? 5.4 : 6.2); e.vy = -6.6; e.onGround = false; }
       } else if(e.state === 'lunge'){
         if(e.onGround && e.t > 4){ e.state = 'recover'; e.t = 0; dust(ecx, e.y + e.h, 4, 0); }
       } else if(e.state === 'recover'){
@@ -123,8 +158,11 @@ function enemiesTick(){
       } else if(e.state === 'hurt'){
         // staggered: then straight back at him if he is still close
         e.vx = 0; if(e.t >= (e.hurtDur || 15)){ if(alive && ad < 260 && Math.abs(dy) < 90 && e.onGround){ e.state = 'tell'; e.t = 6; e.dir = dx > 0 ? 1 : -1; sfx('tell', 1); } else { e.state = 'patrol'; e.t = 0; e.gt = 47; } }
+      } else if(e.state === 'stagger'){
+        // open: its grip is broken and it can do nothing until the dust has hold of it again
+        e.vx = 0; if(e.t >= 100){ e.state = 'patrol'; e.t = 0; e.gt = 47; }
       }
-      sb = foeStrike(e); if(sb && alive && overlap(sb, hb)) hurtHero(1, ecx, false, e);
+      sb = foeStrike(e); if(sb && alive && overlap(sb, hb)){ if(h.dashT > 0) slipped(e); else hurtHero(1, ecx, false, e); }
       mv = moveBox(L, e, e.vx + e.kvx, 0, false); if(mv.hitX){ if(e.state === 'patrol'){ e.dir = -e.dir; if(e.tall) e.gt = 46 + (e.rest || 70) - 18; } e.vx = 0; }
       e.kvx *= 0.85;
       mv = moveBox(L, e, 0, e.vy, false); e.onGround = mv.hitY > 0; if(mv.hitY) e.vy = 0;
@@ -141,7 +179,11 @@ function enemiesTick(){
           e.state = 'dive'; e.t = 0; e.sx = e.x; e.sy = e.y; e.pxT = hx - e.w / 2; e.pyT = hy - e.h / 2;
           e.ex = e.sx + clamp((e.pxT - e.sx) * 2, -300, 300); e.ey = e.sy + 20; e.cy2 = 2 * e.pyT - (e.sy + e.ey) / 2; sfx('swing', 2);
         }
+      } else if(e.state === 'stagger'){
+        // turned out of its dive: it hangs where it was thrown, dazed
+        e.x += e.kvx; e.kvx *= 0.85; e.y += Math.sin(e.t * 0.35) * 0.5; if(e.t >= 96){ e.state = 'rise'; e.t = 0; e.cool = 60; }
       } else if(e.state === 'dive'){
+        if(e.t === 14) glint(ecx, ecy, false);
         var u = e.t / 66, nx = (1 - u) * (1 - u) * e.sx + 2 * (1 - u) * u * e.pxT + u * u * e.ex, ny = (1 - u) * (1 - u) * e.sy + 2 * (1 - u) * u * e.cy2 + u * u * e.ey;
         e.dir = nx > e.x ? 1 : -1;
         if(u >= 1 || (e.t > 6 && solidAt(L, Math.floor((nx + e.w / 2) / T), Math.floor((ny + e.h / 2) / T)))){ e.state = 'rise'; e.t = 0; e.cool = 80; }
@@ -165,16 +207,16 @@ function enemiesTick(){
         }
       }
       else if(e.state === 'turn'){ if(e.t >= 24){ e.dir = -e.dir; e.state = 'walk'; } }
-      else if(e.state === 'tell'){ if(e.t >= 36){ e.state = 'strike'; e.t = 0; sfx('swing', 2); } }
+      else if(e.state === 'tell'){ if(e.t === 22) glint(ecx + e.dir * 44, e.y + 12, true); if(e.t >= 36){ e.state = 'strike'; e.t = 0; sfx('swing', 2); } }
       else if(e.state === 'strike'){
         if(e.t >= 2 && e.t <= 8){
-          sb = foeStrike(e); if(sb && overlap(sb, hb)) hurtHero(2, ecx, false, e);
+          sb = foeStrike(e); if(sb && overlap(sb, hb)){ if(h.dashT > 0) slipped(e); else hurtHero(2, ecx, false, e); }
           if(e.t === 4){ dust(ecx + e.dir * 70, e.y + e.h, 6, 0); shake(4, 0, 1); }
         }
         if(e.t >= 12){ e.state = 'recover'; e.t = 0; }
       }
       else if(e.state === 'recover'){ if(e.t >= 46) e.state = 'walk'; }
-      else if(e.state === 'stagger'){ if(e.t >= 170){ e.state = 'walk'; e.guard = true; } }
+      else if(e.state === 'stagger'){ if(e.t >= 170){ e.state = 'walk'; e.guard = true; e.grip = 0; } }
       mv = moveBox(L, e, e.vx + e.kvx, 0, false); e.kvx *= 0.8;
       mv = moveBox(L, e, 0, e.vy, false); e.onGround = mv.hitY > 0; if(mv.hitY) e.vy = 0;
     }
@@ -190,10 +232,22 @@ function enemiesTick(){
       }
       else if(e.state === 'cool'){ if(e.t >= 20) e.state = 'idle'; }
       else if(e.state === 'hurt'){ if(e.t >= 18){ e.state = 'idle'; e.t = 0; } }
+      else if(e.state === 'stagger'){ if(e.t >= 100){ e.state = 'idle'; e.t = 0; e.cool = 30; } }
     }
     // touching most of them hurts
+    // a raised shield is the one thing the dash does not go through
+    if(alive && e.type === 'sentinel' && e.guard && e.state !== 'stagger' && h.dashT > 0 && h.dashDir === -e.dir && (hx - ecx) * e.dir > 0 && overlap(foeBox(e), hb)){
+      h.dashT = 0; h.passT = 0; h.vx = 0; h.knockVX = -h.dashDir * 6; h.lock = 8; sfx('block'); hitstop(3); burst(ecx + e.dir * 40, e.y + 40, 10, '#e8f6ff', 5, 'spark', 16, 3); gripAdd(e, 1);
+      toastOnce('wall', 'The dash goes through the lesser Tuned. Not through a raised shield: turn his blow, or get behind him.');
+    }
     if(alive && !e.dead && !e.dying && e.state !== 'stagger' && e.state !== 'hurt' && overlap(foeCore(e), hb)){
-      if(e.type === 'slime' || e.type === 'shrieker' || (e.type === 'sentinel' && e.state !== 'recover')) hurtHero(1, ecx, false, e);
+      if(h.passT > 0 && lowTier(e)){
+        // passing through: no harm in it, and he is carried on out of the far side of it
+        if(h.dashT <= 0){ var pd = h.dashDir || h.face; moveBox(L, h, pd * 3.4, 0, false); }
+        if(!e.passF || G.frame - e.passF > 30){ sfx('pass'); for(var pi = 0; pi < 5; pi++) part(ecx + rnd(-10, 10), ecy + rnd(-20, 20), -(h.dashDir || h.face) * rnd(1, 3), rnd(-0.5, 0.5), 16, 3, '#c9d8ff', 'spark', 0); }
+        e.passF = G.frame;
+      }
+      else if(e.type === 'slime' || e.type === 'shrieker' || (e.type === 'sentinel' && e.state !== 'recover')) hurtHero(1, ecx, false, e);
     }
   }
 }
@@ -255,6 +309,16 @@ function bossWaves(x, big){
   sfx('wave'); shake(big ? 12 : 8, 0, 1); dust(x, FLOOR_Y, 14, 0); burst(x, FLOOR_Y - 6, 16, '#7a6cb0', 7, 'rock', 46, 8, 0.45);
   waves.push({ x: x, y: FLOOR_Y, dir: 1, sp: big ? 7 : 5.6, life: 200, h: 40 }, { x: x, y: FLOOR_Y, dir: -1, sp: big ? 7 : 5.6, life: 200, h: 40 });
 }
+// A turned blow: the Sovereign is thrown back up out of its dive, and its hold on itself is shaken hard. Twice, and it falls.
+function bossParried(){
+  var b = boss; if(!b || b.dead) return;
+  b.grip = (b.grip || 0) + 5; b.gripT = 0; b.flash = 10; sfx('break'); ring(b.x, b.y, 140, 'rgba(255,214,130,0.9)', 26);
+  if(b.grip >= gripMax(b)) bossFell(); else { b.state = 'hover'; b.t = 0; b.side = 0; b.second = false; b.y -= 20; }
+}
+function bossFell(){
+  var b = boss; b.grip = 0; b.state = 'fell'; b.t = 0; b.side = 0; b.second = false; b.tx = 0; b.thud = 0; shots = []; sfx('break'); sfx('roar'); hitstop(8); G.flash = Math.max(G.flash, 0.4);
+  ring(b.x, b.y, 220, 'rgba(255,214,130,0.95)', 34); banner('Its grip is broken', 'Strike while it lies open', 150);
+}
 function bossTick(){
   var b = boss; if(!b || b.dead) return;
   var h = hero, hx = heroCX(), p2 = b.phase === 2, X0 = ARENA.x0 + 90, X1 = ARENA.x1 - 90, HOV = FLOOR_Y - 250;
@@ -281,6 +345,7 @@ function bossTick(){
       } break;
     case 'dive':
       var D = p2 ? 60 : 78, u = b.t / D;
+      if(b.t === Math.round(D * 0.5) - 20) glint(b.x, b.y + 20, true);
       b.x = (1 - u) * (1 - u) * b.sx + 2 * (1 - u) * u * b.pxT + u * u * b.ex; b.y = (1 - u) * (1 - u) * b.sy + 2 * (1 - u) * u * b.cy2 + u * u * b.ey;
       b.dir = b.ex > b.sx ? 1 : -1;
       if(b.t % 3 === 0) part(b.x - b.dir * 40, b.y, 0, 0, 20, 12, 'rgba(150,110,255,0.5)', 'glow', 0);
@@ -316,6 +381,8 @@ function bossTick(){
       if(b.y >= FLOOR_Y - b.h / 2){ b.y = FLOOR_Y - b.h / 2; sfx('slam'); bossWaves(b.x, true); hitstop(4); b.state = 'stuck'; b.t = 0; }
       break;
     case 'stuck': if(b.t >= 124){ b.state = 'hover'; b.t = 0; } break;
+    // its grip broken: it comes down out of the air and lies open
+    case 'fell': b.y = Math.min(FLOOR_Y - b.h / 2, b.y + 9); if(b.t === 1 || (b.t < 30 && b.y >= FLOOR_Y - b.h / 2 && !b.thud)){ if(b.y >= FLOOR_Y - b.h / 2){ b.thud = 1; sfx('slam'); shake(10, 0, 1); dust(b.x, FLOOR_Y, 12, 0); } } if(b.t >= 130){ b.state = 'hover'; b.t = 0; b.grip = 0; b.thud = 0; } break;
     case 'wait': if(b.t >= b.waitFor){ b.state = 'hover'; b.t = 0; } else bossFly(clamp(hx + (b.x < hx ? -200 : 200), X0, X1), HOV, 2.4); break;
     case 'rage':
       bossFly(ARENA.cx, HOV, 4);
@@ -331,7 +398,8 @@ function bossTick(){
         setGate(L, 'seal', true); setGate(L, 'exit', true); banner('The Sovereign is silent', 'The Sanctum exit stands open', 420); hero.hp = hero.maxHp; writeSave();
       } break;
   }
-  if(!h.dead && b.state !== 'dying' && b.state !== 'intro' && b.state !== 'stuck' && b.state !== 'grounded' && b.state !== 'rage' && overlap(bossCore(), heroHurt())){
-    hurtHero(b.state === 'dive' || b.state === 'slamFall' ? 2 : 1, b.x);
+  if(b.grip > 0 && ++b.gripT > 150) b.grip = Math.max(0, b.grip - 0.02);
+  if(!h.dead && b.state !== 'dying' && b.state !== 'intro' && b.state !== 'stuck' && b.state !== 'grounded' && b.state !== 'fell' && b.state !== 'rage' && overlap(bossCore(), heroHurt())){
+    hurtHero(b.state === 'dive' || b.state === 'slamFall' ? 2 : 1, b.x, false, b);
   }
 }

@@ -1,8 +1,8 @@
 // ---------- the dust: the lattice's machines, finer than pollen. It wears the Tuned like a glove. A true note, struck hard, shakes it out. ----------
-var motes = [], tolls = [], swarms = [], freed = [];
+var motes = [], tolls = [], swarms = [], freed = [], shards = [], grains = [];
 var DUST = '#7ff0ff', DP = new Float32Array(160);
-var SW_KNOT = 30, SW_LUNGE = 56, SW_HIT = 63, SW_SEIZE = 69, SW_ASH = 78, SW_END = 150, FREE_T = 108;
-function dustReset(){ motes = []; tolls = []; swarms = []; freed = []; }
+var SW_KNOT = 30, SW_LUNGE = 56, SW_HIT = 63, SW_SEIZE = 69, SW_ASH = 78, SW_END = 150, SHED_T = 84, FREE_T = 108;
+function dustReset(){ motes = []; tolls = []; swarms = []; freed = []; shards = []; grains = []; }
 function grain(x, y, s){ ctx.moveTo(x, y - s); ctx.lineTo(x + s, y); ctx.lineTo(x, y + s); ctx.lineTo(x - s, y); ctx.closePath(); }
 function dustFloor(x, y){ var v = tileAt(L, Math.floor(x / T), Math.floor(y / T)); return isSolidV(L, v) || v === LEDGE; }
 function seen(x, y, m){ return x > RX - m && x < RX + VIEW_W + m && y > RY - m && y < RY + VIEW_H + m; }
@@ -125,22 +125,22 @@ function drawMite(e, cx, by, t){
 function dustPurge(e){
   var p = dustAnchor(e), n = e.type === 'sentinel' ? 62 : (e.big ? 56 : 46), i, m = [];
   for(i = 0; i < n; i++) m.push({ x: p[0], y: p[1], vx: 0, vy: 0, d: 1 + ((i * 24 / n) | 0), on: false, st: 0, a: rnd(0, 6.283), r: 4 + 22 * Math.sqrt(Math.random()), w: rnd(0.1, 0.26) * (i % 2 ? 1 : -1), sz: rnd(1.5, 2.9), k: Math.random(), fr: 9, life: 0, max: 1, rest: false });
-  swarms.push({ e: e, t: 0, m: m, kd: e.kdir || 1, ax: p[0], ay: p[1], bx: e.x + e.w / 2, by: e.y + e.h, kx: p[0], ky: p[1], tend: 4, big: !!e.big, tall: e.type === 'sentinel' ? 150 : 136 });
+  swarms.push({ e: e, t: 0, m: m, kd: e.kdir || 1, ax: p[0], ay: p[1], bx: e.x + e.w / 2, by: e.y + e.h, kx: p[0], ky: p[1], tend: 4, big: !!e.big, tall: e.type === 'sentinel' ? 150 : 136, mid: Math.round((e.fhh || e.h) * 0.48) });
 }
 function swarmsTick(){
   for(var s = swarms.length - 1; s >= 0; s--){
     var sw = swarms[s], t = ++sw.t, e = sw.e, p, i, m, tx, ty, gx, gy, sq, dx, dy, d;
     if(t > SW_END){ swarms.splice(s, 1); continue; }
-    // the body it is leaving slides as it falls: keep hold of it
-    if(e && !e.dead){ sw.bx = e.x + e.w / 2; sw.by = e.y + e.h; if(t < SW_KNOT + 4){ p = dustAnchor(e); sw.ax += (p[0] - sw.ax) * 0.3; sw.ay += (p[1] - sw.ay) * 0.3; } else { sw.ax += (sw.bx - sw.ax) * 0.2; sw.ay += (sw.by - 26 - sw.ay) * 0.2; } }
+    // the body it is leaving is knocked back a step: keep hold of it
+    if(e && !e.dead){ sw.bx = e.x + e.w / 2; sw.by = e.y + e.h; if(t < SW_KNOT + 4){ p = dustAnchor(e); sw.ax += (p[0] - sw.ax) * 0.3; sw.ay += (p[1] - sw.ay) * 0.3; } else { sw.ax += (sw.bx - sw.ax) * 0.2; sw.ay += (sw.by - sw.mid - sw.ay) * 0.2; } }
     if(t < SW_LUNGE){ tx = sw.bx + sw.kd * 16 + Math.sin(t * 0.13) * 9; ty = sw.by - sw.tall + Math.sin(t * 0.21) * 5; d = 0.1; }
-    else if(t < SW_HIT){ tx = sw.bx; ty = sw.by - 44; d = 0.3; }
+    else if(t < SW_HIT){ tx = sw.bx; ty = sw.by - sw.mid; d = 0.3; }
     else { tx = sw.bx + sw.kd * 30; ty = sw.by - sw.tall - 16; d = t < SW_SEIZE ? 0.22 : 0.03; }
     sw.kx += (tx - sw.kx) * d; sw.ky += (ty - sw.ky) * d;
     // threads back into the body, cut one at a time by the note still ringing in there
     if(sw.tend > 0 && t >= SW_KNOT && (t === 36 || t === 43 || t === 49 || t === 54)){ sw.tend--; sfx('snap'); toll(sw.ax, sw.ay, 0, 40, true, 0.7, 1); burst((sw.ax + sw.kx) / 2, (sw.ay + sw.ky) / 2, 5, '#eaffff', 3, 'spark', 14, 2); }
     if(t === SW_LUNGE) sfx('tell', 1.6);
-    if(t === SW_HIT){ toll(sw.bx, sw.by - 40, 0, 120, true); sfx('repel'); shake(5, 0, 1); glowKick(sw); }
+    if(t === SW_HIT){ toll(sw.bx, sw.by - sw.mid, 0, 120, true); sfx('repel'); shake(5, 0, 1); glowKick(sw); }
     if(t === SW_SEIZE){ sfx('seize'); part(sw.kx, sw.ky, 0, 0, 9, 46, '#ffffff', 'star', 0); }
     if(t === SW_ASH) sfx('ash');
     sq = t >= SW_LUNGE && t < SW_HIT ? 0.5 : 1 + 0.22 * Math.sin(t * 0.33);
@@ -163,7 +163,7 @@ function swarmsTick(){
 }
 // thrown off: everything flies away from the one it tried to take back
 function glowKick(sw){
-  for(var i = 0; i < sw.m.length; i++){ var m = sw.m[i], dx = m.x - sw.bx, dy = m.y - (sw.by - 30), d = Math.sqrt(dx * dx + dy * dy) || 1, sp = rnd(5, 10); if(!m.on) continue; m.vx = dx / d * sp + sw.kd * 2; m.vy = dy / d * sp - 3; }
+  for(var i = 0; i < sw.m.length; i++){ var m = sw.m[i], dx = m.x - sw.bx, dy = m.y - (sw.by - sw.mid), d = Math.sqrt(dx * dx + dy * dy) || 1, sp = rnd(5, 10); if(!m.on) continue; m.vx = dx / d * sp + sw.kd * 2; m.vy = dy / d * sp - 3; }
 }
 function drawSwarms(t){
   for(var s = 0; s < swarms.length; s++){
@@ -193,45 +193,232 @@ function drawSwarms(t){
   }
 }
 
-// ----- the ones let go. They get up, look at who did it, and leave. -----
-function releaseFoe(e){
-  var name = e.type === 'sentinel' ? 'warden' : (e.type === 'spitter' ? 'courier' : 'tender'), cx = e.x + e.w / 2;
-  e.dead = true;
-  freed.push({ name: name, x: e.x, y: e.y, w: e.w, h: e.h, vy: 0, hh: e.fhh || (name === 'warden' ? 122 : name === 'courier' ? 98 : 114), face: (e.ffx || 1) * (name === 'warden' ? -1 : 1), t: 0, ph: e.ph || 0, stoop: e.stoop || 0, wd: 0, walk: 0, stop: 0, out: 0 });
-  G.freedShown = G.freedN; G.freedPulse = 70; sfx('freed'); ring(cx, e.y + e.h * 0.5, 84, 'rgba(255,214,130,0.75)', 28);
-  for(var i = 0; i < 10; i++) part(cx + rnd(-18, 18), e.y + rnd(10, e.h), rnd(-0.3, 0.3), -rnd(0.5, 1.4), 46 + (Math.random() * 20 | 0), rnd(2, 3.4), '#ffd9a0', 'glow', -0.012);
-  toastOnce('freed', 'The dust lets go. Someone was still in there.');
+// ----- the shell. It was never metal: it is dust, packed into the shape of armor and held there. With the dust dead nothing holds it on
+// or together. The one inside is still on their feet. The plates let go from the top down, slip off, and come apart in the air on the way down, grain by grain,
+// and the grains lift and blow away: nothing of it ever reaches the ground. -----
+// st 0: still on the body (drawn with it, foeBody); 1: loose, falling a little way and sifting away as it goes.
+var SIFT = 30, CELL = 4, SHDC = {}, GCOL = [], GCI = {}, GBK = [];
+// grains keep the colour of the bit of plate they were, rounded to a small palette so a whole cloud of them is drawn in a few fills
+function gcol(r, g, b){
+  var k = ((r >> 4) << 8) | ((g >> 4) << 4) | (b >> 4), i = GCI[k];
+  if(i == null){ i = GCI[k] = GCOL.length; GCOL.push('rgb(' + ((r & 240) | 8) + ',' + ((g & 240) | 8) + ',' + ((b & 240) | 8) + ')'); GBK.push([]); }
+  return i;
 }
-var FREED_WALK = { tender: [0, 1, 2, 3], warden: [2, 3, 4, 1] };
+// a few of a plate's own colours, for the grains it sheds in the air
+function plateCols(name, j){
+  var K = name + j, P, c, g, d, i, out;
+  if(SHDC[K]) return SHDC[K];
+  out = []; P = SHD[name].p[j];
+  try { c = document.createElement('canvas'); c.width = c.height = 6; g = c.getContext('2d'); g.drawImage(SHEDA[name], P[0], P[1], P[2], P[3], 0, 0, 6, 6); d = g.getImageData(0, 0, 6, 6).data;
+    for(i = 0; i < d.length; i += 4) if(d[i + 3] > 200) out.push(gcol(d[i], d[i + 1], d[i + 2])); } catch(err){}
+  if(!out.length) out.push(gcol(143, 138, 130));
+  return (SHDC[K] = out);
+}
+// one grain of it, loose. It hangs where it was a moment, then the air takes it: up, and the way the blow went.
+function grainGo(x, y, wx, col, slow){
+  if(grains.length > 720) grains.shift();
+  grains.push({ x: x, y: y, vx: rnd(-0.25, 0.25), vy: rnd(-0.3, 0.15), wx: wx, t: 0, max: 58 + (Math.random() * 46 | 0), sz: rnd(1.7, 3.1), ph: rnd(0, 6.283), c: col, hot: Math.random() < 0.18, lag: slow ? 24 : 16 });
+}
+function grainsTick(){
+  for(var i = grains.length - 1; i >= 0; i--){
+    var g = grains[i], u = Math.min(1, ++g.t / g.lag);
+    // they leave as a stream, not a cloud: each is drawn toward the same rising line and winds about it
+    g.vx += (g.wx * (1.5 + 0.5 * Math.sin(g.ph)) * u * u - g.vx) * 0.06 + Math.cos(g.ph + g.t * 0.21) * 0.09;
+    g.vy += (-(1.15 + 0.45 * Math.cos(g.ph * 1.3)) * u - g.vy) * 0.06 + Math.sin(g.ph * 1.7 + g.t * 0.17) * 0.09;
+    g.x += g.vx; g.y += g.vy;
+    if(g.t >= g.max) grains.splice(i, 1);
+  }
+}
+function drawGrains(){
+  var i, j, g, b, z, any = false;
+  if(!grains.length) return;
+  ctx.save(); ctx.globalAlpha = 0.95;
+  for(i = 0; i < grains.length; i++){ g = grains[i]; if(seen(g.x, g.y, 8)) GBK[g.c].push(g); }
+  // they do not fade: each one dwindles to nothing
+  for(i = 0; i < GBK.length; i++){
+    b = GBK[i]; if(!b.length) continue; ctx.fillStyle = GCOL[i]; ctx.beginPath();
+    for(j = 0; j < b.length; j++){ g = b[j]; z = g.t < g.max - 26 ? g.sz : g.sz * (g.max - g.t) / 26; ctx.rect(g.x - z / 2, g.y - z / 2, z, z); }
+    ctx.fill(); b.length = 0;
+  }
+  // here and there one of them still has a little of its light, and it goes out on the way
+  ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.6; ctx.fillStyle = DUST; ctx.beginPath();
+  for(i = 0; i < grains.length; i++){ g = grains[i]; if(g.hot && g.t > 4 && g.t < g.max * 0.6 && (G.frame + i) % 6 < 2 && seen(g.x, g.y, 8)){ grain(g.x, g.y, g.sz); any = true; } }
+  if(any) ctx.fill();
+  ctx.restore();
+}
+// a plate that has lain its breath: cut it into cells and put them in the order they will go, the downwind edge first
+function plateSift(p){
+  var P = SHD[p.name].p[p.j], w = P[2], h = P[3], c = document.createElement('canvas'), g = c.getContext('2d'), d = null, x, y, i, cs = Math.cos(p.rot), sn = Math.sin(p.rot), ox, oy, wx, wy, R = Math.max(w, h) * 0.5 * p.k || 1, cells = [];
+  c.width = w; c.height = h; g.drawImage(SHEDA[p.name], P[0], P[1], w, h, 0, 0, w, h);
+  try { d = g.getImageData(0, 0, w, h).data; } catch(err){}
+  for(y = 0; y < h; y += CELL) for(x = 0; x < w; x += CELL){
+    i = (Math.min(h - 1, y + 2) * w + Math.min(w - 1, x + 2)) * 4; if(d && d[i + 3] < 70) continue;
+    ox = (x + 2 - w / 2) * p.k * p.fx; oy = (y + 2 - h / 2) * p.k; wx = ox * cs - oy * sn; wy = ox * sn + oy * cs;
+    cells.push({ x: x, y: y, ox: wx, oy: wy, th: clamp(0.5 - (wx * p.wx * 0.6 - wy * 0.8) / R * 0.42, 0, 1) * 0.72 + Math.random() * 0.28, c: d ? gcol(d[i], d[i + 1], d[i + 2]) : gcol(143, 138, 130) });
+  }
+  cells.sort(function(a, b){ return a.th - b.th; });
+  p.cv = c; p.cg = g; p.cells = cells; p.ci = 0;
+}
+// what the painted draw would have left on it, for one struck down before it was ever on screen
+function foeLook(e){
+  if(e.fn) return;
+  e.fn = e.type === 'sentinel' ? 'warden' : (e.type === 'spitter' ? 'courier' : 'tender');
+  e.fhh = e.fn === 'warden' ? 122 : e.fn === 'courier' ? 98 : (e.big ? 132 : 114); e.ffx = e.fn === 'warden' ? -e.dir : (e.dir < 0 ? -1 : 1);
+}
+function shedStart(e){
+  var name, S, k, i, P, ord, n;
+  foeLook(e); name = e.fn; S = SHD[name];
+  if(!S || !SHEDA[name] || !FREEA[name]) return;
+  k = e.fhh / FR[name].hh; e.plates = []; n = S.p.length;
+  ord = S.p.map(function(p, j){ return j; }).sort(function(a, b){ return S.p[a][5] - S.p[b][5]; });
+  for(i = 0; i < n; i++){ P = S.p[ord[i]]; e.plates.push({ e: e, name: name, j: ord[i], wait: 3 + Math.round(i * 32 / n), ord: i, wx: e.kdir < 0 ? -1 : 1, st: 0, x: 0, y: 0, vx: 0, vy: 0, rot: 0, vr: 0, k: k, fx: e.ffx || 1, r: Math.max(3, Math.min(P[2], P[3]) * k * 0.42), big: Math.max(P[2], P[3]) * k, t: 0, life: 0 }); }
+  for(i = 0; i < n; i++) shards.push(e.plates[i]);
+  while(shards.length > 140) shards.shift();
+  // the shell fails all at once, though the plates take their time: a breath of loose dust off every one of them
+  for(i = 0; i < n; i++){ P = shardHome(e.plates[i]); ord = plateCols(name, e.plates[i].j); if(seen(P[0], P[1], 40)) grainGo(P[0] + rnd(-6, 6), P[1] + rnd(-6, 6), e.plates[i].wx, ord[(Math.random() * ord.length) | 0], true); }
+  sfx('unlatch'); shake(2, 0, 1);
+}
+function shardHome(p){ var e = p.e, P = SHD[p.name].p[p.j], sy = e.stoop ? Math.min(1, 1 - e.stoop / e.fhh) : 1; return [e.x + e.w / 2 + P[4] * p.k * p.fx, e.y + e.h + P[5] * p.k * sy]; }
+function shardWall(x, y){ return isSolidV(L, tileAt(L, Math.floor(x / T), Math.floor(y / T))); }
+// how far it is from the plate's lower edge down to the first floor under it (a big number if there is none near)
+function shardDrop(p){ var y = p.y + p.r, d; for(d = 0; d < 96; d += 6) if(dustFloor(p.x, y + d)) return Math.floor((y + d) / T) * T - y; return 999; }
+function shardGo(p){
+  var e = p.e, h = shardHome(p), cx = e.x + e.w / 2, dx = h[0] - cx, w = clamp(p.big / 26, 0.7, 1.7), i;
+  // a plate that was drawn poking into a wall starts beside it
+  for(i = 0; i < 12 && shardWall(h[0], h[1]); i++) h[0] += cx > h[0] ? 4 : -4;
+  p.x = h[0]; p.y = h[1]; p.st = 1; p.t = 0; p.hx = cx;
+  // it slips off the one it was on, away from the middle of them, and starts down. One that was already near the ground (a boot, a greave) has nowhere to fall:
+  // it lifts instead.
+  p.low = shardDrop(p) < 26;
+  p.vx = (Math.abs(dx) < 6 ? (Math.random() < 0.5 ? -1 : 1) : (dx > 0 ? 1 : -1)) * (rnd(0.3, 1.1) + Math.abs(dx) * 0.006) + rnd(-0.2, 0.2); p.vy = p.low ? -rnd(0.5, 1) : -rnd(0.2, 1.2) / w; p.vr = rnd(0.02, 0.07) * (Math.random() < 0.5 ? -1 : 1) / w;
+  p.life = (p.low ? 2 : 5) + (Math.random() * 7 | 0);
+  sfx('plate', w); burst(h[0], h[1], 2, '#ffe9b8', 2.4, 'spark', 12, 2);
+}
+function shardsTick(){
+  for(var i = shards.length - 1; i >= 0; i--){
+    var p = shards[i], e = p.e, u, px, c, see;
+    if(p.st === 0){ if(--p.wait <= 0 || (!e.dying && !e.dead)) shardGo(p); continue; }
+    p.t++; px = p.x;
+    // loose: it drifts down slowly, as if the air were holding it up a little, and never as far as the ground
+    p.vy = p.low ? p.vy * 0.96 : Math.min(1.4, p.vy + 0.14); p.vx *= 0.97; p.x += p.vx; p.y += p.vy;
+    if(shardWall(p.x + (p.vx > 0 ? p.r : -p.r), p.y)){ p.x = px; p.vx = 0; }
+    if(p.vy > 0 && shardDrop(p) < 5){ p.y -= p.vy; p.vy = 0; }
+    if(p.vy < 0 && shardWall(p.x, p.y - p.r)){ p.y -= p.vy; p.vy = 0; }
+    if(p.t <= p.life){ p.rot += p.vr; continue; }
+    // and comes apart from its downwind edge as it goes, each cell of it a grain on the air
+    see = seen(p.x, p.y, 60);
+    if(!p.cells){ plateSift(p); if(see && G.frame - (G.siftF || 0) > 7){ G.siftF = G.frame; sfx('sift', p.big > 30 ? 1.3 : 1); } }
+    u = (p.t - p.life) / SIFT;
+    while(p.ci < p.cells.length && p.cells[p.ci].th < u){ c = p.cells[p.ci++]; p.cg.clearRect(c.x, c.y, CELL, CELL); if(see && p.ci % (p.big > 30 ? 3 : 2) === 0) grainGo(p.x + c.ox, p.y + c.oy, p.wx, c.c); }
+    if(u >= 1){ p.done = true; shards.splice(i, 1); }
+  }
+}
+function drawPlate(p, x, y, rot){
+  var P = SHD[p.name].p[p.j], img = SHEDA[p.name]; if(!img) return;
+  ctx.save(); ctx.translate(x, y); if(rot) ctx.rotate(rot); ctx.scale(p.fx * p.k, p.k);
+  if(p.cv) ctx.drawImage(p.cv, -P[2] / 2, -P[3] / 2); else ctx.drawImage(img, P[0], P[1], P[2], P[3], -P[2] / 2, -P[3] / 2, P[2], P[3]);
+  ctx.restore();
+}
+// lying plates are drawn behind the people and the Tuned (rest: true); flying ones, and the grains, in front of them
+function drawShards(){
+  var i, p, u, k, n, a, b;
+  for(i = 0; i < shards.length; i++){ p = shards[i]; if(p.st === 0 || !seen(p.x, p.y, 90)) continue; drawPlate(p, p.x, p.y, p.rot); }
+  // what held each plate in its shape shows for a moment as it fails: a few threads of the lattice, strobing, then nothing
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineWidth = 1; ctx.strokeStyle = DUST;
+  for(i = 0; i < shards.length; i++){
+    p = shards[i]; if(!p.cells || !seen(p.x, p.y, 90)) continue; u = (p.t - p.life) / SIFT; n = p.cells.length; if(u > 0.5 || n < 8 || (G.frame + i) % 3 === 0) continue;
+    ctx.globalAlpha = 0.6 * (1 - u / 0.5); ctx.beginPath();
+    for(k = 0; k < 5; k++){ a = p.cells[(k * 37 + i * 11) % n]; b = p.cells[(k * 61 + 17 + i * 7) % n]; ctx.moveTo(p.x + a.ox, p.y + a.oy); ctx.lineTo(p.x + b.ox, p.y + b.oy); }
+    ctx.stroke();
+  }
+  ctx.restore();
+  drawGrains();
+}
+
+// ----- the ones let go. They lie where the shell left them; then they get up, find their breath, look at who did it, and leave. -----
+// rise: pairs (until this tick, hold this frame); then the look back (wave), then the walk. low: how many of the first frames are on the ground.
+// rise: coming back to themselves, as pairs (until this tick, this drawing); the first is the drawing the armor came off (art/shed.json, pair). low: the
+// drawings that are bent right down. adv: how far the body moves when each walk
+// drawing gives way to the next, measured off the drawings so the foot that is down stays where it was put (tools: the feet in art/free_*.webp on a ruled
+// floor). The Warden leads with the same foot every time and drags the other up to it. far: how far they walk before they are gone.
+var FREED_SEQ = {
+  tender:  { rise: [30, 8, 44, 1, 56, 2, 84, 3], wave: 9, idle: 3, walk: [4, 5, 6, 7], step: 9, adv: [22, 32, 27, 30], hh: 114, low: [1], sh: [26, 20], far: 260 },
+  courier: { rise: [34, 4, 62, 5], wave: 6, idle: 7, walk: [8, 9, 10, 11], step: 8, adv: [26, 24, 24, 26], hh: 98, low: [], sh: [22, 22], far: 260 },
+  warden:  { rise: [28, 2, 54, 3, 78, 4, 100, 5], wave: 6, idle: 7, walk: [8, 9, 10, 11], step: 12, adv: [0, 33, 19, 19], hh: 122, low: [], sh: [36, 36], far: 200 } };
+var FREED_WAVE = 34, FREED_FADE = 46;
+function releaseFoe(e){
+  var name, cx = e.x + e.w / 2, i;
+  foeLook(e); name = e.fn;
+  e.dead = true;
+  // fx: the way the drawing is turned. It starts the way they stood in the armor (the armor-off drawings all face right, so from here on it is also the way they face).
+  // plates: the armor still on them. It goes on letting go in its own time and is drawn over whoever is standing under it.
+  freed.push({ name: name, x: e.x, y: e.y, w: e.w, h: e.h, vy: 0, hh: e.fhh, fx: e.ffx || 1, t: 0, ph: e.ph || 0, stoop: e.stoop || 0, s: 0, pt: 0, fr: SHD[name] ? SHD[name].pair[1] : 0, frT: -9, plates: e.plates || null, wd: 0, walk: 0, wi: 0, go: 0, run: 0, lead: 0, stop: 0, out: 0 });
+  G.freedShown = G.freedN; G.freedPulse = 70; sfx('freed'); ring(cx, e.y + e.h * 0.5, 84, 'rgba(255,214,130,0.75)', 28);
+  for(i = 0; i < 8; i++) part(cx + (i % 2 ? 1 : -1) * rnd(16, 38), e.y + e.h - rnd(2, (e.fhh || 60) * 0.7), rnd(-0.3, 0.3), -rnd(0.5, 1.4), 46 + (Math.random() * 20 | 0), rnd(1.4, 2.6), '#ffd9a0', 'glow', -0.012);
+  toastOnce('freed', 'The dust lets go. Someone was still in there.');
+  if(morrow && G.morrow && morrow.mode === 'follow' && !G.fight) morrow.joy = { x: cx, y: e.y + e.h, t: 0 };
+}
+// how far there is to walk that way on this floor before a wall, an edge or thorns
+function freedRun(f, dir){
+  var x0 = dir > 0 ? f.x + f.w : f.x, by = f.y + f.h, d, c;
+  for(d = 8; d <= 304; d += 8){
+    c = Math.floor((x0 + dir * d) / T);
+    if(solidAt(L, c, Math.floor((by - 6) / T)) || solidAt(L, c, Math.floor((by - f.h * 0.5) / T)) || solidAt(L, c, Math.floor((f.y + 3) / T))) break;
+    if(!dustFloor(x0 + dir * d, by + 4) || tileAt(L, c, Math.floor((by - 6) / T)) === SPIKE) break;
+  }
+  return d - 8;
+}
 function freedTick(){
   for(var i = freed.length - 1; i >= 0; i--){
-    var f = freed[i], mv, cx = f.x + f.w / 2, hd = heroCX() - cx, sp;
+    var f = freed[i], S = FREED_SEQ[f.name], R = S.rise, mv, cx = f.x + f.w / 2, hd = heroCX() - cx, fr = f.fr, j, a, b, k = f.hh / S.hh;
     f.t++; f.vy = Math.min(14, f.vy + 0.55); mv = moveBox(L, f, 0, f.vy, false); if(mv.hitY) f.vy = 0;
-    if(f.t < 30){ if(f.t > 8 && Math.abs(hd) > 12) f.look = hd > 0 ? 1 : -1; }
-    else if(!f.wd){ f.wd = hd > 0 ? -1 : 1; if(!groundAhead(f, f.wd) && groundAhead(f, -f.wd) && Math.abs(hd) > 90) f.wd = -f.wd; f.turn = f.t; }
-    else if(FREED_WALK[f.name] && !f.stop && f.t > f.turn + 10){
-      sp = f.name === 'warden' ? 0.95 : 1.15;
-      if(mv.hitY > 0 && !groundAhead(f, f.wd)) f.stop = f.t; else { mv = moveBox(L, f, f.wd * sp, 0, false); if(mv.hitX) f.stop = f.t; f.walk++; if(f.walk % (f.name === 'warden' ? 25 : 18) === 9) sfx('step'); }
+    if(f.plates){ for(j = 0, a = 0; j < f.plates.length; j++) if(f.plates[j].st === 0) a++; if(!a || f.t > 40) f.plates = null; }   // (a plate crowded out of the world by a great many others never lets go: it is dropped with the rest)
+    if(f.s === 0){            // getting up
+      for(j = 0; j < R.length; j += 2) if(f.t < R[j]){ fr = R[j + 1]; break; }
+      if(f.t >= R[R.length - 2]){ f.s = 1; f.pt = 0; fr = S.wave; }
+      // once they are off the ground they turn to whoever is standing there. A turn is always part of a change of pose, never a move of its own.
+      if(fr !== f.fr && S.low.indexOf(fr) < 0 && Math.abs(hd) > 12) f.fx = hd > 0 ? 1 : -1;
+    } else if(f.s === 1){     // looks at who did it
+      fr = S.wave;
+      if(++f.pt > FREED_WAVE){
+        // and goes: away from him if there is room that way, else whichever way there is more of
+        j = hd > 0 ? -1 : 1; a = freedRun(f, j); b = freedRun(f, -j); if(a < 170 && b > a){ j = -j; a = b; }
+        f.wd = j; f.run = Math.min(a, S.far);
+        if(f.run < 40){ f.s = 4; f.out = f.t; fr = S.idle; }
+        else { f.s = 3; f.fx = j; fr = S.walk[0]; f.lead = (S.adv[0] + S.adv[1] + S.adv[2] + S.adv[3]) * k / (4 * S.step) * (FREED_FADE - 4); }
+      }
+    } else if(f.s === 3){     // and leaves. The body moves when the drawing changes, by the stride that drawing took, so the foot that is down stays down.
+      if(!f.stop && ++f.walk % S.step === 0){
+        a = S.adv[f.wi % 4] * k;
+        if(f.go + a > f.run) f.stop = f.t;
+        else { mv = moveBox(L, f, f.wd * a, 0, false); f.go += a; f.wi++; if(mv.hitX) f.stop = f.t; else if(f.wi % 2 === 0 && seen(cx, f.y, 60)) sfx('step'); }
+      }
+      fr = S.walk[f.wi % 4];
+      if(!f.out && (f.stop || f.go >= f.run - f.lead)) f.out = f.t;   // going while they are still walking, well before the way runs out
     }
-    if(!f.out && (f.stop || f.t > 210 || (!FREED_WALK[f.name] && f.t > 120))) f.out = f.t;
-    if(f.t % 6 === 0) part(cx + rnd(-16, 16), f.y + rnd(6, f.h), rnd(-0.2, 0.2), -rnd(0.4, 1.1), 40, rnd(1.6, 3), '#ffd9a0', 'glow', -0.01);
-    if(f.out && f.t > f.out + 50) freed.splice(i, 1);
+    if(fr !== f.fr){ f.fr = fr; f.frT = f.t; }
+    // a little of the light stays about them: beside and below, never across a face
+    if(f.t % 9 === 0 && !f.out){ a = Math.random() < 0.5 ? -1 : 1; part(cx + a * (f.w * 0.5 + rnd(6, 22)), f.y + f.h - rnd(2, f.h * 0.5), rnd(-0.2, 0.2), -rnd(0.4, 1.1), 40, rnd(1.2, 2.2), '#ffd9a0', 'glow', -0.01); }
+    if(f.out && f.t > f.out + FREED_FADE) freed.splice(i, 1);
   }
 }
 function drawFreed(t){
   for(var i = 0; i < freed.length; i++){
-    var f = freed[i], cx = f.x + f.w / 2, by = f.y + f.h, o = { rot: 0, sx: 1, sy: 1, dx: 0, dy: 0, white: 0, dim: 1, free: 1 }, fr, fx, u, W = FREED_WALK[f.name], a = f.out ? clamp(1 - (f.t - f.out) / 50, 0, 1) : 1;
-    if(!FOEF[f.name] || !seen(cx, by, 160)) continue;
-    fx = f.wd ? f.wd : (f.look || f.face); if(f.name === 'warden') fx = -fx;
-    if(f.wd && f.t < f.turn + 10){ u = (f.t - f.turn) / 10; o.sx = Math.max(0.25, Math.abs(1 - 2 * u)); if(u < 0.5) fx = (f.look || f.face) * (f.name === 'warden' ? -1 : 1); }
-    if(W && f.wd && f.t > f.turn + 10 && !f.stop) fr = W[Math.floor(f.walk / (f.name === 'warden' ? 12.5 : 9)) % 4];
-    else { fr = f.name === 'tender' ? 4 : (f.name === 'courier' ? Math.floor((f.t + 10) / 38) % 2 : 0); o.sy = 1 + 0.012 * Math.sin(t * 2 + f.ph); }
+    var f = freed[i], S = FREED_SEQ[f.name], cx = f.x + f.w / 2, by = f.y + f.h, o = { rot: 0, sx: 1, sy: 1, dx: 0, dy: 0, white: 0 }, fx = f.fx, u, j, p, h, a = f.out ? clamp(1 - (f.t - f.out) / FREED_FADE, 0, 1) : 1, low = S.low.indexOf(f.fr) >= 0;
+    if(!seen(cx, by, 160)) continue;
+    if(!FREEA[f.name]){ if(FOEF[f.name]){ ctx.save(); ctx.globalAlpha = a; foeFrame(f.name, f.name === 'tender' ? 4 : 0, cx, by, f.hh, fx, { free: 1 }); ctx.restore(); } continue; }
+    if(f.s !== 3){
+      // a new pose lands with a little overshoot, like the armored ones; and they breathe
+      u = 1 - clamp((f.t - f.frT) / 5, 0, 1); if(u > 0 && f.t > 6){ o.sy *= 1 + 0.03 * u; o.sx *= 1 - 0.018 * u; }
+      o.sy *= 1 + (low ? 0.02 : 0.011) * Math.sin(t * (low ? 1.6 : 2) + f.ph);
+    }
     if(f.stoop) o.sy = Math.min(o.sy, 1 - f.stoop / f.hh);
-    if(f.t < 6) o.white = 0.5 * (1 - f.t / 6);
-    ctx.save(); ctx.globalAlpha = a; foeShadow(cx, by, f.name === 'warden' ? 44 : 22); foeFrame(f.name, fr, cx, by, f.hh, fx, o); ctx.restore();
-    glowAt('gold', cx, by - f.hh * 0.55, 150, 0.22 * a); addLight(cx, by - 50, 130, 0.6 * a);
+    ctx.save(); ctx.globalAlpha = a; foeShadow(cx, by, S.sh[low ? 0 : 1]); freeFrame(f.name, f.fr, cx, by, f.hh, fx, o); ctx.restore();
+    if(f.plates) for(j = 0; j < f.plates.length; j++){ p = f.plates[j]; if(p.st === 0){ h = shardHome(p); drawPlate(p, h[0], h[1], 0); } }
+    glowAt('gold', cx, by - f.hh * (low ? 0.25 : 0.55), 150, 0.22 * a); addLight(cx, by - 50, 130, 0.6 * a);
   }
 }
+
 // The hammer hums when the dust is near: a faint wave off its head toward whatever it has taken, before a blow is ever struck.
 function hammerHum(){
   var h = hero, i, e, d, best = 1e9, bx = 0, by = 0, hx, hy, b;
@@ -240,5 +427,5 @@ function hammerHum(){
   for(i = 0; i < enemies.length; i++){ e = enemies[i]; if(e.dead || e.dying) continue; b = foeBox(e); d = dist(b.x + b.w / 2, b.y + b.h / 2, hx, hy); if(d < best){ best = d; bx = b.x + b.w / 2; by = b.y + b.h / 2; } }
   if(best < 240) toll(hx, hy, Math.atan2(by - hy, bx - hx), 64, false, 0.8, 2);
 }
-function dustTick(){ var i; for(i = tolls.length - 1; i >= 0; i--) if(++tolls[i].t > tolls[i].max) tolls.splice(i, 1); hammerHum(); motesTick(); swarmsTick(); freedTick(); }
+function dustTick(){ var i; for(i = tolls.length - 1; i >= 0; i--) if(++tolls[i].t > tolls[i].max) tolls.splice(i, 1); hammerHum(); motesTick(); swarmsTick(); shardsTick(); grainsTick(); freedTick(); }
 function drawDust(t){ drawSwarms(t); drawMotes(); drawTolls(); }

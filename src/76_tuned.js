@@ -136,7 +136,7 @@ function drawSpitter(e, cx, top, t){
 
 function drawBoss(t){
   var b = boss; if(!b || b.dead || (b.state === 'sleep' && !G.fight && Math.abs(b.x - RX - VIEW_W / 2) > 800)) return;
-  var st = b.state, tell = b.glow, p2 = b.phase === 2, grounded = st === 'grounded' || st === 'stuck' || st === 'shockTell', sleep = st === 'sleep';
+  var st = b.state, tell = b.glow, p2 = b.phase === 2, grounded = st === 'grounded' || st === 'stuck' || st === 'fell' || st === 'shockTell', sleep = st === 'sleep';
   var flap = sleep ? -0.9 : (grounded ? 0.5 + Math.sin(t * 2) * 0.04 : Math.sin(b.wing) * 0.5), dive = st === 'dive' || st === 'slamFall';
   if(dive) flap = -0.7;
   ctx.save(); ctx.translate(b.x, b.y); if(sleep) ctx.scale(1, -1);
@@ -192,7 +192,7 @@ function drawBoss(t){
   glowAt(p2 ? 'red' : 'violet', b.x, b.y - 30 * (sleep ? -1 : 1), 70, 0.9);
   addLight(b.x, b.y, 260 + tell * 120, 0.8);
   if(b.flash > 0) whiteOut(b.x, b.y, 50, 44);
-  if(st === 'stuck' || st === 'grounded'){ ctx.fillStyle = 'rgba(255,240,180,' + (0.6 + 0.4 * Math.sin(t * 10)) + ')'; ctx.font = 'bold 20px ' + FONT; ctx.textAlign = 'center'; ctx.fillText('\u2726', b.x, b.y - 84); }
+  if(st === 'stuck' || st === 'grounded' || st === 'fell'){ ctx.fillStyle = 'rgba(255,240,180,' + (0.6 + 0.4 * Math.sin(t * 10)) + ')'; ctx.font = 'bold 20px ' + FONT; ctx.textAlign = 'center'; ctx.fillText('\u2726', b.x, b.y - 84); }
   // telegraph lines
   if(st === 'diveTell'){ ctx.save(); ctx.globalAlpha = 0.25 + 0.25 * Math.sin(b.t * 0.8); ctx.strokeStyle = eye; ctx.lineWidth = 3; ctx.setLineDash([10, 12]); ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.quadraticCurveTo(clamp(heroCX(), ARENA.x0 + 90, ARENA.x1 - 90), 2 * (FLOOR_Y - 56) - (b.y + FLOOR_Y - 290) / 2, b.side > 0 ? ARENA.x0 + 90 : ARENA.x1 - 90, FLOOR_Y - 290); ctx.stroke(); ctx.restore(); }
   if(st === 'slamTell' || st === 'slamTrack'){ ctx.save(); ctx.globalAlpha = st === 'slamTell' ? 0.5 : 0.18; ctx.fillStyle = eye; ctx.fillRect(b.x - 3, b.y + 40, 6, FLOOR_Y - b.y - 40); ctx.beginPath(); ctx.ellipse(b.x, FLOOR_Y - 2, 70, 7, 0, 0, 6.283); ctx.fill(); ctx.restore(); }

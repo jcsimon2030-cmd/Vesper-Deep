@@ -31,12 +31,12 @@ function drawHUD(t){
   // ability sigils
   var ax = 30, ay = 88;
   function sig(label, on, col){ ctx.globalAlpha = on ? 1 : 0.35; ctx.strokeStyle = col; ctx.lineWidth = 1.4; ctx.strokeRect(ax - 8, ay - 8, 16, 16); txt(label, ax, ay + 4, 10, col, 'center', 'bold'); ctx.globalAlpha = 1; ax += 24; }
-  sig('D', h.dashCD <= 0 && (h.onGround || h.airDash), '#c9d8ff'); if(h.veil) sig('V', true, '#d9b0ff'); sig('B', h.res >= 2, '#9ff3ff'); sig('F', h.res >= 3 && h.hp < h.maxHp, '#ff9ab0');
+  sig('D', h.dashCD <= 0 && (h.onGround || h.airDash), '#c9d8ff'); if(h.veil) sig('V', true, '#d9b0ff'); sig('B', h.res >= 2, '#9ff3ff'); sig('F', h.res >= 3 && h.hp < h.maxHp, '#ff9ab0'); if(G.morrow && morrow && morrow.mode !== 'off') sig('M', morrow.cd <= 0, '#ffd27a');
   // shards, elixirs
   var sx = VIEW_W - 30;
   ctx.save(); ctx.translate(0, hudDrop);
   ctx.beginPath(); ctx.moveTo(sx, 24); ctx.lineTo(sx + 6, 33); ctx.lineTo(sx, 42); ctx.lineTo(sx - 6, 33); ctx.closePath(); ctx.fillStyle = '#9ff3ff'; ctx.fill(); glowAt('teal', sx, 33, 34, 0.5);
-  txt(G.shardCount + '', sx - 14, 39, 17, '#e8fbff', 'right', 'bold');
+  txt(purse() + '', sx - 14, 39, 17, '#e8fbff', 'right', 'bold');
   var ne = Object.keys(G.elixirs).length;
   for(i = 0; i < 5; i++){ ctx.beginPath(); ctx.arc(sx - i * 14, 58, 4.5, 0, 6.283); ctx.fillStyle = i < ne ? '#e8203c' : 'rgba(20,12,30,0.7)'; ctx.fill(); ctx.strokeStyle = i < ne ? '#ffb0b8' : 'rgba(150,130,180,0.5)'; ctx.lineWidth = 1.2; ctx.stroke(); }
   if(G.tunedN){ txt('FREED', sx - 44, 82, 9, 'rgba(255,224,170,0.7)', 'right', '', 2); txt((G.freedShown || 0) + ' / ' + G.tunedN, sx + 6, 83, 13, G.freedPulse > 0 ? '#ffffff' : '#ffe6b0', 'right', 'bold'); if(G.freedPulse > 0){ glowAt('gold', sx - 14, 78, 70, 0.5 * G.freedPulse / 60); G.freedPulse--; } }
@@ -51,6 +51,9 @@ function drawHUD(t){
     var bg = ctx.createLinearGradient(bx, 0, bx + bw, 0); bg.addColorStop(0, boss.phase === 2 ? '#ff3a5a' : '#8a5cf0'); bg.addColorStop(1, boss.phase === 2 ? '#ff9a6a' : '#d9b0ff');
     ctx.fillStyle = bg; ctx.fillRect(bx, by, bw * fr, 8); ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.fillRect(bx, by, bw * fr, 2);
     ctx.strokeStyle = 'rgba(220,200,255,0.7)'; ctx.lineWidth = 1; ctx.strokeRect(bx - 2.5, by - 2.5, bw + 5, 13); ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.fillRect(bx + bw / 2 - 1, by - 4, 2, 16);
+    // its grip, under its life: full, and it falls
+    var gu = boss.state === 'fell' ? clamp(1 - boss.t / 130, 0, 1) : clamp((boss.grip || 0) / gripMax(boss), 0, 1);
+    if(gu > 0.01){ ctx.fillStyle = 'rgba(8,6,18,0.8)'; ctx.fillRect(VIEW_W / 2 - 132, by + 13, 264, 5); ctx.fillStyle = boss.state === 'fell' ? '#fff0c0' : (gu > 0.66 ? '#ffb24a' : '#ffe2a0'); ctx.fillRect(VIEW_W / 2 - 130 * gu, by + 14, 260 * gu, 3); }
   }
   // region card
   if(G.region && G.regionT < 230 && G.mode === 'play'){
@@ -65,9 +68,10 @@ function drawHUD(t){
   }
   // lore
   if(G.lore && G.mode === 'play'){
-    var lines = wrap(G.lore.text, 560, 15), ph = 30 + lines.length * 21 + (G.lore.hint ? 26 : 0), py = VIEW_H - ph - (G.fight ? 70 : 26);
+    var nm = G.lore.name ? 20 : 0, lines = wrap(G.lore.text, 560, 15), ph = 30 + nm + lines.length * 21 + (G.lore.hint ? 26 : 0), py = VIEW_H - ph - (G.fight ? 70 : 26);
     ctx.fillStyle = 'rgba(5,8,18,0.82)'; ctx.fillRect(VIEW_W / 2 - 310, py, 620, ph); ctx.strokeStyle = 'rgba(150,230,255,0.45)'; ctx.lineWidth = 1; ctx.strokeRect(VIEW_W / 2 - 310.5, py + 0.5, 620, ph);
-    for(i = 0; i < lines.length; i++) txt(lines[i], VIEW_W / 2, py + 28 + i * 21, 15, '#e6f2ff', 'center', 'italic');
+    if(nm) txt(G.lore.name.toUpperCase(), VIEW_W / 2, py + 22, 11, '#ffd9a0', 'center', 'bold', 3);
+    for(i = 0; i < lines.length; i++) txt(lines[i], VIEW_W / 2, py + 28 + nm + i * 21, 15, '#e6f2ff', 'center', nm ? '' : 'italic');
     if(G.lore.hint){ var hl = wrap(touchWords(G.lore.hint), 590, 11.5); txt(hl[0] + (hl[1] ? ' ' + hl[1] : ''), VIEW_W / 2, py + ph - 12, hl[1] ? 10.5 : 11.5, 'rgba(160,235,255,0.9)', 'center'); }
   } else if(G.prompt && G.mode === 'play') txt(touchWords(G.prompt), VIEW_W / 2, VIEW_H - 34, 13, 'rgba(200,240,255,0.85)', 'center', '', 1);
   if(G.toast){ var ta = Math.min(1, G.toast.t / 14) * Math.min(1, (G.toast.dur - G.toast.t) / 30); ctx.globalAlpha = ta; txt(G.toast.text, VIEW_W / 2, 176, 14, '#ffeecb', 'center', 'italic'); ctx.globalAlpha = 1; }
@@ -110,8 +114,8 @@ function drawMap(t){
   txt('Shards ' + G.shardCount + ' / ' + L.shards.length + '     Elixirs ' + Object.keys(G.elixirs).length + ' / 5     M or Tab to close', VIEW_W / 2, VIEW_H - 16, 11, 'rgba(170,190,210,0.7)', 'center', '', 1);
 }
 function fmtTime(s){ var m = Math.floor(s / 60), ss = Math.floor(s % 60); return m + ':' + (ss < 10 ? '0' : '') + ss; }
-var CONTROLS = [['Move', 'A D  /  Arrows'], ['Jump  (hold to rise, again in the air, kick off walls)', 'Space  Z  Up'], ['Strike  (aim with Up, or Down in the air)', 'X  J'], ['Heavy slam', 'C  K'], ['Dash', 'Shift  L'], ['Guard  (raise it at the last moment to parry)', 'hold E  I'], ['Focus: mend a vessel (3 resonance)', 'hold F  H'], ['Shatter burst (2 resonance)', 'V  Q'], ['Rest at a waystone', 'Down'], ['Map', 'M  Tab'], ['Pause    Sound', 'P  Esc    N']];
-var TCONTROLS = [['Move', 'left thumb, anywhere on the left'], ['Aim up or down, drop through, rest at a waystone', 'push the stick steeply up or down'], ['Jump  (hold to rise, again in the air, kick off walls)', 'JUMP'], ['Strike, three in a chain', 'STRIKE'], ['Heavy slam', 'SLAM'], ['Dash', 'DASH'], ['Guard  (raise it at the last moment to parry)', 'hold GUARD'], ['Focus: mend a vessel (3 resonance)', 'hold HEAL'], ['Shatter burst (2 resonance)', 'BURST'], ['Size, opacity, fixed pad', 'the gear, top right']];
+var CONTROLS = [['Move', 'A D  /  Arrows'], ['Jump  (hold to rise, again in the air, kick off walls)', 'Space  Z  Up'], ['Strike  (aim with Up, or Down in the air)', 'X  J'], ['Heavy slam', 'C  K'], ['Dash  (goes through the lesser Tuned, and their blows)', 'Shift  L'], ['Ward  (raised as a blow lands, it turns it; held, it stops light ones)', 'hold E  I'], ['Focus: mend a vessel (3 resonance)', 'hold F  H'], ['Shatter burst (2 resonance)', 'V  Q'], ['Rest at a waystone, speak to someone', 'Down'], ['Map', 'M  Tab'], ['Pause    Sound', 'P  Esc    N']];
+var TCONTROLS = [['Move', 'left thumb, anywhere on the left'], ['Aim up or down, drop through, rest at a waystone, speak', 'push the stick steeply up or down'], ['Jump  (hold to rise, again in the air, kick off walls)', 'JUMP'], ['Strike, three in a chain', 'STRIKE'], ['Heavy slam', 'SLAM'], ['Dash  (goes through the lesser Tuned, and their blows)', 'DASH'], ['Ward  (raised as a blow lands, it turns it; held, it stops light ones)', 'hold GUARD'], ['Focus: mend a vessel (3 resonance)', 'hold HEAL'], ['Shatter burst (2 resonance)', 'BURST'], ['Size, opacity, fixed pad', 'the gear, top right']];
 function drawControls(y0){
   var C = touchOn ? TCONTROLS : CONTROLS;
   for(var i = 0; i < C.length; i++){ txt(C[i][0], VIEW_W / 2 - 16, y0 + i * 21, 13, 'rgba(215,228,245,0.9)', 'right'); txt(C[i][1], VIEW_W / 2 + 16, y0 + i * 21, 13, '#aef6ff', 'left', 'bold'); }
@@ -120,7 +124,7 @@ function drawControls(y0){
 function touchWords(s){
   if(!touchOn || !s) return s;
   return s.replace('Move with A D or the arrows', 'Move with the left thumb').replace('Space leaps', 'JUMP leaps').replace('X strikes', 'STRIKE swings').replace('Hold up or', 'Push the stick up or')
-    .replace('C raises the hammer', 'SLAM raises the hammer').replace('Shift dashes', 'DASH darts').replace('the heavy slam (C)', 'the heavy SLAM').replace('Down: rest', 'Pull the stick down: rest');
+    .replace('C raises the hammer', 'SLAM raises the hammer').replace('Shift dashes', 'DASH darts').replace('the heavy slam (C)', 'the heavy SLAM').replace('Down: rest', 'Pull the stick down: rest').replace(/^Down: /, 'Pull the stick down: ');
 }
 var hasSave = false, eraseArm = 0;
 function drawTitle(t){
@@ -155,7 +159,7 @@ function drawPause(){
   txt('PAUSED', VIEW_W / 2, 92, 30, '#eef8ff', 'center', '', 10);
   drawControls(150);
   if(touchOn){ txt('Tap the pause button to return', VIEW_W / 2, 440, 14, '#fff4d8', 'center', '', 3); if(eraseArm > 0) txt('Tap Begin anew again to erase everything', VIEW_W / 2, 470, 11, '#ff9ab0', 'center'); return; }
-  txt('Gamepad:  A jump   X strike   Y slam   B / RT dash   RB focus   LB burst   Back map', VIEW_W / 2, 386, 11.5, 'rgba(190,205,225,0.8)', 'center');
+  txt('Gamepad:  A jump   X strike   Y slam   B / RT dash   LT ward   RB focus   LB burst   Back map', VIEW_W / 2, 386, 11.5, 'rgba(190,205,225,0.8)', 'center');
   txt('P or Esc to return', VIEW_W / 2, 440, 14, '#fff4d8', 'center', '', 3);
   txt(eraseArm > 0 ? 'Press R again to erase everything and begin anew' : 'R: abandon this descent and begin anew        `: frame counter', VIEW_W / 2, 470, 11, eraseArm > 0 ? '#ff9ab0' : 'rgba(170,190,210,0.7)', 'center');
 }
@@ -183,7 +187,7 @@ function render(t, dt, al){
   ctx.setTransform(RS, 0, 0, RS, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
   drawBackground(t, dt);
   ctx.save(); ctx.translate(-RX, -RY);
-  ctx.globalAlpha = 0.62; drawDecor(t, 0); ctx.globalAlpha = 1; drawTerrain(t); drawDecor(t, 1); drawDrips(t); drawGates(t); drawItems(t); drawFreed(t); drawEnemies(t); drawBoss(t); drawGhosts(); drawHero(t, al); drawProjectiles(t); drawParticles(); drawDust(t); drawDecor(t, 2); if(G.boxes) drawBoxes();
+  ctx.globalAlpha = 0.62; drawDecor(t, 0); ctx.globalAlpha = 1; drawTerrain(t); drawDecor(t, 1); drawDrips(t); drawGates(t); drawItems(t); drawFreed(t); drawEnemies(t); drawShards(); drawBoss(t); drawGhosts(); drawHero(t, al); drawMorrow(t); drawProjectiles(t); drawParticles(); drawDust(t); drawDecor(t, 2); if(G.boxes) drawBoxes();
   ctx.restore();
   drawLeaves(t, dt, false); drawSpores(t); drawLight(); drawForeground(); drawLeaves(t, dt, true);
   if(G.flash > 0){ ctx.fillStyle = 'rgba(255,255,255,' + (G.flash * 0.7).toFixed(3) + ')'; ctx.fillRect(0, 0, VIEW_W, VIEW_H); }
