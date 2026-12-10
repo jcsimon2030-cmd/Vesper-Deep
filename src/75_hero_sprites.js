@@ -1,0 +1,312 @@
+// ---------- painted sprites: hero key frames, hammer, the two cave creatures, title art ----------
+var META = @@META@@, ATL = {}, FLASHC = {}, GHOSTC = {}, HAMMER = { img: null }, TITLEART = null, LOGO = null, HERO_SC = 96 / 260;
+function silhouetteOf(src, color){ var c = mk(src.width, src.height), g = c.getContext('2d'); g.drawImage(src, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = color; g.fillRect(0, 0, c.width, c.height); return c; }
+function loadSprites(){
+  [['grun', '@@ART:grun@@'], ['gpose', '@@ART:gpose@@'], ['gact', '@@ART:gact@@'], ['foes', '@@ART:foes@@']].forEach(function(d){
+    var img = new Image();
+    img.onload = function(){ try{ var c = mk(img.naturalWidth, img.naturalHeight); c.getContext('2d').drawImage(img, 0, 0); FLASHC[d[0]] = silhouetteOf(c, '#ffffff'); if(d[0] === 'gact') GHOSTC.gact = silhouetteOf(c, '#b890ff'); ATL[d[0]] = c; }catch(e){} };
+    img.src = d[1];
+  });
+  var im = new Image(); im.onload = function(){ HAMMER.img = im; }; im.src = '@@ART:hammer@@';
+  var ti = new Image(); ti.onload = function(){ var c = mk(ti.naturalWidth, ti.naturalHeight), g = c.getContext('2d'); g.drawImage(ti, 0, 0);
+    g.globalCompositeOperation = 'destination-in'; var gr = g.createLinearGradient(0, 0, c.width, 0); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(0.3, '#000'); gr.addColorStop(0.85, '#000'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, c.width, c.height);
+    gr = g.createLinearGradient(0, 0, 0, c.height); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(0.14, '#000'); gr.addColorStop(0.8, '#000'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, c.width, c.height); TITLEART = c; };
+  ti.src = '@@ART:title@@';
+  var lg = new Image(); lg.onload = function(){ LOGO = lg; }; lg.src = '@@ART:logo@@';
+}
+var BIGHAM = 130, GRIP = 0.27;
+// the great hammer carried: (px, py) is the centre of the head, ang the direction the shaft runs from head to hands.
+// mode 1 draws the head alone (laid over painted hands); a number > 1 draws the head and that many px of shaft, the rest being the staff painted in the pose
+function drawBigHammer(px, py, ang, fs, mode){
+  var im = HAMMER.img; if(!im) return; var W = im.naturalWidth, H = im.naturalHeight, hh = BIGHAM, w = hh * W / H;
+  ctx.save(); ctx.translate(px, py); ctx.scale(fs, 1); ctx.rotate(ang + 1.5708);
+  if(mode === 1) ctx.drawImage(im, 0, H * 0.6, W, H * 0.4, -0.52 * w, -0.2 * hh, w, hh * 0.4);
+  else if(mode > 1){ var cut = Math.min(0.8 * hh, mode); ctx.drawImage(im, 0, H * (0.8 - cut / hh), W, H * (0.2 + cut / hh), -0.52 * w, -cut, w, 0.2 * hh + cut); }
+  else ctx.drawImage(im, -0.52 * w, -0.8 * hh, w, hh);
+  ctx.restore();
+}
+function spritesReady(){ return ATL.grun && ATL.gpose && ATL.gact; }
+// the great hammer swung free: (cx, cy) is where the hands hold it, rot 0 hangs the head straight down
+function drawHammerSprite(cx, cy, face, rot){
+  if(!HAMMER.img) return; var hh = BIGHAM, w = hh * HAMMER.img.naturalWidth / HAMMER.img.naturalHeight;
+  ctx.save(); ctx.translate(cx, cy); ctx.scale(face < 0 ? -1 : 1, 1); ctx.rotate(rot); ctx.drawImage(HAMMER.img, -0.51 * w, -GRIP * hh, w, hh); ctx.restore();
+}
+// Draw one atlas cell. With o.wamp the cell is drawn in columns and everything trailing behind the body (cape, hair) rides a travelling wave.
+function drawCell(name, idx, cx, baseY, sc, fx, o){
+  var m = META[name], src = o.canvas || ATL[name]; if(!src) return;
+  ctx.save(); ctx.translate(cx, baseY); if(o.rot) ctx.rotate(o.rot); ctx.scale(fx * (o.sx || 1), o.sy || 1);
+  if(o.alpha != null) ctx.globalAlpha *= o.alpha;
+  var x0 = idx * m.w;
+  if(!o.wamp){ ctx.drawImage(src, x0, 0, m.w, m.h, -m.ax * sc, -m.ay * sc, m.w * sc, m.h * sc); }
+  else {
+    var N = 22, sw = m.w / N;
+    for(var k = 0; k < N; k++){
+      var mid = (k + 0.5) * sw, wgt = clamp((m.ax - 14 - mid) / (m.ax - 14), 0, 1); wgt = wgt * wgt;
+      var dy = wgt ? Math.sin(o.wt - wgt * 3.4) * o.wamp * wgt : 0, dx = wgt ? Math.cos(o.wt * 0.7 - wgt * 2.2) * o.wamp * 0.5 * wgt : 0;
+      ctx.drawImage(src, x0 + k * sw, 0, sw, m.h, (k * sw - m.ax) * sc - dx - 0.3, -m.ay * sc + dy, sw * sc + 0.6, m.h * sc);
+    }
+  }
+  ctx.restore();
+}
+// Which painted pose shows. Poses: gpose 0 stand, 1 wind-up, 2 overhead, 3 slam, 4 rise, 5 apex, 6 fall, 7 land;
+// gact 0 punch coil, 1 punch, 2 dash, 3 guard, 4 hurt, 5 wall slide, 6 skid, 7 two-handed swing; grun 0-7 the run cycle.
+// How the hammer is carried comes with each pose (META ham). ham = hammer swung free [grip dx, grip dy, rot], held where pose 7 grips it.
+var GRIP7 = null, RUN_POSES = 8, HAMBACK = 40, UPEND = -150;
+function heroFrame(h, t){
+  var a = h.atk, run = h.onGround && (Math.abs(h.vx) > 0.6 || HV.turnT > 0);
+  if(!GRIP7){ var gm = META.gact, gp = gm.grip['7']; GRIP7 = [(gp[0] - gm.ax) * HERO_SC, (gp[1] - gm.ay) * HERO_SC]; }
+  function P(i, o){ o = o || {}; o.s = 'gpose'; o.i = i; return o; }
+  function C(i, o){ o = o || {}; o.s = 'gact'; o.i = i; return o; }
+  // both fists on the haft: the body braces a little behind the box centre so the head's arc matches its reach
+  function S(rot, o){ o = o || {}; o.s = 'gact'; o.i = 7; o.ox = (o.ox || 0) - 9; o.ham = [GRIP7[0], GRIP7[1], rot]; return o; }
+  if(a){
+    if(a.kind === 'heavy') return P(a.t < 6 ? 0 : a.t < 13 ? 1 : a.t < 22 ? 2 : 3, { ox: a.t < 22 ? -3 * clamp(a.t / 20, 0, 1) : 5 * (1 - clamp((a.t - 22) / 26, 0, 1)), oy: a.t >= 13 && a.t < 22 ? -3 * Math.sin((a.t - 13) / 9 * 3.1416) : 0 });
+    if(a.kind === 'rec') return P(3);
+    if(a.kind === 'plunge') return a.t < 7 ? P(2, { rot: -0.12 }) : S(0.12, { str: 0.12, ox: -5 });
+    if(a.kind === 'light'){
+      var u = clamp(a.t / a.a1, 0, 1), v = clamp((a.t - a.a1) / 8, 0, 1), lunge = a.t < a.a1 ? -4 * u : 8 * (1 - v * v);
+      var hr = swingAng(a, a.t) * D2R - 1.5708;
+      // rising blow: up off the front, over the top, and it comes to rest back over the shoulder it lives on
+      if(a.dirn === 'up') return S(Math.max(swingAng(a, a.t), UPEND) * D2R - 1.5708, { ox: -3, oy: a.t < a.a1 ? 2 * u : -4 * (1 - v), str: a.t >= a.a1 ? 0.08 * (1 - v) : -0.05 * u });
+      if(a.dirn !== 'fwd') return S(hr, { str: 0.1, ox: -5 });
+      if(a.n === 0){
+        // crystal fist: coil, then a straight driving punch; the hammer never leaves the shoulder
+        var on = a.t >= a.a0 && a.t <= a.a1 + 3;
+        return C(on ? 1 : 0, { ox: a.t < a.a0 ? -3 * (a.t / a.a0) : 7 * (1 - v * v), str: a.t < a.a0 ? 0.04 : -0.05 * (1 - v), fist: on ? 1 - clamp((a.t - a.a0) / (a.a1 + 3 - a.a0), 0, 1) : 0 });
+      }
+      // rising sweep: the hammer comes up off the floor, body drives through behind it
+      if(a.n === 1) return S(hr, { ox: lunge * 0.8, oy: a.t >= a.a1 && !a.air ? -3 * (1 - v) : 0, str: a.t < a.a1 ? -0.05 * u : 0.07 * (1 - v), rot: a.t < a.a1 ? 0.07 * u : -0.1 * (1 - v) });
+      // finisher: on the ground the painted overhead slam; in the air a full spinning blow
+      if(a.air || !h.onGround){ var sp = easeOut(clamp(a.t / (a.a1 + 5), 0, 1)); return S(hr, { spin: sp * 6.2832, ox: lunge * 0.4 + 5 }); }
+      var v2 = clamp((a.t - a.a0) / 10, 0, 1); return P(a.t < a.a0 * 0.5 ? 1 : a.t < a.a0 ? 2 : 3, { ox: a.t < a.a0 ? -4 * a.t / a.a0 : 8 * (1 - v2 * v2), str: a.t < a.a0 ? -0.05 * a.t / a.a0 : 0 });
+    }
+  }
+  if(HV.hurt) return C(4);
+  if(h.dashT > 0) return C(2);
+  if(h.focusT > 0) return P(0, { idle: true, oy: 2 });
+  if(h.wall && !h.onGround) return C(5);
+  // second jump: he tucks and turns right over, hammer and all, and comes out of it into the fall
+  if(!h.onGround && h.djT > 0){ var dj = 1 - h.djT / 18; return P(5, { spin: easeOut(dj) * 6.2832, str: 0.06 * (1 - dj) }); }
+  if(!h.onGround) return P(h.vy < -3 ? 4 : h.vy > 2.6 ? 6 : 5);
+  if(h.landT > 4) return P(7);
+  if(h.guardT > 0) return C(3, { guard: true });
+  if(HV.skid > 0) return C(6);
+  if(run) return { s: 'grun', i: Math.floor((((h.runPhase / 6.2832) % 1 + 1) % 1) * RUN_POSES), run: true };
+  return P(0, { idle: true });
+}
+function drawGuard(hx, feet, face, t){
+  var h = hero, pop = clamp(h.guardT / 6, 0, 1), par = h.guardT <= 10 ? 1 : 0, r = 46 * (0.6 + 0.4 * pop);
+  ctx.save(); ctx.translate(hx + face * 6, feet - 38); ctx.scale(face, 1); ctx.globalCompositeOperation = 'lighter';
+  for(var i = 0; i < 5; i++){
+    var a0 = -1.15 + i * 0.46, a1 = a0 + 0.42, rr = r + Math.sin(t * 6 + i) * 1.5;
+    ctx.beginPath(); ctx.moveTo(Math.cos(a0) * rr, Math.sin(a0) * rr); ctx.lineTo(Math.cos((a0 + a1) / 2) * (rr + 7), Math.sin((a0 + a1) / 2) * (rr + 7)); ctx.lineTo(Math.cos(a1) * rr, Math.sin(a1) * rr); ctx.lineTo(Math.cos((a0 + a1) / 2) * (rr - 9), Math.sin((a0 + a1) / 2) * (rr - 9)); ctx.closePath();
+    ctx.fillStyle = par ? 'rgba(255,236,190,' + (0.75 * pop) + ')' : 'rgba(255,70,100,' + (0.42 + 0.1 * Math.sin(t * 9 + i * 2)) + ')'; ctx.fill();
+    ctx.strokeStyle = par ? 'rgba(255,255,240,0.95)' : 'rgba(255,190,200,0.8)'; ctx.lineWidth = 1.5; ctx.stroke();
+  }
+  ctx.restore(); glowAt(par ? 'gold' : 'red', hx + face * 34, feet - 38, 120, par ? 0.55 : 0.3);
+}
+// ---------- the cape: two strips of cloth, pinned at the collar. Every link chases the line the cloth wants to take (trailing the motion, pulled down by its own weight) with a lag that grows toward the hem, so it streams, whips round and settles ----------
+var CAPE = { a: null, b: null, last: -1 };
+function clothNew(n, seg){ var p = []; for(var i = 0; i < n; i++) p.push({ x: 0, y: 0, px: 0, py: 0 }); p.seg = seg; p.ok = false; return p; }
+function clothStep(ch, ax, ay, o){
+  var n = ch.length, i, k, p, q, seg = ch.seg, reset = !ch.ok || Math.abs(ch[0].x - ax) + Math.abs(ch[0].y - ay) > 90;
+  ch[0].x = ax; ch[0].y = ay;
+  var dx = o.dx, dy = o.dy, tx = ax, ty = ay;
+  for(i = 1; i < n; i++){
+    p = ch[i]; var u = i / (n - 1); dy += o.droop; var dl = Math.sqrt(dx * dx + dy * dy) || 1; dx /= dl; dy /= dl;
+    var wob = Math.sin(o.t * o.fq - i * 1.1 + o.ph) * o.flut * u; tx += dx * seg; ty += dy * seg;
+    var gx = tx - dy * wob, gy = Math.min(o.floor, ty + dx * wob);
+    if(reset){ p.x = p.px = gx; p.y = p.py = gy; continue; }
+    var vx = (p.x - p.px) * 0.8, vy = (p.y - p.py) * 0.8, kk = lerp(o.k0, o.k1, u); p.px = p.x; p.py = p.y;
+    p.x += vx + (gx - p.x) * kk; p.y += vy + (gy - p.y) * kk;
+  }
+  ch.ok = true;
+  for(k = 0; k < 3; k++) for(i = 1; i < n; i++){ p = ch[i]; q = ch[i - 1]; var ex = p.x - q.x, ey = p.y - q.y, d = Math.sqrt(ex * ex + ey * ey) || 0.001, df = (d - seg) / d;
+    if(i === 1){ p.x -= ex * df; p.y -= ey * df; } else { p.x -= ex * df * 0.5; p.y -= ey * df * 0.5; q.x += ex * df * 0.5; q.y += ey * df * 0.5; } if(p.y > o.floor) p.y = o.floor; }
+}
+function clothDraw(src, w0, w1, fill, hi, flash, wv){
+  var n = src.length, i, L = [], Rr = [], ch = [];
+  // a travelling ripple laid across the line, so the cloth is never a straight board
+  for(i = 0; i < n; i++){ var a0 = src[Math.max(0, i - 1)], b0 = src[Math.min(n - 1, i + 1)], ux = b0.x - a0.x, uy = b0.y - a0.y, ud = Math.sqrt(ux * ux + uy * uy) || 1, uu = i / (n - 1), off = Math.sin(wv.t * wv.fq - i * 1.15 + wv.ph) * wv.amp * uu + Math.sin(wv.t * wv.fq * 0.47 - i * 0.6 + wv.ph * 2) * wv.amp * 0.5 * uu;
+    ch.push({ x: src[i].x - uy / ud * off, y: src[i].y + ux / ud * off }); }
+  for(i = 0; i < n; i++){ var a = ch[Math.max(0, i - 1)], b = ch[Math.min(n - 1, i + 1)], tx = b.x - a.x, ty = b.y - a.y, d = Math.sqrt(tx * tx + ty * ty) || 1, u = i / (n - 1), w = lerp(w0, w1, Math.sin(Math.min(1, u * 1.15) * 1.5708)) * 0.5;
+    L.push(ch[i].x - ty / d * w, ch[i].y + tx / d * w); Rr.push(ch[i].x + ty / d * w, ch[i].y - tx / d * w); }
+  function side(P, from, to, st){ for(var j = from; j !== to; j += st){ var mx = (P[j * 2] + P[(j + st) * 2]) / 2, my = (P[j * 2 + 1] + P[(j + st) * 2 + 1]) / 2; ctx.quadraticCurveTo(P[j * 2], P[j * 2 + 1], mx, my); } }
+  var e = n - 1, tx2 = ch[e].x - ch[e - 1].x, ty2 = ch[e].y - ch[e - 1].y, dd = Math.sqrt(tx2 * tx2 + ty2 * ty2) || 1; tx2 /= dd; ty2 /= dd;
+  ctx.beginPath(); ctx.moveTo(L[0], L[1]); side(L, 1, e, 1); ctx.lineTo(L[e * 2], L[e * 2 + 1]);
+  // a torn hem: three points with notches between
+  for(i = 1; i <= 5; i++){ var q = i / 6, hx2 = lerp(L[e * 2], Rr[e * 2], q), hy2 = lerp(L[e * 2 + 1], Rr[e * 2 + 1], q), out = i % 2 ? 4.5 + (i === 3 ? 2.5 : 0) : -3; ctx.lineTo(hx2 + tx2 * out, hy2 + ty2 * out); }
+  ctx.lineTo(Rr[e * 2], Rr[e * 2 + 1]); side(Rr, e - 1, 0, -1); ctx.lineTo(Rr[0], Rr[1]); ctx.closePath();
+  ctx.fillStyle = flash ? '#ffffff' : fill; ctx.fill(); ctx.strokeStyle = flash ? '#ffffff' : INK; ctx.lineWidth = 1.5; ctx.lineJoin = 'round'; ctx.stroke();
+  if(hi && !flash){ ctx.strokeStyle = hi; ctx.lineWidth = 1.6; ctx.lineCap = 'round'; ctx.beginPath();
+    for(i = 1; i < n; i++){ var fx2 = lerp(ch[i].x, L[i * 2], 0.5), fy2 = lerp(ch[i].y, L[i * 2 + 1], 0.5); if(i === 1) ctx.moveTo(fx2, fy2); else ctx.lineTo(fx2, fy2); } ctx.stroke(); }
+}
+// ---------- the swing: one clean blade of light, thin at the tail and full behind the hammer head. It is whole on the frame of the blow, then closes up and is gone ----------
+function crescent(R, a0, a1, wMax, col, alpha){
+  var N = 24, i, u, th, w, O = [], I = [];
+  for(i = 0; i <= N; i++){ u = i / N; th = lerp(a0, a1, u); w = wMax * 2.94 * Math.pow(u, 1.6) * Math.pow(1 - u, 0.45); O.push(Math.cos(th) * R, Math.sin(th) * R); I.push(Math.cos(th) * (R - w), Math.sin(th) * (R - w)); }
+  ctx.globalAlpha = alpha; ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(O[0], O[1]); for(i = 1; i <= N; i++) ctx.lineTo(O[i * 2], O[i * 2 + 1]); for(i = N; i >= 0; i--) ctx.lineTo(I[i * 2], I[i * 2 + 1]); ctx.closePath(); ctx.fill();
+}
+function drawSwing(h, a, f, hx, feet, face){
+  var light = a.kind === 'light', t0, t1, as, an, painted = f.s === 'gpose', floor = painted && a.dirn !== 'up';
+  if(light){ if(a.dirn === 'fwd' && a.n === 0) return; t0 = 1; t1 = a.a1; } else if(a.kind === 'heavy'){ t0 = 22; t1 = 22; } else return;
+  // a blow that ends on the floor is drawn whole on the frame it lands; a sweep grows with the hammer
+  if(floor){ if(light) t0 = t1 = a.a0; if(a.t < t0) return; as = -2.45; an = 0.56; t1 += 2; }
+  else { if(a.t < t0) return; as = swingAng(a, t0) * D2R; an = swingAng(a, Math.min(a.t, t1)) * D2R; }
+  var after = a.t > t1 ? Math.min(1, Math.floor((a.t - t1 + 1) / 2) / 3) : 0; if(after >= 1) return;
+  var big = a.kind === 'heavy' || (light && a.n === 2 && a.dirn === 'fwd'), R = painted ? 84 : 92, W = a.kind === 'heavy' ? 36 : big ? 30 : 26, col = big ? '#ff5d7c' : '#b79bff';
+  var span = an - as; if(Math.abs(span) > 3.3) as = an - (span > 0 ? 3.3 : -3.3);
+  as = lerp(as, an, after * 0.8); var k = 1 - after * 0.6;
+  if(Math.abs(an - as) < 0.12) return;
+  ctx.save(); ctx.translate(hx, feet); ctx.scale(face, 1); ctx.translate(painted ? 4 : f.ham ? f.ham[0] : 4, painted ? -44 : f.ham ? f.ham[1] : -44);
+  ctx.globalCompositeOperation = 'lighter'; crescent(R + 5, as, an, W * k * 1.3, col, 0.5 * (1 - after));
+  ctx.globalCompositeOperation = 'source-over'; crescent(R, as, an, W * k, '#ffffff', 1 - after * 0.3);
+  ctx.restore(); ctx.globalAlpha = 1;
+  var am = (as + an) / 2; addLight(hx + face * (4 + Math.cos(am) * R * 0.8), feet - 44 + Math.sin(am) * R * 0.8, 150, 0.9 * (1 - after));
+}
+var HV = { hy: 0, hv: 0, kick: 0, turnT: 0, skid: 0, hurt: false, rk: -1, last2: -1, sq: 0, sqv: 0, face: 1, ground: true, vy: 0, dash: 0, atkOn: false, lean: 0, last: -1, run: false };
+function cellPt(m, px, py, hx, fy, fxs, sx, sy, rot){ var lx = fxs * sx * (px - m.ax) * HERO_SC, ly = sy * (py - m.ay) * HERO_SC, c = Math.cos(rot), s = Math.sin(rot); return [hx + lx * c - ly * s, fy + lx * s + ly * c]; }
+function drawHero(t, al){
+  if(!spritesReady()) return drawHeroRig(t, al);
+  var h = hero; if(h.dead && G.deadT > 8) return;
+  var hx = lerp(h.ox, h.x, al) + PW / 2, feet = lerp(h.oy, h.y, al) + PH, a = h.atk, flash = h.flash > 7;
+  var face = (h.wall && !h.onGround && !a && h.dashT <= 0) ? -h.wall : h.face;
+  // knocked back: he reels facing whatever struck him
+  var hurt = !h.dead && h.lock > 0 && Math.abs(h.knockVX) > 0.4 && !a && h.dashT <= 0;
+  if(hurt) face = h.knockVX > 0 ? -1 : 1;
+  // secondary motion: a squash-and-stretch spring kicked by take-off, landing, dash and impact; a skidding turn; a lean into speed
+  if(G.frame !== HV.last && G.freeze <= 0){
+    HV.last = G.frame; HV.hurt = hurt;
+    var running = h.onGround && Math.abs(h.vx) > 0.6 && !a;
+    if(HV.ground && !h.onGround && h.vy < -4){ HV.sqv += 0.085; HV.kick += 2.2; }
+    if(!HV.ground && h.onGround){ HV.sq = -clamp(0.06 + HV.vy * 0.012, 0.06, 0.2); HV.kick += clamp(HV.vy * 0.55, 1.5, 6.5); }
+    if(h.dashT > 0 && HV.dash <= 0){ HV.sq = -0.1; HV.sqv = 0; ring(hx - face * 8, feet - 32, 30, 'rgba(235,225,255,0.9)', 12); for(var dq = 0; dq < 6; dq++) part(hx - face * rnd(0, 26), feet - rnd(10, 62), -face * rnd(5, 10), 0, rnd(8, 15), rnd(2, 3.2), '#e9e0ff', 'spark', 0); }
+    // setting off and pulling up: the body snaps into the run and brakes out of it
+    if(running && !HV.run && h.onGround){ HV.sqv += 0.05; HV.kick -= 1.6; dust(hx - face * 10, feet, 3, -face); }
+    if(!running && HV.run && h.onGround && !a && h.dashT <= 0){ HV.sq = -0.07; HV.kick += 2.4; dust(hx + face * 12, feet, 3, face); }
+    HV.run = running;
+    var atkOn = !!(a && ((a.kind === 'light' && a.t >= (a.n === 2 && a.dirn === 'fwd' ? a.a0 : a.a1)) || (a.kind === 'heavy' && a.t >= 22)));
+    if(atkOn && !HV.atkOn) HV.sqv -= a.kind === 'heavy' ? 0.09 : 0.04;
+    HV.atkOn = atkOn; HV.ground = h.onGround; HV.vy = h.vy; HV.dash = h.dashT;
+    HV.sqv += -HV.sq * 0.24; HV.sqv *= 0.72; HV.sq += HV.sqv;
+    // turning at a run: he digs his heels in, still facing the way he was going, then snaps round. From a stand it is a plain snap.
+    if(face !== HV.face){
+      if(hurt || a || !h.onGround || h.dashT > 0 || Math.abs(h.vx) <= 1.6){ HV.face = face; HV.turnT = hurt ? 0 : 3; HV.skid = 0; HV.kick += 1.6; }
+      else if(HV.skid === 0){ HV.skid = 7; HV.kick += 1.2; dust(hx + HV.face * 14, feet, 4, HV.face); }
+      else if(HV.skid === 1){ HV.face = face; HV.turnT = 3; HV.skid = 0; HV.kick += 1.6; }
+    } else HV.skid = 0;
+    if(HV.skid > 1) HV.skid--;
+    if(HV.turnT > 0) HV.turnT--;
+    HV.lean += ((h.onGround && !HV.skid ? clamp(h.vx * 0.008, -0.035, 0.035) : 0) - HV.lean) * 0.25;
+  }
+  var f = heroFrame(h, t), str = (f.str || 0) + HV.sq;
+  if(!h.onGround && !a && h.dashT <= 0 && !h.wall && !hurt) str += clamp(Math.abs(h.vy) * 0.008, 0, 0.09);
+  var sy = 1 + str, sx = 1 - str * 0.62, rot = HV.lean + face * ((f.rot || 0) + (f.spin || 0));
+  if(h.focusT > 0){ sy *= 0.9 + Math.sin(t * 20) * 0.006; sx *= 1.05; }
+  if(h.dashT > 0){ sx *= 1.1; sy *= 0.96; }
+  else if(!h.onGround && !a && !h.wall && !hurt) rot += face * clamp(h.vy * 0.008, -0.1, 0.13);
+  if(a && a.kind === 'heavy' && a.t > 10 && a.t < 22) hx += Math.sin(a.t * 2.4) * 0.9;
+  var fs = HV.face < 0 ? -1 : 1, fxs = fs * (HV.turnT > 1 ? 0.6 : 1);
+  // poses are held and stepped like drawn frames (the body still travels every tick)
+  var tq = Math.floor(G.frame / 3) * 0.05;
+  if(f.idle){ var br = Math.sin(tq * 2.3); sy *= 1 + br * 0.013; sx *= 1 - br * 0.006; }
+  var fy = feet + 1 + (f.oy || 0);
+  if(G.frame !== HV.last2 && G.freeze <= 0){ HV.last2 = G.frame;
+    // the hammer has weight: its head rides a damped spring, kicked by every footfall, take-off, landing and turn
+    if(f.run && f.i !== HV.rk){ HV.rk = f.i; if(f.i % 4 === 0) HV.kick += 1.9; }
+    var htg = h.onGround ? (f.idle ? Math.sin(tq * 2.3 - 0.9) * 1.1 : 0) : clamp(-h.vy * 0.9, -7, 8);
+    HV.hv += HV.kick - (HV.hy - htg) * 0.2; HV.kick = 0; HV.hv *= 0.8; HV.hy = clamp(HV.hy + HV.hv, -12, 14); }
+  hx += fs * (f.ox || 0);
+  if(h.onGround){ ctx.fillStyle = 'rgba(3,4,12,0.38)'; ctx.beginPath(); ctx.ellipse(hx, feet + 2, 20 * sx, 4.5, 0, 0, 6.283); ctx.fill(); }
+  ctx.save();
+  if(h.invuln > 0 && !flash && Math.floor(G.frame / 3) % 2 === 0 && h.dashT <= 0 && G.freeze <= 0) ctx.globalAlpha = 0.45;
+  if(f.spin){ ctx.translate(hx, feet - 40); ctx.rotate(fs * f.spin); ctx.translate(-hx, -(feet - 40)); rot -= face * f.spin; }
+  // cape: pinned at the collar of whichever pose is showing
+  var cm = META[f.s], cp = cm.cape && cm.cape[f.i];
+  if(cp && !f.spin){
+    var ca = cellPt(cm, cp[0], cp[1], hx, fy, fxs, sx, sy, rot), cax = ca[0] - fs * 2, cay = ca[1] + 1;
+    if(!CAPE.a){ CAPE.a = clothNew(8, 6.4); CAPE.b = clothNew(8, 7.2); }
+    if(G.frame !== CAPE.last){ CAPE.last = G.frame;
+      // the line the cloth wants: straight back from the way he is moving, dragged down by its own weight; never forward over the body, never straight up through the head
+      var bx = -h.vx - (h.knockVX || 0) * 0.5 - fs * 0.7, by = -h.vy * 0.5 + 3, spd = Math.abs(h.vx) + Math.abs(h.vy) * 0.6;
+      if(h.dashT > 0) by = 1;
+      var bl = Math.sqrt(bx * bx + by * by) || 1; bx /= bl; by /= bl;
+      if(bx * fs > -0.3){ bx = -fs * 0.3; by = by < 0 ? -0.954 : 0.954; }
+      if(by < -0.5){ by = -0.5; bx = -fs * 0.866; }
+      var co = { dx: bx, dy: by, droop: by < 0 ? 0.16 : 0.07, t: t, fq: 6 + Math.min(9, spd * 1.3), flut: 0.5 + Math.min(3, spd * 0.5), ph: 0, floor: feet - 1, k0: 0.45, k1: 0.13 };
+      clothStep(CAPE.a, cax, cay, co);
+      co.ph = 1.7; co.flut *= 1.3; co.k0 = 0.4; co.k1 = 0.1; co.dy += 0.28; co.dx += fs * 0.1; clothStep(CAPE.b, cax - fs * 1.5, cay + 3, co); }
+    if(!CAPE.sa || CAPE.fs !== fs || CAPE.sf !== Math.floor(G.frame / 3)){ CAPE.sf = Math.floor(G.frame / 3); CAPE.fs = fs; CAPE.st = t;
+      CAPE.sa = CAPE.a.map(function(q){ return { x: q.x - cax, y: q.y - cay }; }); CAPE.sb = CAPE.b.map(function(q){ return { x: q.x - cax, y: q.y - cay }; }); }
+    var sp2 = Math.abs(h.vx) + Math.abs(h.vy) * 0.6, wv = { t: CAPE.st, fq: 3 + Math.min(11, sp2 * 2.2), amp: 0.9 + Math.min(3.4, sp2 * 0.65), ph: 0 };
+    var cfl = feet - 1, cA = CAPE.sa.map(function(q){ return { x: q.x + cax, y: Math.min(cfl, q.y + cay) }; }), cB = CAPE.sb.map(function(q){ return { x: q.x + cax, y: Math.min(cfl, q.y + cay) }; });
+    clothDraw(cB, 8, 22, '#2a2064', null, flash, { t: CAPE.st, fq: wv.fq * 0.9, amp: wv.amp * 1.25, ph: 1.9 }); clothDraw(cA, 10, 24, '#4a3aa6', 'rgba(128,108,224,0.7)', flash, wv);
+  } else if(CAPE.a){ CAPE.a.ok = false; CAPE.b.ok = false; CAPE.sa = null; }
+  // the hammer he carries. Shouldered: the painted staff runs from his fist to his neck, and from there the great head rides out behind, rocking on its spring.
+  // Over the hands (wind-up, overhead, slam): the head is laid on after the body.
+  var hm = f.ham ? null : cm.ham && cm.ham[f.i], hmp = null, hma = 0;
+  if(hm){
+    if(hm[3]){ hmp = cellPt(cm, hm[0], hm[1], hx, fy, fs, sx, sy, rot); hma = hm[2] + rot * fs; }
+    else { var hdl = -HV.hy / 60, hb = HAMBACK / HERO_SC; hmp = cellPt(cm, hm[0] - Math.cos(hm[2] + hdl) * hb, hm[1] - Math.sin(hm[2] + hdl) * hb, hx, fy, fs, sx, sy, rot); hma = hm[2] + hdl + rot * fs;
+      drawBigHammer(hmp[0], hmp[1], hma, fs, HAMBACK + 7); }
+  }
+  drawCell(f.s, f.i, hx, fy, HERO_SC, fxs, { sx: sx, sy: sy, rot: rot, canvas: flash ? FLASHC[f.s] : undefined });
+  if(f.ham){
+    // swung free: two fading after-images trail the head, then the hammer itself
+    if(a && a.kind === 'light' && a.t > 1 && a.t <= a.a1 + 1 && !flash){ for(var gi = 2; gi >= 1; gi--){ ctx.globalAlpha *= gi === 2 ? 0.16 : 0.3; var ga = swingAng(a, Math.max(1, a.t - gi * 1.15)); if(a.dirn === 'up') ga = Math.max(ga, UPEND); drawHammerSprite(hx + fs * f.ham[0], feet + f.ham[1] * sy, fs, ga * D2R - 1.5708); ctx.globalAlpha /= gi === 2 ? 0.16 : 0.3; } }
+    drawHammerSprite(hx + fs * f.ham[0], feet + f.ham[1] * sy, fs, f.ham[2]); }
+  if(hm && hm[3]) drawBigHammer(hmp[0], hmp[1], hma, fs, 1);
+  ctx.restore();
+  if(f.guard) drawGuard(hx, feet, face, t);
+  // the eyes burn: a tight ember that breathes, flaring on a strike or while focusing. Kept small so the white mask stays the brightest shape on him
+  var ey = cm.eyes && cm.eyes[f.i];
+  if(ey && !flash){ var ep = cellPt(cm, ey[0], ey[1], hx, fy, fxs, sx, sy, f.spin ? 0 : rot), ex2 = ep[0], ey2 = ep[1], fl = 0.5 + 0.12 * Math.sin(t * 5.3) + 0.06 * Math.sin(t * 13.1) + (a ? 0.3 : 0) + (h.focusT > 0 ? 0.35 : 0) + (h.dashT > 0 ? 0.25 : 0);
+    if(!f.spin){ glowAt('gold', ex2, ey2, 11 + fl * 8, Math.min(0.45, fl * 0.45)); glowAt('gold', ex2, ey2, 5, 0.45); }
+    addLight(ex2, ey2, 70, 0.5);
+    // the lens streak from the title art: a thin blade of light across the eyes
+    if(!f.spin){ ctx.save(); ctx.globalCompositeOperation = 'lighter'; var sl = 9 + fl * 11, sg = ctx.createLinearGradient(ex2 - sl, 0, ex2 + sl, 0); sg.addColorStop(0, 'rgba(255,170,40,0)'); sg.addColorStop(0.5, 'rgba(255,225,140,' + Math.min(0.8, 0.3 + fl * 0.4) + ')'); sg.addColorStop(1, 'rgba(255,170,40,0)');
+      ctx.fillStyle = sg; ctx.beginPath(); ctx.moveTo(ex2 - sl, ey2); ctx.lineTo(ex2, ey2 - 0.9); ctx.lineTo(ex2 + sl, ey2); ctx.lineTo(ex2, ey2 + 0.9); ctx.closePath(); ctx.fill(); ctx.restore(); } }
+  if(f.fist > 0 && cm.fist && cm.fist[f.i]){
+    // the punch: a red crystal streak driven through the leading fist
+    var fp = cellPt(cm, cm.fist[f.i][0], cm.fist[f.i][1], hx, fy, fxs, sx, sy, rot);
+    ctx.save(); ctx.translate(fp[0], fp[1]); ctx.scale(face, 1); ctx.globalCompositeOperation = 'lighter';
+    var fg = ctx.createLinearGradient(-60, 0, 16, 0); fg.addColorStop(0, 'rgba(255,60,90,0)'); fg.addColorStop(0.55, 'rgba(255,70,100,' + (0.75 * f.fist) + ')'); fg.addColorStop(1, 'rgba(255,230,235,' + f.fist + ')');
+    ctx.fillStyle = fg; ctx.beginPath(); ctx.moveTo(-60, -3); ctx.lineTo(0, -11); ctx.lineTo(16, 0); ctx.lineTo(0, 11); ctx.lineTo(-60, 3); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,240,240,' + f.fist + ')'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(8, 0, 10 + (1 - f.fist) * 14, -1.1, 1.1); ctx.stroke();
+    ctx.restore(); glowAt('red', fp[0], fp[1], 90, 0.7 * f.fist);
+  }
+  if(G.burstT > 0){ G.burstT--; glowAt('white', hx, feet - 34, 420 * (1 - G.burstT / 16) + 80, G.burstT / 16); glowAt('teal', hx, feet - 34, 520, 0.6 * G.burstT / 16); }
+  if(a) drawSwing(h, a, f, hx, feet, face);
+  if(h.focusT > 0 || (a && a.kind === 'heavy' && a.t < 22)) glowAt('red', hx + face * 10, feet - 40, 50 + (h.focusT > 0 ? h.focusT / 54 : a.t / 22) * 50, 0.5);
+  addLight(hx, feet - 34, 230, 0.95);
+  glowAt('violet', hx, feet - 34, 130, 0.10);
+}
+function drawGhosts(){
+  if(!spritesReady()) return drawGhostsRig();
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  for(var i = 0; i < ghosts.length; i++){ var g = ghosts[i]; ctx.globalAlpha = (g.life / 16) * 0.5; drawCell('gact', 2, g.x + PW / 2, g.y + PH + 1, HERO_SC, g.face, { sx: 1.1, sy: 0.96, canvas: GHOSTC.gact }); }
+  ctx.restore();
+}
+// ---------- the two painted cave creatures, in the dark palette ----------
+function drawSlimeArt(e, cx, by, t){
+  if(!ATL.foes) return drawSlimeRig(e, cx, by, t);
+  var tell = e.state === 'tell', sx = 1, sy = 1, tr = 0, idx = 2, sc = e.w * 1.55 / 100;
+  if(tell){ var u = clamp(e.t / 28, 0, 1); idx = 0; sy = 1 - 0.18 * u; sx = 1 + 0.14 * u; tr = Math.sin(e.t * 2.3) * 1.8 * u; }
+  else if(e.state === 'lunge'){ idx = e.onGround === false || e.vy < 0 ? 1 : 2; sc *= 0.8; }
+  else if(e.state === 'recover'){ idx = 0; var r = Math.min(1, e.t / 30); sy = 0.84 + r * 0.16; sx = 1.12 - r * 0.12; }
+  else { var b = Math.sin(t * 5 + e.ph); sy = 1 + b * 0.07; sx = 1 - b * 0.05; }
+  drawCell('foes', idx, cx + tr, by + 2, sc, e.dir < 0 ? -1 : 1, { sx: sx, sy: sy });
+  if(tell){ ctx.save(); ctx.globalCompositeOperation = 'lighter'; drawCell('foes', idx, cx + tr, by + 2, sc, e.dir < 0 ? -1 : 1, { sx: sx, sy: sy, canvas: FLASHC.foes, alpha: 0.25 + 0.25 * Math.sin(e.t * 0.9) }); ctx.restore(); }
+  glowAt('teal', cx, by - e.h * 0.5, tell ? 150 : 90, tell ? 0.5 : 0.26); addLight(cx, by - 14, 90, 0.5);
+}
+function drawShriekerArt(e, cx, cy, t){
+  if(!ATL.foes) return drawShriekerRig(e, cx, cy, t);
+  var st = e.state, tell = st === 'tell', sc = e.w * 2.5 / 117, idx = 3, sy = 1, sx = 1;
+  if(st === 'hang'){ sy = -1; }
+  else if(tell){ idx = 4; sy = -1; sx = 1 + Math.sin(e.t * 1.6) * 0.05; }
+  else { var fl = Math.sin(e.anim * (st === 'dive' ? 28 : 18)); idx = fl > 0 ? 5 : 4; sy = 1 + fl * 0.08; }
+  var m = META.foes, d = (e.vx || 0) < 0 ? -1 : 1;
+  drawCell('foes', idx, cx, cy + (sy < 0 ? -1 : 1) * m.h * 0.5 * sc, sc, d, { sx: sx, sy: sy });
+  if(tell){ ctx.save(); ctx.globalCompositeOperation = 'lighter'; drawCell('foes', idx, cx, cy - m.h * 0.5 * sc, sc, d, { sx: sx, sy: sy, canvas: FLASHC.foes, alpha: 0.3 + 0.3 * Math.sin(e.t * 0.8) }); ctx.restore(); }
+  glowAt(tell ? 'gold' : 'violet', cx, cy, tell ? 130 + Math.sin(e.t * 0.8) * 20 : 70, tell ? 0.6 : 0.3);
+}

@@ -1,0 +1,337 @@
+// ================= ENEMIES: every one reads idle -> aggro -> telegraph -> strike -> recovery, flinches when struck, and falls before it breaks =================
+// The body that can be struck. The painted Tuned take it from the drawing on screen (the solid of the body in that frame, measured when the sheets are cut);
+// the flier and the ceiling singer are drawn larger than the box that steers them.
+function foeBox(e){
+  if(e.fi != null && e.fn && FOE[e.fn]){
+    var F = FR[e.fn].f[e.fi], fk = e.fhh / FR[e.fn].hh, fcx = e.x + e.w / 2 + (e.fdx || 0), fby = e.y + e.h, fx0 = F[8] * fk, fx1 = F[10] * fk, fh = Math.max(24, -F[9] * fk);
+    return { x: e.ffx > 0 ? fcx + fx0 : fcx - fx1, y: fby - fh, w: fx1 - fx0, h: fh };
+  }
+  if(e.type === 'shrieker') return { x: e.x - 8, y: e.y - 18, w: e.w + 16, h: e.h + 30 };
+  if(e.type === 'spitter' && !e.ground) return { x: e.x - 6, y: e.y, w: e.w + 12, h: e.h + 30 };
+  // the Tender leans out over her own feet, and the Warden's shield stands in front of him: both can be struck there
+  var f = e.type === 'slime' && e.tall ? (e.big ? 30 : 26) : e.type === 'sentinel' ? 34 : 0;
+  return f ? { x: e.dir > 0 ? e.x : e.x - f, y: e.y, w: e.w + f, h: e.h } : e;
+}
+// The part of it that hurts to touch: the core, not the outline.
+function foeCore(e){ var b = e.type === 'shrieker' ? foeBox(e) : e, ix = Math.min(9, b.w * 0.2), iy = Math.min(12, b.h * 0.14); return { x: b.x + ix, y: b.y + iy, w: b.w - ix * 2, h: b.h - iy }; }
+// What its blow covers on the frames it lands (null between blows).
+function foeStrike(e){
+  var cx = e.x + e.w / 2;
+  if(e.type === 'slime' && e.tall && e.state === 'lunge' && e.t >= 1 && e.t <= 11) { var rw = e.big ? 100 : 86; return e.dir > 0 ? { x: cx + 2, y: e.y + e.h * 0.08, w: rw, h: e.h * 0.86 } : { x: cx - 2 - rw, y: e.y + e.h * 0.08, w: rw, h: e.h * 0.86 }; }
+  if(e.type === 'sentinel' && e.state === 'strike' && e.t >= 2 && e.t <= 8) return e.dir > 0 ? { x: cx + 8, y: e.y - 8, w: 100, h: e.h + 8 } : { x: cx - 108, y: e.y - 8, w: 100, h: e.h + 8 };
+  return null;
+}
+function painted(e){ return (e.type === 'slime' && e.tall) || (e.type === 'spitter' && e.ground) || e.type === 'sentinel'; }
+// everything but the little mites goes down before it breaks: the walkers fold, the flier and the ceiling singer drop out of the air
+function falls(e){ return painted(e) || e.type === 'shrieker' || e.type === 'spitter'; }
+function hitEnemy(e, dmg, kind, fromX){
+  if(e.dead || e.dying) return 'none';
+  var ecx = e.type === 'boss' ? e.x : e.x + e.w / 2, ecy = e.type === 'boss' ? e.y : e.y + e.h / 2;
+  if(e.type === 'boss'){
+    if(e.inv || e.state === 'sleep' || e.state === 'intro' || e.state === 'dying') return 'none';
+    if(e.state === 'stuck' || e.state === 'grounded') dmg = Math.ceil(dmg * 1.5);
+  }
+  if(e.type === 'sentinel' && e.guard && e.state !== 'stagger'){
+    var front = (fromX - ecx) * e.dir > 0;
+    if(kind === 'heavy' || kind === 'burst'){ e.guard = false; e.state = 'stagger'; e.t = 0; sfx('shatter'); burst(ecx + e.dir * 20, e.y + 34, 18, '#bfe9ff', 6, 'shard', 40, 5); dmg = kind === 'heavy' ? 2 : 1; toastOnce('broke', 'Guard broken. Strike while it kneels.'); }
+    else if(front && kind === 'fwd') return 'block';
+  }
+  e.hp -= dmg; e.flash = 9; e.hitT = 14;
+  var kdir = ecx < fromX ? -1 : 1; e.kdir = kdir;
+  // struck: knocked back and out of whatever it was doing, for long enough to read
+  if(e.type === 'slime'){ e.kvx = kdir * (kind === 'heavy' ? 8 : 4.5); if(e.tall){ e.state = 'hurt'; e.t = 0; e.hurtDur = kind === 'heavy' ? 24 : 15; } else { e.state = 'recover'; e.t = 20; } }
+  if(e.type === 'shrieker'){ e.state = 'rise'; e.t = 0; e.kvx = kdir * 5; e.cool = 70; }
+  if(e.type === 'spitter'){ e.state = e.ground ? 'hurt' : 'cool'; e.t = 0; e.cool = 60; }
+  if(e.type === 'sentinel' && kind === 'heavy') e.kvx = kdir * 3;
+  // nothing is broken: the note goes in where the hammer met the shell and the dust is driven out of the far side
+  var cp = dustHit(e, kind, dmg, fromX);
+  burst(cp[0], cp[1], 4, '#fff1c8', 4, 'spark', 12, 3);
+  hitstop(kind === 'heavy' ? 4 : 3); shake(kind === 'heavy' ? 8 : 4, kdir, 0); sfx('hit'); sfx('toll', kind === 'heavy' || kind === 'burst' ? 1 : 0); part(cp[0], cp[1], 0, 0, 8, kind === 'heavy' ? 56 : 40, '#fff6dc', 'star', 0);
+  if(e.type !== 'boss') toastOnce('dust', 'The hammer breaks nothing. Its note shakes the dust out of them: strike until it lets go.');
+  if(e.hp <= 0) killEnemy(e);
+  return 'hit';
+}
+function killEnemy(e, atOnce){
+  if(e.type === 'boss'){ e.state = 'dying'; e.t = 0; e.hp = 0; shots = []; rocks = []; waves = []; sfx('roar'); return; }
+  // the Tuned with someone still in them do not break at all: they go down, the dust pours out of them and dies, and they get up
+  if(painted(e)){ e.dying = true; e.state = 'die'; e.t = 0; e.vx = 0; e.kvx = (e.kdir || 0) * 4; e.guard = false; e.hp = 0; sfx('purge'); hitstop(6); addRes(0.25); dustPurge(e);
+    if(e.sid && !G.freed[e.sid]){ G.freed[e.sid] = 1; G.freedN++; writeSave(); } return; }
+  // the empty shells fall first, then break
+  if(falls(e) && !atOnce){ e.dying = true; e.state = 'die'; e.t = 0; e.vx = 0; e.kvx = (e.kdir || 0) * 4; e.guard = false; e.hp = 0; sfx('die'); hitstop(5); burst(e.x + e.w / 2, e.y + e.h * 0.4, 10, '#7ff0ff', 6, 'spark', 26, 3); addRes(0.25); return; }
+  shatterFoe(e, false);
+}
+var DIE_T = 44;
+function shatterFoe(e, late){
+  e.dead = true; if(!late) sfx('die'); sfx('shatter');
+  var cx = e.x + e.w / 2, cy = e.y + e.h / 2;
+  // a mite is nothing but dust; the rest are shells with nobody in them, and the dust that moved them dies in the open
+  if(e.mite){ dustDie(cx, cy, 14); hitstop(3); if(!late) addRes(0.25); return; }
+  burst(cx, cy, 14, '#dfe6ea', 7, 'rock', 56, 7, 0.4); burst(cx, cy, 10, '#232a38', 6, 'rock', 50, 5, 0.4); burst(cx, cy, 6, '#8ed45c', 4, 'shard', 40, 4, 0.3); hitstop(4); dustDie(cx, cy, 16);
+  ring(cx, cy, 60, 'rgba(200,240,255,0.7)', 18); if(!late) addRes(0.25);
+}
+function groundAhead(e, dir){
+  var fx = dir > 0 ? e.x + e.w + 4 : e.x - 4, c = Math.floor(fx / T), r = Math.floor((e.y + e.h + 4) / T), v = tileAt(L, c, r);
+  if(solidAt(L, c, Math.floor((e.y + e.h - 6) / T))) return false;
+  if(tileAt(L, c, r - 1) === SPIKE) return false;
+  return isSolidV(L, v) || v === LEDGE;
+}
+function losClear(ax, ay, bx, by){
+  for(var i = 1; i < 10; i++){ var u = i / 10; if(solidAt(L, Math.floor(lerp(ax, bx, u) / T), Math.floor(lerp(ay, by, u) / T))) return false; }
+  return true;
+}
+function enemiesTick(){
+  var h = hero, hx = heroCX(), hy = heroCY();
+  for(var i = enemies.length - 1; i >= 0; i--){
+    var e = enemies[i];
+    if(e.dead){ enemies.splice(i, 1); continue; }
+    var ecx = e.x + e.w / 2, ecy = e.y + e.h / 2, dx = hx - ecx, dy = hy - ecy, ad = Math.abs(dx), mv;
+    if(e.dying){
+      // folding up: it slides back a little, sinks, and the shell breaks where it lies
+      e.t++; if(e.flash > 0) e.flash--; if(e.hitT > 0) e.hitT--; e.vy = Math.min(14, (e.vy || 0) + 0.55);
+      moveBox(L, e, e.kvx, 0, false); e.kvx *= 0.86; mv = moveBox(L, e, 0, e.vy, false);
+      if(!painted(e)){ e.anim += 1 / 60; if(mv.hitY > 0 || e.t >= 80 || touchesSpike(L, e)) shatterFoe(e, true); continue; }
+      if(mv.hitY) e.vy = 0;
+      if(e.t === 24){ dust(ecx, e.y + e.h, 5, 0); sfx('land'); }
+      // what got out of the big ones without dying: two knots of it, loose
+      if(e.big && e.t === SW_HIT + 2) for(var mi = -1; mi <= 1; mi += 2) enemies.push({ type: 'slime', w: 26, h: 20, hp: 1, big: false, mite: true, state: 'recover', t: 30, dir: mi, x: ecx - 13 + mi * 26, y: e.y + e.h - 150, vx: mi * 3, vy: -5, flash: 0, dead: false, kvx: 0, ph: Math.random() * 6, maxHp: 1, onGround: false, anim: 0 });
+      if(e.t >= FREE_T) releaseFoe(e);
+      continue;
+    }
+    if(ad > 900 || Math.abs(dy) > 620) continue;
+    if(e.flash > 0) e.flash--; if(e.hitT > 0) e.hitT--; e.t++; e.anim += 1 / 60;
+    var alive = !h.dead, hb = heroHurt(), sb;
+    if(e.type === 'slime'){
+      e.vy = Math.min(14, e.vy + 0.55);
+      if(e.state === 'patrol'){
+        if(e.tall){
+          // two measured steps (their length is the stride in her drawings), then she stops over the flower
+          if(!e.rest){ e.rest = 70 + ((e.ph * 9) | 0); e.gt = (e.ph * 12) | 0; }
+          e.gt++; if(e.gt > 46 + e.rest){ e.gt = 1; e.rest = 64 + ((Math.random() * 60) | 0); }
+          e.vx = e.gt <= 46 ? e.dir * (e.big ? 2.75 : 2.37) * clamp(Math.min(e.gt, 47 - e.gt) / 5, 0.25, 1) : 0;
+          if(e.onGround && !groundAhead(e, e.dir)){ e.dir = -e.dir; e.vx = 0; e.gt = 46 + e.rest - 18; }
+        } else {
+          e.vx = e.dir * (e.mite ? 1.1 : 0.7);
+          if(e.onGround && !groundAhead(e, e.dir)) e.dir = -e.dir;
+        }
+        if(alive && ad < 230 && Math.abs(dy) < 80 && e.onGround && losClear(ecx, ecy, hx, hy)){ e.state = 'tell'; e.t = 0; e.dir = dx > 0 ? 1 : -1; sfx('tell', 1); }
+      } else if(e.state === 'tell'){
+        e.vx = 0; if(e.t >= (e.mite ? 18 : 28)){ e.state = 'lunge'; e.t = 0; e.vx = e.dir * (e.big ? 5.4 : 6.2); e.vy = -6.6; e.onGround = false; }
+      } else if(e.state === 'lunge'){
+        if(e.onGround && e.t > 4){ e.state = 'recover'; e.t = 0; dust(ecx, e.y + e.h, 4, 0); }
+      } else if(e.state === 'recover'){
+        e.vx *= 0.8; if(e.t >= 44){ e.state = 'patrol'; e.gt = 47; }
+      } else if(e.state === 'hurt'){
+        // staggered: then straight back at him if he is still close
+        e.vx = 0; if(e.t >= (e.hurtDur || 15)){ if(alive && ad < 260 && Math.abs(dy) < 90 && e.onGround){ e.state = 'tell'; e.t = 6; e.dir = dx > 0 ? 1 : -1; sfx('tell', 1); } else { e.state = 'patrol'; e.t = 0; e.gt = 47; } }
+      }
+      sb = foeStrike(e); if(sb && alive && overlap(sb, hb)) hurtHero(1, ecx, false, e);
+      mv = moveBox(L, e, e.vx + e.kvx, 0, false); if(mv.hitX){ if(e.state === 'patrol'){ e.dir = -e.dir; if(e.tall) e.gt = 46 + (e.rest || 70) - 18; } e.vx = 0; }
+      e.kvx *= 0.85;
+      mv = moveBox(L, e, 0, e.vy, false); e.onGround = mv.hitY > 0; if(mv.hitY) e.vy = 0;
+      if(touchesSpike(L, e)){ killEnemy(e, true); continue; }
+    }
+    else if(e.type === 'shrieker'){
+      if(e.cool > 0) e.cool--;
+      if(e.state === 'hang'){
+        e.x = lerp(e.x, e.hx, 0.2); e.y = lerp(e.y, e.hy, 0.2);
+        if(alive && e.cool <= 0 && ad < 300 && dy > 20 && dy < 380 && losClear(ecx, ecy + 10, hx, hy)){ e.state = 'tell'; e.t = 0; sfx('tell', 1.5); }
+      } else if(e.state === 'tell'){
+        e.y = lerp(e.y, e.hy + 14, 0.1);
+        if(e.t >= 32){
+          e.state = 'dive'; e.t = 0; e.sx = e.x; e.sy = e.y; e.pxT = hx - e.w / 2; e.pyT = hy - e.h / 2;
+          e.ex = e.sx + clamp((e.pxT - e.sx) * 2, -300, 300); e.ey = e.sy + 20; e.cy2 = 2 * e.pyT - (e.sy + e.ey) / 2; sfx('swing', 2);
+        }
+      } else if(e.state === 'dive'){
+        var u = e.t / 66, nx = (1 - u) * (1 - u) * e.sx + 2 * (1 - u) * u * e.pxT + u * u * e.ex, ny = (1 - u) * (1 - u) * e.sy + 2 * (1 - u) * u * e.cy2 + u * u * e.ey;
+        e.dir = nx > e.x ? 1 : -1;
+        if(u >= 1 || (e.t > 6 && solidAt(L, Math.floor((nx + e.w / 2) / T), Math.floor((ny + e.h / 2) / T)))){ e.state = 'rise'; e.t = 0; e.cool = 80; }
+        else { e.x = nx; e.y = ny; }
+      } else if(e.state === 'rise'){
+        var rd = dist(e.x, e.y, e.hx, e.hy) || 1; e.x += (e.hx - e.x) / rd * Math.min(rd, 2.8) + e.kvx; e.y += (e.hy - e.y) / rd * Math.min(rd, 2.8); e.kvx *= 0.85;
+        if(rd < 4){ e.state = 'hang'; }
+      }
+    }
+    else if(e.type === 'sentinel'){
+      e.vy = Math.min(14, e.vy + 0.55); e.vx = 0;
+      var facing = dx * e.dir > 0;
+      if(e.state === 'idle'){ if(alive && ad < 340 && Math.abs(dy) < 110){ e.state = 'walk'; e.t = 0; } }
+      else if(e.state === 'walk'){
+        if(!alive || ad > 480 || Math.abs(dy) > 160){ e.state = 'idle'; }
+        else if(!facing && ad > 14){ e.state = 'turn'; e.t = 0; }
+        else if(ad < 92 && Math.abs(dy) < 70){ e.state = 'tell'; e.t = 0; sfx('tell', 0.6); }
+        else if(groundAhead(e, e.dir)){ e.vx = e.dir * 0.95;
+          // each boot coming down
+          if((Math.sin((e.anim - 1 / 60) * 7.5) > 0) !== (Math.sin(e.anim * 7.5) > 0)){ dust(ecx - e.dir * 10, e.y + e.h, 3, 0); if(ad < 420) sfx('land', 0.25); }
+        }
+      }
+      else if(e.state === 'turn'){ if(e.t >= 24){ e.dir = -e.dir; e.state = 'walk'; } }
+      else if(e.state === 'tell'){ if(e.t >= 36){ e.state = 'strike'; e.t = 0; sfx('swing', 2); } }
+      else if(e.state === 'strike'){
+        if(e.t >= 2 && e.t <= 8){
+          sb = foeStrike(e); if(sb && overlap(sb, hb)) hurtHero(2, ecx, false, e);
+          if(e.t === 4){ dust(ecx + e.dir * 70, e.y + e.h, 6, 0); shake(4, 0, 1); }
+        }
+        if(e.t >= 12){ e.state = 'recover'; e.t = 0; }
+      }
+      else if(e.state === 'recover'){ if(e.t >= 46) e.state = 'walk'; }
+      else if(e.state === 'stagger'){ if(e.t >= 170){ e.state = 'walk'; e.guard = true; } }
+      mv = moveBox(L, e, e.vx + e.kvx, 0, false); e.kvx *= 0.8;
+      mv = moveBox(L, e, 0, e.vy, false); e.onGround = mv.hitY > 0; if(mv.hitY) e.vy = 0;
+    }
+    else if(e.type === 'spitter'){
+      if(e.cool > 0) e.cool--;
+      if(e.state === 'idle'){ if(alive && e.cool <= 0 && dist(ecx, ecy, hx, hy) < 440 && losClear(ecx, ecy + 16, hx, hy)){ e.state = 'charge'; e.t = 0; e.dir = dx > 0 ? 1 : -1; sfx('tell', 0.8); } else if(e.ground && alive) e.dir = dx > 0 ? 1 : -1; }
+      else if(e.state === 'charge'){
+        if(e.t >= 54){
+          var sox = e.ground ? ecx + e.dir * 42 : ecx, soy = e.ground ? e.y + e.h - 62 : ecy + 22, sd = dist(sox, soy, hx, hy) || 1;
+          shots.push({ x: sox, y: soy, vx: (hx - sox) / sd * 4.3, vy: (hy - soy) / sd * 4.3, r: 9, owner: e, refl: false, life: 240, kind: 'bolt' });
+          sfx('shoot'); e.state = 'cool'; e.t = 0; e.cool = 110;
+        }
+      }
+      else if(e.state === 'cool'){ if(e.t >= 20) e.state = 'idle'; }
+      else if(e.state === 'hurt'){ if(e.t >= 18){ e.state = 'idle'; e.t = 0; } }
+    }
+    // touching most of them hurts
+    if(alive && !e.dead && !e.dying && e.state !== 'stagger' && e.state !== 'hurt' && overlap(foeCore(e), hb)){
+      if(e.type === 'slime' || e.type === 'shrieker' || (e.type === 'sentinel' && e.state !== 'recover')) hurtHero(1, ecx, false, e);
+    }
+  }
+}
+
+// ---------- bolts, floor shockwaves, falling stalactites ----------
+function shatterRock(r, byHero){
+  if(r.dead) return; r.dead = true; sfx('shatter'); burst(r.x, r.y + 30, 14, '#9a8cc8', 6, 'shard', 40, 6);
+  if(byHero) addRes(0.2);
+}
+function shotsTick(){
+  var h = hero, i, s;
+  for(i = shots.length - 1; i >= 0; i--){
+    s = shots[i]; s.x += s.vx; s.y += s.vy; s.life--;
+    if(G.frame % 3 === 0) part(s.x, s.y, 0, 0, 14, s.r * 0.7, s.refl ? '#ffb0c0' : '#c890ff', 'glow', 0);
+    var gone = s.dead || s.life <= 0 || solidAt(L, Math.floor(s.x / T), Math.floor(s.y / T));
+    var hb = heroHurt();
+    if(!gone && !s.refl && s.x > hb.x - s.r && s.x < hb.x + hb.w + s.r && s.y > hb.y - s.r && s.y < hb.y + hb.h + s.r){ var hr = hurtHero(1, s.x);
+      if(hr === 'parry'){ s.refl = true; var pox = s.owner ? (s.owner === boss ? boss.x : s.owner.x + s.owner.w / 2) : s.x - s.vx * 30, poy = s.owner ? (s.owner === boss ? boss.y : s.owner.y + s.owner.h / 2) : s.y - s.vy * 30, pd = dist(pox, poy, s.x, s.y) || 1; s.vx = (pox - s.x) / pd * 9; s.vy = (poy - s.y) / pd * 9; s.life = 120; }
+      else if(hr) gone = true; }
+    if(!gone && s.refl){
+      for(var j = 0; j < enemies.length; j++){ var e = enemies[j], fb = foeBox(e); if(!e.dead && !e.dying && s.x > fb.x - s.r && s.x < fb.x + fb.w + s.r && s.y > fb.y - s.r && s.y < fb.y + fb.h + s.r){ var g0 = e.guard; e.guard = false; hitEnemy(e, 3, 'bolt', s.x - s.vx); if(!e.dead && e.type === 'sentinel') e.guard = g0; addRes(0.5); gone = true; break; } }
+      if(!gone && boss && G.fight && !boss.dead){ var bb = bossBox(); if(s.x > bb.x && s.x < bb.x + bb.w && s.y > bb.y && s.y < bb.y + bb.h){ hitEnemy(boss, 2, 'bolt', s.x - s.vx); addRes(0.4); gone = true; } }
+    }
+    if(gone){ burst(s.x, s.y, 8, '#d9b0ff', 4, 'spark', 18, 3); shots.splice(i, 1); }
+  }
+  for(i = waves.length - 1; i >= 0; i--){
+    var w = waves[i]; w.x += w.dir * w.sp; w.life--;
+    if(G.frame % 2 === 0) part(w.x, w.y - rnd(0, w.h), -w.dir * rnd(0, 1), -rnd(0.5, 2), 18, 4, w.mine ? '#ff9ab0' : '#b48cff', 'spark', 0.1);
+    var dead = w.life <= 0 || solidAt(L, Math.floor(w.x / T), Math.floor((w.y - 10) / T));
+    if(!dead && !w.mine && Math.abs(heroCX() - w.x) < 22 && h.y + h.h > w.y - w.h && h.y + h.h <= w.y + 6) hurtHero(1, w.x);
+    if(dead) waves.splice(i, 1);
+  }
+  for(i = rocks.length - 1; i >= 0; i--){
+    var r = rocks[i]; r.t++;
+    if(r.state === 'warn'){ if(r.t % 5 === 0) part(r.x + rnd(-10, 10), r.y + 10, 0, rnd(1, 3), 26, 2.5, '#cfd8e6', 'dust', 0.05); if(r.t >= r.delay + 44){ r.state = 'fall'; r.vy = 2; sfx('crack'); } }
+    else if(!r.dead){
+      r.vy = Math.min(13, r.vy + 0.5); r.y += r.vy;
+      if(overlap({ x: r.x - 10, y: r.y + 6, w: 20, h: 38 }, heroHurt())){ hurtHero(1, r.x); shatterRock(r); }
+      else if(r.y + 46 >= FLOOR_Y){ shatterRock(r); dust(r.x, FLOOR_Y, 5, 0); }
+    }
+    if(r.dead) rocks.splice(i, 1);
+  }
+}
+
+// ---------- The Obsidian Sovereign ----------
+// the Sovereign: struck anywhere on the helm and trunk and the roots of the wings; only the trunk hurts to touch
+function bossBox(){ return { x: boss.x - 60, y: boss.y - 92, w: 120, h: 162 }; }
+function bossCore(){ return { x: boss.x - 40, y: boss.y - 66, w: 80, h: 124 }; }
+function bossFly(tx, ty, sp){
+  var d = dist(boss.x, boss.y, tx, ty); if(d < sp){ boss.x = tx; boss.y = ty; return true; }
+  boss.x += (tx - boss.x) / d * sp; boss.y += (ty - boss.y) / d * sp; boss.dir = tx > boss.x ? 1 : -1; return false;
+}
+function bossNext(){
+  var b = boss, list = b.phase === 1 ? ['dive', 'shock', 'stal'] : ['dive', 'barr', 'slam', 'stal', 'slam'];
+  var a = list[b.pat % list.length]; b.pat++; b.t = 0; b.second = false;
+  b.state = a === 'dive' ? 'diveMove' : a === 'shock' ? 'shockMove' : a === 'stal' ? 'stalMove' : a === 'barr' ? 'barrMove' : 'slamTrack';
+}
+function bossWaves(x, big){
+  sfx('wave'); shake(big ? 12 : 8, 0, 1); dust(x, FLOOR_Y, 14, 0); burst(x, FLOOR_Y - 6, 16, '#7a6cb0', 7, 'rock', 46, 8, 0.45);
+  waves.push({ x: x, y: FLOOR_Y, dir: 1, sp: big ? 7 : 5.6, life: 200, h: 40 }, { x: x, y: FLOOR_Y, dir: -1, sp: big ? 7 : 5.6, life: 200, h: 40 });
+}
+function bossTick(){
+  var b = boss; if(!b || b.dead) return;
+  var h = hero, hx = heroCX(), p2 = b.phase === 2, X0 = ARENA.x0 + 90, X1 = ARENA.x1 - 90, HOV = FLOOR_Y - 250;
+  if(b.flash > 0) b.flash--; b.t++; b.wing += 0.16 + (b.state.indexOf('dive') === 0 ? 0.1 : 0);
+  b.shown = lerp(b.shown, b.hp, 0.12); b.glow = lerp(b.glow, /Tell$/.test(b.state) ? 1 : 0, 0.15);
+  if(b.state === 'sleep'){ b.x = ARENA.cx; b.y = ARENA.y0 + 3 * T + 20; return; }
+  if(h.dead && b.state !== 'dying'){ if(bossFly(ARENA.cx, HOV, 3)){} return; }
+  if(b.phase === 1 && b.hp <= b.maxHp / 2 && b.state !== 'dying' && b.state !== 'rage'){ b.phase = 2; b.state = 'rage'; b.t = 0; b.inv = true; b.pat = 0; shots = []; }
+  switch(b.state){
+    case 'intro':
+      if(b.t === 1) banner('The Obsidian Sovereign', 'Mind of the lattice. Keeper of the Tuned.', 260);
+      if(b.t === 40){ sfx('roar'); shake(10, 0, 0); }
+      bossFly(ARENA.cx, HOV, 2.4); if(b.t >= 130) bossNext(); break;
+    case 'hover':
+      bossFly(clamp(hx + (b.x < hx ? -150 : 150), X0, X1), HOV + Math.sin(b.t * 0.08) * 12, 3.2);
+      if(b.t >= (p2 ? 34 : 58)) bossNext(); break;
+    case 'diveMove':
+      if(!b.side) b.side = hx < ARENA.cx ? 1 : -1;
+      if(bossFly(b.side > 0 ? X1 : X0, FLOOR_Y - 300, 8) || b.t > 90){ b.state = 'diveTell'; b.t = 0; sfx('tell', 0.5); b.dir = -b.side; }
+      break;
+    case 'diveTell':
+      if(b.t >= (b.second ? 20 : (p2 ? 30 : 44))){
+        b.state = 'dive'; b.t = 0; b.sx = b.x; b.sy = b.y; b.pxT = clamp(hx, X0, X1); b.pyT = FLOOR_Y - 56; b.ex = b.side > 0 ? X0 : X1; b.ey = FLOOR_Y - 290; b.cy2 = 2 * b.pyT - (b.sy + b.ey) / 2; sfx('roar');
+      } break;
+    case 'dive':
+      var D = p2 ? 60 : 78, u = b.t / D;
+      b.x = (1 - u) * (1 - u) * b.sx + 2 * (1 - u) * u * b.pxT + u * u * b.ex; b.y = (1 - u) * (1 - u) * b.sy + 2 * (1 - u) * u * b.cy2 + u * u * b.ey;
+      b.dir = b.ex > b.sx ? 1 : -1;
+      if(b.t % 3 === 0) part(b.x - b.dir * 40, b.y, 0, 0, 20, 12, 'rgba(150,110,255,0.5)', 'glow', 0);
+      if(u >= 1){ if(p2 && !b.second){ b.second = true; b.side = -b.side; b.state = 'diveTell'; b.t = 0; sfx('tell', 0.5); } else { b.side = 0; b.state = 'hover'; b.t = 0; } }
+      break;
+    case 'shockMove':
+      if(!b.tx) b.tx = clamp(hx + (hx < ARENA.cx ? 230 : -230), X0, X1);
+      if(bossFly(b.tx, FLOOR_Y - b.h / 2, 7)){ b.state = 'shockTell'; b.t = 0; b.tx = 0; sfx('tell', 0.5); dust(b.x, FLOOR_Y, 10, 0); shake(5, 0, 1); b.dir = hx > b.x ? 1 : -1; }
+      break;
+    case 'shockTell': if(b.t >= 40){ sfx('roar'); bossWaves(b.x, false); b.state = 'grounded'; b.t = 0; } break;
+    case 'grounded': if(b.t >= (p2 ? 60 : 84)){ b.state = 'hover'; b.t = 0; } break;
+    case 'stalMove':
+      if(bossFly(ARENA.cx, ARENA.y0 + 130, 7)){ b.state = 'stalTell'; b.t = 0; sfx('tell', 0.5); } break;
+    case 'stalTell':
+      if(b.t >= 36){
+        sfx('roar'); shake(9, 0, 1); var n = p2 ? 8 : 5;
+        for(var i = 0; i < n; i++){ var rx = clamp(hx + (i - (n - 1) / 2) * 78 + rnd(-22, 22), ARENA.x0 + 30, ARENA.x1 - 30); rocks.push({ x: rx, y: ARENA.y0 + (Math.abs(rx - ARENA.cx) > 11 * T ? 2.2 * T : 0) - 4, vy: 0, state: 'warn', t: 0, delay: i * 11 }); }
+        b.state = 'wait'; b.t = 0; b.waitFor = 80;
+      } break;
+    case 'barrMove': if(bossFly(ARENA.cx, FLOOR_Y - 240, 7)){ b.state = 'barrTell'; b.t = 0; sfx('tell', 0.5); } break;
+    case 'barrTell':
+      if(b.t === 36 || b.t === 62){
+        sfx('shoot'); sfx('shatter'); var off = b.t === 62 ? Math.PI / 12 : 0;
+        for(var k = 0; k < 12; k++){ var an = k / 12 * 6.283 + off; shots.push({ x: b.x + Math.cos(an) * 40, y: b.y + Math.sin(an) * 30, vx: Math.cos(an) * 4.1, vy: Math.sin(an) * 4.1, r: 8, owner: b, refl: false, life: 200, kind: 'shard' }); }
+      }
+      if(b.t >= 100){ b.state = 'hover'; b.t = 0; } break;
+    case 'slamTrack':
+      bossFly(clamp(hx, X0, X1), FLOOR_Y - 310, 6.5);
+      if(b.t >= 46){ b.state = 'slamTell'; b.t = 0; sfx('tell', 0.4); } break;
+    case 'slamTell': b.y -= 0.6; if(b.t >= 26){ b.state = 'slamFall'; b.t = 0; sfx('swing', 2); } break;
+    case 'slamFall':
+      b.y += 21; if(b.t % 2 === 0) part(b.x + rnd(-40, 40), b.y - 30, 0, -2, 18, 10, 'rgba(150,110,255,0.5)', 'glow', 0);
+      if(b.y >= FLOOR_Y - b.h / 2){ b.y = FLOOR_Y - b.h / 2; sfx('slam'); bossWaves(b.x, true); hitstop(4); b.state = 'stuck'; b.t = 0; }
+      break;
+    case 'stuck': if(b.t >= 124){ b.state = 'hover'; b.t = 0; } break;
+    case 'wait': if(b.t >= b.waitFor){ b.state = 'hover'; b.t = 0; } else bossFly(clamp(hx + (b.x < hx ? -200 : 200), X0, X1), HOV, 2.4); break;
+    case 'rage':
+      bossFly(ARENA.cx, HOV, 4);
+      if(b.t === 20){ sfx('roar'); shake(14, 0, 0); G.flash = 0.6; ring(b.x, b.y, 260, 'rgba(180,130,255,0.9)', 40); banner('The Sovereign wakes in full', '', 160); if(dist(hx, heroCY(), b.x, b.y) < 260){ h.knockVX = (hx < b.x ? -1 : 1) * 10; } }
+      if(b.t % 6 === 0) burst(b.x + rnd(-50, 50), b.y + rnd(-30, 30), 3, '#b48cff', 5, 'shard', 30, 5);
+      if(b.t >= 100){ b.inv = false; b.state = 'hover'; b.t = 0; } break;
+    case 'dying':
+      b.y = Math.min(FLOOR_Y - b.h / 2, b.y + 1.4);
+      if(b.t % 8 === 0){ burst(b.x + rnd(-60, 60), b.y + rnd(-40, 40), 10, '#b48cff', 7, 'shard', 50, 6); sfx('shatter'); shake(6, 0, 0); }
+      if(b.t >= 170){
+        b.dead = true; G.bossDead = true; G.fight = false; G.flash = 1; sfx('slam'); sfx('solve'); shake(16, 0, 0);
+        burst(b.x, b.y, 80, '#d9c0ff', 11, 'shard', 90, 8); ring(b.x, b.y, 300, 'rgba(255,255,255,0.9)', 50);
+        setGate(L, 'seal', true); setGate(L, 'exit', true); banner('The Sovereign is silent', 'The Sanctum exit stands open', 420); hero.hp = hero.maxHp; writeSave();
+      } break;
+  }
+  if(!h.dead && b.state !== 'dying' && b.state !== 'intro' && b.state !== 'stuck' && b.state !== 'grounded' && b.state !== 'rage' && overlap(bossCore(), heroHurt())){
+    hurtHero(b.state === 'dive' || b.state === 'slamFall' ? 2 : 1, b.x);
+  }
+}

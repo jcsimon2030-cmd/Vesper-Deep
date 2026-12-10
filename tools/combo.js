@@ -1,0 +1,20 @@
+const { chromium } = require('playwright');
+(async()=>{
+  const b = await chromium.launch(); const p = await b.newPage({ viewport:{width:1280,height:720}, deviceScaleFactor:1 });
+  const errs=[]; p.on('pageerror',e=>errs.push(e.message)); p.on('console',m=>{ if(m.type()==='error') errs.push(m.text()); });
+  await p.goto('file://'+__dirname+'/../debug.html'); await p.waitForTimeout(1500); await p.keyboard.press('Enter'); await p.waitForTimeout(1200);
+  await p.keyboard.down('ArrowRight'); await p.waitForTimeout(600); await p.keyboard.up('ArrowRight'); await p.waitForTimeout(500);
+  let n=0;
+  const pose=async(name,atk,air)=>{ await p.evaluate(([atk,air])=>{const g=window.__g,h=g.hero; if(air){h.y-=70;h.onGround=false;h.vy=0;} h.atk=Object.assign({kind:'light',dirn:'fwd',hit:[],face:h.face,dur:24,a0:3,a1:9,cancel:20,dmg:1,air:!!air},atk); g.G.hitstop=40;},[atk,air]);
+    await p.waitForTimeout(250);
+    const c=await p.evaluate(()=>{const g=window.__g;const s=innerWidth/960;return {x:(g.hero.x+14-g.cam.x)*s,y:(g.hero.y+20-g.cam.y)*s+(innerHeight-540*s)/2};});
+    await p.screenshot({path:__dirname+'/c_'+String(n++).padStart(2,'0')+'_'+name+'.png',clip:{x:Math.max(0,Math.min(980,c.x-150)),y:Math.max(0,Math.min(480,c.y-130)),width:300,height:240}});
+    await p.evaluate(()=>{window.__g.G.hitstop=0;window.__g.hero.atk=null;}); await p.waitForTimeout(700); };
+  await pose('jab1',{n:0,t:1,a0:2,a1:6}); await pose('jab2',{n:0,t:4,a0:2,a1:6});
+  await pose('sweep1',{n:1,t:3}); await pose('sweep2',{n:1,t:7}); await pose('sweep3',{n:1,t:10});
+  await pose('fin1',{n:2,t:8,a1:12}); await pose('fin2',{n:2,t:13,a1:12});
+  await pose('airjab',{n:0,t:4,a0:2,a1:6},1); await pose('airsweep',{n:1,t:7},1); await pose('airspin1',{n:2,t:6,a1:12},1); await pose('airspin2',{n:2,t:11,a1:12},1);
+  await pose('up',{dirn:'up',n:0,t:8});
+  console.log('errs',JSON.stringify(errs.slice(0,6)));
+  await b.close();
+})();

@@ -1,0 +1,15 @@
+# built files: run `python3 tools/build.py` (release) or `python3 tools/build.py --debug`
+/dist/
+/debug.html
+
+# screenshots, films and index files the test tools write next to themselves
+/tools/*.png
+/tools/*.gif
+/tools/*.txt
+/tools/p_index.json
+
+node_modules/
+__pycache__/
+*.pyc
+.DS_Store
+/reach.png

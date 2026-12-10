@@ -1,0 +1,159 @@
+// ---------- the painted Tuned: Tender, Courier, Warden. Drawn frame by frame (twelve poses each, cut by tools/foe_frames.py); every state is a run of held poses. ----------
+var FOE = {}, FOEW = {}, FOEF = {}, FR = @@FRAMES@@;
+function loadFoes(){
+  [['tender', '@@ART:fr_tender@@'], ['courier', '@@ART:fr_courier@@'], ['warden', '@@ART:fr_warden@@']].forEach(function(d){
+    var img = new Image(); img.onload = function(){ try{ var c = mk(img.naturalWidth, img.naturalHeight); c.getContext('2d').drawImage(img, 0, 0); FOEW[d[0]] = silhouetteOf(c, '#ffffff'); FOEF[d[0]] = freedOf(c); FOE[d[0]] = c; }catch(e){} }; img.src = d[1];
+  });
+}
+// The same drawings with the lattice's light gone out of them: every teal and cyan lamp turned to dark glass, the rest a shade warmer. This is the person.
+function freedOf(src){
+  var c = mk(src.width, src.height), g = c.getContext('2d'), d, p, i, r, gr, b, mx, mn, h, l;
+  g.drawImage(src, 0, 0); d = g.getImageData(0, 0, c.width, c.height); p = d.data;
+  for(i = 0; i < p.length; i += 4){
+    if(!p[i + 3]) continue; r = p[i]; gr = p[i + 1]; b = p[i + 2]; mx = Math.max(r, gr, b); mn = Math.min(r, gr, b);
+    h = mx === mn ? -1 : (mx === gr ? 120 + 60 * (b - r) / (mx - mn) : (mx === b ? 240 + 60 * (r - gr) / (mx - mn) : -1));
+    if(h >= 135 && h <= 204 && mx - mn > mx * 0.24 && mx > 92){ l = (r * 0.5 + gr * 0.3 + b * 0.2) * 0.42; p[i] = l * 1.05 + 8; p[i + 1] = l + 8; p[i + 2] = l * 1.1 + 12; }
+    else { p[i] = Math.min(255, r * 1.04 + 3); p[i + 2] = b * 0.94; }
+  }
+  g.putImageData(d, 0, 0); return c;
+}
+// One frame with its feet on (cx, by). o: rot (leans the way it faces), sx, sy, dx, dy, white, dim, free (0..1: how far the lights have gone out).
+function foeFrame(name, i, cx, by, hh, fx, o){
+  var F = FR[name], f = F.f[i], k = hh / F.hh, w = o.white || 0, fr = FOEF[name] ? (o.free || 0) : 0, al;
+  ctx.save(); ctx.translate(cx + (o.dx || 0), by + (o.dy || 0)); if(o.rot) ctx.rotate(o.rot * fx); ctx.scale(fx * k * (o.sx || 1), k * (o.sy || 1));
+  if(o.dim != null) ctx.globalAlpha *= o.dim;
+  al = ctx.globalAlpha;
+  if(fr < 0.99) ctx.drawImage(FOE[name], f[0], f[1], f[2], f[3], -f[4], -f[5], f[2], f[3]);
+  if(fr > 0.01){ ctx.globalAlpha = al * (fr < 0.99 ? fr : 1); ctx.drawImage(FOEF[name], f[0], f[1], f[2], f[3], -f[4], -f[5], f[2], f[3]); ctx.globalAlpha = al; }
+  if(w > 0.01){ ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = Math.min(1, w); ctx.drawImage(FOEW[name], f[0], f[1], f[2], f[3], -f[4], -f[5], f[2], f[3]); }
+  ctx.restore();
+}
+// where a point of the frame (sheet pixels from the feet) lands on screen; with no point given, the frame's own light (eye, muzzle, core)
+function foePoint(name, i, cx, by, hh, fx, o, x, y){
+  var F = FR[name], f = F.f[i], k = hh / F.hh, r = (o.rot || 0) * fx, c = Math.cos(r), s = Math.sin(r), X, Y;
+  if(x == null){ if(f[6] == null) return null; x = f[6]; y = f[7]; }
+  X = x * k * (o.sx || 1) * fx; Y = y * k * (o.sy || 1);
+  return [cx + (o.dx || 0) + X * c - Y * s, by + (o.dy || 0) + X * s + Y * c];
+}
+// A new pose lands with a little overshoot, so a cut between two drawings reads as weight and not as a slide.
+function foePop(e, i, o, amt, name, hh, fx){
+  if(e.fi !== i){ e.fi = i; e.fiF = G.frame; }
+  e.fn = name; e.fhh = hh; e.ffx = fx; e.fdx = o.dx || 0;
+  var u = 1 - clamp((G.frame - e.fiF) / 5, 0, 1); if(u > 0){ o.sy = (o.sy || 1) * (1 + amt * u); o.sx = (o.sx || 1) * (1 - amt * 0.6 * u); }
+}
+function foeShadow(cx, by, r){ ctx.fillStyle = 'rgba(3,4,12,0.4)'; ctx.beginPath(); ctx.ellipse(cx, by + 2, r, 5, 0, 0, 6.283); ctx.fill(); }
+// which way a blow shoved it, relative to the way it faces (-1: knocked onto its back foot)
+function foeShove(e, fx){ return (e.kdir || -e.dir) * fx; }
+// Let go: the lights go out of them while they lie there, and they dim; when the dust seizes they stir, and come up brighter than they went down.
+function foeDeath(e, o){ o.free = clamp((e.t - 24) / 30, 0, 1); o.dim = 1 - 0.3 * ease((e.t - 8) / 20) + 0.3 * ease((e.t - 76) / 22); o.white = e.t < 6 ? 0.5 * (1 - e.t / 6) : 0; if(e.t >= SW_HIT && e.t < SW_HIT + 5) o.dy = -1.5; }
+
+// Tender: a gardener still tending. Two measured steps down her row, a pause over the flower; then the head locks on, the blade comes up and she is on him.
+var TENDER_WALK = [3, 0, 1, 2, 3];
+function tenderFrame(e, t, o){
+  var st = e.state, bk = foeShove(e, e.dir < 0 ? -1 : 1), g, u;
+  if(e.dying){
+    foeDeath(e, o);
+    if(e.t < 8){ o.rot = -0.06; return 10; }
+    if(e.t < 22){ u = (e.t - 8) / 14; o.sy = 1 - 0.24 * u * u; o.rot = 0.1 * u; return 9; }
+    if(e.t < 76) return 11;
+    if(e.t < 92){ u = ease((e.t - 76) / 16); o.sy = 0.78 + 0.22 * u; o.rot = 0.1 * (1 - u); return 9; }
+    return 4;
+  }
+  if(st === 'tell'){ if(e.t > 20) o.dx = (e.t % 2 ? 1 : -1); return e.t < 9 ? 5 : 6; }
+  if(st === 'lunge'){ o.rot = e.vy < 0 ? -0.05 : 0.05; o.dx = -e.dir * 20; return e.t < 4 ? 7 : 8; }
+  if(st === 'recover'){ o.dx = e.t < 10 ? -e.dir * 20 : (e.t < 34 ? -e.dir * 10 : 0); return e.t < 10 ? 8 : (e.t < 34 ? 9 : 4); }
+  if(st === 'hurt'){ u = 1 - clamp(e.t / (e.hurtDur || 15), 0, 1); o.rot = 0.07 * bk * u; return bk < 0 ? 10 : 9; }
+  g = e.gt || 0;
+  if(g > 0 && g <= 46) return TENDER_WALK[Math.min(4, Math.floor((g - 1) / 9.2))];
+  o.sy = 1 + 0.012 * Math.sin(t * 2.1 + e.ph); return 4;
+}
+function drawTender(e, cx, by, t){
+  var d = e.dir < 0 ? -1 : 1, st = e.state, hh = e.big ? 132 : 114, k = hh / 114, o = { rot: 0, sx: 1, sy: 1, dx: 0, dy: 0, white: 0, dim: 1 }, i = tenderFrame(e, t, o), u, a, p;
+  foePop(e, i, o, st === 'lunge' || st === 'tell' ? 0.05 : 0.025, 'tender', hh, d);
+  if(e.stoop) o.sy = Math.min(o.sy, 1 - e.stoop / hh);
+  if(st === 'tell' && !e.dying){ u = clamp(e.t / 28, 0, 1); o.white = (0.14 + 0.14 * Math.sin(e.t * 0.9)) * u; }
+  if(e.onGround !== false) foeShadow(cx, e.y + e.h, i === 11 ? 34 : (i === 7 || i === 8 ? 30 : 20));
+  // the cut itself: a crescent along the path the blade takes between the three drawings
+  if(st === 'lunge' && e.t <= 10 && !e.dying){
+    a = 0.8 * (1 - e.t / 10); u = e.t < 4 ? 0 : 1;
+    ctx.save(); ctx.translate(cx - d * 20, by); ctx.scale(d * k, k); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = a;
+    ctx.fillStyle = '#c9ffee'; ctx.beginPath(); ctx.moveTo(34, -119); ctx.quadraticCurveTo(84, -122, 97, -62);
+    if(u){ ctx.quadraticCurveTo(104, -28, 84, -10); ctx.quadraticCurveTo(84, -34, 76, -52); }
+    ctx.quadraticCurveTo(66, -92, 34, -119); ctx.closePath(); ctx.fill();
+    ctx.globalAlpha = a * 0.6; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(34, -119); ctx.quadraticCurveTo(84, -122, 97, -62); if(u) ctx.quadraticCurveTo(104, -28, 84, -10); ctx.stroke();
+    ctx.restore();
+  }
+  foeFrame('tender', i, cx, by, hh, d, o);
+  if(!e.dying || e.t < 8){
+    p = foePoint('tender', i, cx, by, hh, d, o);
+    if(p) glowAt(st === 'tell' ? 'gold' : 'teal', p[0], p[1], st === 'tell' ? 110 + Math.sin(e.t * 0.9) * 20 : 46, st === 'tell' ? 0.6 : 0.45);
+    if(i <= 4){ p = foePoint('tender', i, cx, by, hh, d, o, 82, -176); glowAt('violet', p[0], p[1], 34, 0.5 + 0.2 * Math.sin(t * 3 + e.ph)); }
+  }
+  addLight(cx, by - 50, 110, e.dying ? 0.5 * o.dim : 0.5); if(e.dying && e.t > 80) glowAt('gold', cx, by - 60, 150, 0.22 * clamp((e.t - 80) / 20, 0, 1));
+}
+
+// Courier: still trying to hand the message over. The open hand first; then the head comes up, the cannon swings round and settles on its mark.
+function courierFrame(e, t, o){
+  var st = e.state, bk = foeShove(e, e.dir < 0 ? -1 : 1), aim, u;
+  if(e.dying){ foeDeath(e, o); if(e.t >= 76){ if(e.t < 84){ o.sy = 0.94; return 10; } if(e.t < 92) return 9; return 0; } return e.t < 8 ? 8 : (e.t < 15 ? 9 : (e.t < 22 ? 10 : 11)); }
+  aim = clamp(Math.atan2(heroCY() - (e.y + e.h - 62), Math.max(60, Math.abs(heroCX() - (e.x + e.w / 2)))), -0.6, 0.6) * 0.4;
+  if(st === 'charge'){
+    if(e.t < 5) return 2; if(e.t < 13) return 3;
+    o.rot = aim; if(e.t > 40) o.dx = (e.t % 2 ? 0.7 : -0.7); return 4;
+  }
+  if(st === 'cool'){ if(e.t < 3){ o.rot = aim; return 5; } if(e.t < 12){ o.rot = aim * (1 - (e.t - 3) / 9); o.dx = -e.dir * 3 * (1 - (e.t - 3) / 9); return 6; } return 7; }
+  if(st === 'hurt'){ u = 1 - clamp(e.t / 18, 0, 1); o.rot = 0.06 * bk * u; return bk < 0 ? 8 : 9; }
+  o.sy = 1 + 0.01 * Math.sin(t * 2.4 + e.ph);
+  return Math.floor((e.anim * 60 + e.ph * 20) / 38) % 2;
+}
+function drawCourier(e, cx, by, t){
+  var st = e.state, fx = e.dir < 0 ? -1 : 1, hh = 98, ch = st === 'charge' ? clamp(e.t / 54, 0, 1) : 0, o = { rot: 0, sx: 1, sy: 1, dx: 0, dy: 0, white: 0, dim: 1 }, i = courierFrame(e, t, o), m, b = Math.sin(t * 2.4 + e.ph);
+  foePop(e, i, o, st === 'cool' ? 0.05 : 0.025, 'courier', hh, fx);
+  if(e.stoop) o.sy = Math.min(o.sy, 1 - e.stoop / hh);
+  if(ch > 0.55 && !e.dying) o.white = (ch - 0.55) * 0.9 * (0.6 + 0.4 * Math.sin(e.t * 1.2));
+  foeShadow(cx, by, i === 11 ? 40 : 26); foeFrame('courier', i, cx, by, hh, fx, o);
+  m = foePoint('courier', i, cx, by, hh, fx, o);
+  if(!e.dying && m){
+    if(st === 'charge' && i === 4){ glowAt('teal', m[0], m[1], 40 + ch * 110, 0.4 + ch * 0.6); ctx.fillStyle = '#eafff8'; ctx.beginPath(); ctx.arc(m[0], m[1], 2 + ch * 6, 0, 6.283); ctx.fill(); addLight(m[0], m[1], 130 * ch, 0.6); }
+    else if(st === 'cool' && e.t < 8){ glowAt('white', m[0], m[1], 150 * (1 - e.t / 8), 0.9 * (1 - e.t / 8)); addLight(m[0], m[1], 160, 0.7 * (1 - e.t / 8)); }
+    else glowAt('teal', m[0], m[1], 40, 0.4 + 0.15 * b);
+  }
+  addLight(cx, by - 50, 100, 0.5 * o.dim); if(e.dying && e.t > 80) glowAt('gold', cx, by - 54, 150, 0.22 * clamp((e.t - 80) / 20, 0, 1));
+}
+
+// Warden: guarding the line of a city that is gone. Shield first, always. (Painted with the shield on the left, so he is drawn mirrored when he faces right.)
+var WARDEN_WALK = [2, 3, 4, 1], WARDEN_SHIELD = [[-90, -92], [-88, -94], [-90, -90], [-88, -94], [-90, -90], [-84, -112], [-70, -150], [-128, -92], [-100, -92]];
+function wardenFrame(e, t, o){
+  var st = e.state, bk = foeShove(e, e.dir < 0 ? 1 : -1), u;
+  if(e.dying){ foeDeath(e, o); if(e.t < 8) return 10; if(e.t < 21){ u = (e.t - 8) / 13; o.sy = 1 - 0.08 * u; return 9; } if(e.t < 76) return 11; if(e.t < 94){ u = ease((e.t - 76) / 18); o.sy = 0.92 + 0.08 * u; return 9; } return 0; }
+  if(st === 'stagger'){ if(e.t > 140) o.dx = (e.t % 4 < 2 ? 0.6 : -0.6); return 9; }
+  if(st === 'tell'){ if(e.t > 26) o.dx = (e.t % 2 ? 1 : -1); return e.t < 12 ? 5 : 6; }
+  if(st === 'strike') return 7;
+  if(st === 'recover') return e.t < 12 ? 7 : (e.t < 36 ? 8 : 0);
+  if(e.hitT > 6){ o.rot = -0.03 * bk; return 10; }
+  if(st === 'walk' && e.vx) return WARDEN_WALK[Math.floor(((e.anim * 7.5) % 6.2832) / 1.5708) % 4];
+  if(st === 'turn'){ o.sx = 1 - 0.22 * Math.max(0, 1 - Math.abs(e.t - 12) / 5); return e.t < 12 ? 4 : 2; }
+  o.sy = 1 + 0.008 * Math.sin(t * 1.8 + e.ph); return 0;
+}
+function drawWardenArt(e, cx, by, t){
+  var d = e.dir, st = e.state, kneel = st === 'stagger', tell = st === 'tell', hh = 122, o = { rot: 0, sx: 1, sy: 1, dx: 0, dy: 0, white: 0, dim: 1 }, i, fx, core, sc, pu, u;
+  if(st === 'turn' && e.t >= 12) d = -d;
+  fx = -d; i = wardenFrame(e, t, o);
+  foePop(e, i, o, st === 'strike' ? 0.05 : 0.02, 'warden', hh, fx);
+  if(e.stoop) o.sy = Math.min(o.sy, 1 - e.stoop / hh);
+  if(tell && !e.dying){ u = ease(e.t / 30); o.white = 0.2 * u + 0.15 * u * Math.sin(e.t * 0.7); }
+  if(kneel) o.dim = 0.8;
+  foeShadow(cx, e.y + e.h, 44);
+  foeFrame('warden', i, cx, by, hh, fx, o);
+  // the slam: a wedge of air driven down ahead of the stone
+  if(st === 'strike' && e.t < 9 && !e.dying){ ctx.save(); ctx.translate(cx, by); ctx.scale(d, 1); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.7 * (1 - e.t / 9); ctx.fillStyle = '#d8fff0'; ctx.beginPath(); ctx.moveTo(30, -120); ctx.quadraticCurveTo(110, -92, 102, 0); ctx.quadraticCurveTo(86, -52, 30, -74); ctx.closePath(); ctx.fill(); ctx.restore(); }
+  if(e.guard && !kneel && !e.dying && i < 9){
+    pu = 0.5 + 0.2 * Math.sin(t * 5 + e.ph); sc = foePoint('warden', i, cx, by, hh, fx, o, WARDEN_SHIELD[i][0], WARDEN_SHIELD[i][1]);
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = 'rgba(160,255,230,' + (0.35 + 0.3 * pu) + ')'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(sc[0] - d * 34, sc[1], 62, d > 0 ? -1.15 : 3.1416 - 1.15, d > 0 ? 1.15 : 3.1416 + 1.15); ctx.stroke(); ctx.restore(); glowAt('teal', sc[0], sc[1], 110, 0.3 + 0.1 * pu);
+  }
+  if(tell && !e.dying) glowAt('gold', cx + d * 30, by - 60, 150, 0.45 + 0.25 * Math.sin(e.t * 0.7));
+  core = foePoint('warden', i, cx, by, hh, fx, o);
+  if(core && (!e.dying || e.t < 8)) glowAt('teal', core[0], core[1], 50, kneel ? 0.15 : 0.55);
+  addLight(cx, by - 60, 150, 0.6 * o.dim); if(e.dying && e.t > 80) glowAt('gold', cx, by - 66, 170, 0.22 * clamp((e.t - 80) / 20, 0, 1));
+  if(kneel && e.t % 30 < 15){ ctx.fillStyle = 'rgba(255,240,180,0.9)'; ctx.font = 'bold 13px ' + FONT; ctx.textAlign = 'center'; ctx.fillText('✦', cx, by - 132); }
+}
