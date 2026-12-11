@@ -1,11 +1,12 @@
 // ================= ENEMIES: every one reads idle -> aggro -> telegraph -> strike -> recovery, flinches when struck, and falls before it breaks =================
 // The body that can be struck. The painted Tuned take it from the drawing on screen (the solid of the body in that frame, measured when the sheets are cut);
-// the flier and the ceiling singer are drawn larger than the box that steers them.
+// the birds are struck where their drawing is (src/77_birds.js), less the thin ends of the feathers.
 function foeBox(e){
   if(e.fi != null && e.fn && FOE[e.fn]){
     var F = FR[e.fn].f[e.fi], fk = e.fhh / FR[e.fn].hh, fcx = e.x + e.w / 2 + (e.fdx || 0), fby = e.y + e.h, fx0 = F[8] * fk, fx1 = F[10] * fk, fh = Math.max(24, -F[9] * fk);
     return { x: e.ffx > 0 ? fcx + fx0 : fcx - fx1, y: fby - fh, w: fx1 - fx0, h: fh };
   }
+  if(e.bird) return birdBox(e);
   if(e.type === 'shrieker') return { x: e.x - 8, y: e.y - 18, w: e.w + 16, h: e.h + 30 };
   if(e.type === 'spitter' && !e.ground) return { x: e.x - 6, y: e.y, w: e.w + 12, h: e.h + 30 };
   // the Tender leans out over her own feet, and the Warden's shield stands in front of him: both can be struck there
@@ -48,7 +49,7 @@ function slipped(e){
   toastOnce('slip', 'Through it. A dash taken through a blow wrong-foots whatever threw it.');
 }
 function painted(e){ return (e.type === 'slime' && e.tall) || (e.type === 'spitter' && e.ground) || e.type === 'sentinel'; }
-// everything but the little mites goes down before it breaks: the walkers fold, the flier and the ceiling singer drop out of the air
+// everything but the little mites goes down before it breaks: the walkers fold, the birds drop out of the air
 function falls(e){ return painted(e) || e.type === 'shrieker' || e.type === 'spitter'; }
 function hitEnemy(e, dmg, kind, fromX){
   if(e.dead || e.dying) return 'none';
@@ -89,18 +90,21 @@ function killEnemy(e, atOnce){
   // the Tuned with someone still in them do not break at all: they go down, the dust pours out of them and dies, and they get up
   if(painted(e)){ e.dying = true; e.state = 'die'; e.t = 0; e.vx = 0; e.kvx = (e.kdir || 0) * 4; e.guard = false; e.hp = 0; sfx('purge'); hitstop(6); addRes(0.25); dustPurge(e);
     if(e.sid && !G.freed[e.sid]){ G.freed[e.sid] = 1; G.freedN++; writeSave(); } return; }
-  // the empty shells fall first, then break
+  // a bird is let go the moment its shell is beaten, and does not come back
+  if(e.bird && e.sid && !G.birds[e.sid]){ G.birds[e.sid] = 1; G.birdsN++; writeSave(); }
+  // the shells fall first, then break
   if(falls(e) && !atOnce){ e.dying = true; e.state = 'die'; e.t = 0; e.vx = 0; e.kvx = (e.kdir || 0) * 4; e.guard = false; e.hp = 0; sfx('die'); hitstop(5); burst(e.x + e.w / 2, e.y + e.h * 0.4, 10, '#7ff0ff', 6, 'spark', 26, 3); addRes(0.25); return; }
   shatterFoe(e, false);
 }
 var DIE_T = 44;
-function shatterFoe(e, late){
+function shatterFoe(e, late, landed){
   e.dead = true; if(!late) sfx('die'); sfx('shatter');
   var cx = e.x + e.w / 2, cy = e.y + e.h / 2;
   // a mite is nothing but dust; the rest are shells with nobody in them, and the dust that moved them dies in the open
   if(e.mite){ dustDie(cx, cy, 14); hitstop(3); if(!late) addRes(0.25); return; }
   burst(cx, cy, 14, '#dfe6ea', 7, 'rock', 56, 7, 0.4); burst(cx, cy, 10, '#232a38', 6, 'rock', 50, 5, 0.4); burst(cx, cy, 6, '#8ed45c', 4, 'shard', 40, 4, 0.3); hitstop(4); dustDie(cx, cy, 16);
   ring(cx, cy, 60, 'rgba(200,240,255,0.7)', 18); if(!late) addRes(0.25);
+  if(e.bird) birdFree(e, landed);
 }
 function groundAhead(e, dir){
   var fx = dir > 0 ? e.x + e.w + 4 : e.x - 4, c = Math.floor(fx / T), r = Math.floor((e.y + e.h + 4) / T), v = tileAt(L, c, r);
@@ -122,7 +126,7 @@ function enemiesTick(){
       // let go: a painted one is rocked back a step and stays on its feet while the dust is driven out of it; the others fold up and break where they land
       e.t++; if(e.flash > 0) e.flash--; if(e.hitT > 0) e.hitT--; e.vy = Math.min(14, (e.vy || 0) + 0.55);
       moveBox(L, e, e.kvx, 0, false); e.kvx *= 0.86; mv = moveBox(L, e, 0, e.vy, false);
-      if(!painted(e)){ e.anim += 1 / 60; if(mv.hitY > 0 || e.t >= 80 || touchesSpike(L, e)) shatterFoe(e, true); continue; }
+      if(!painted(e)){ e.anim += 1 / 60; if(mv.hitY > 0 || e.t >= 80 || touchesSpike(L, e)) shatterFoe(e, true, mv.hitY > 0); continue; }
       if(mv.hitY) e.vy = 0;
       // what got out of the big ones without dying: two knots of it, loose
       if(e.big && e.t === SW_HIT + 2) for(var mi = -1; mi <= 1; mi += 2) enemies.push({ type: 'slime', w: 26, h: 20, hp: 1, big: false, mite: true, state: 'recover', t: 30, dir: mi, x: ecx - 13 + mi * 26, y: e.y + e.h - 150, vx: mi * 3, vy: -5, flash: 0, dead: false, kvx: 0, ph: Math.random() * 6, maxHp: 1, onGround: false, anim: 0 });
@@ -171,10 +175,13 @@ function enemiesTick(){
     else if(e.type === 'shrieker'){
       if(e.cool > 0) e.cool--;
       if(e.state === 'hang'){
-        e.x = lerp(e.x, e.hx, 0.2); e.y = lerp(e.y, e.hy, 0.2);
-        if(alive && e.cool <= 0 && ad < 300 && dy > 20 && dy < 380 && losClear(ecx, ecy + 10, hx, hy)){ e.state = 'tell'; e.t = 0; sfx('tell', 1.5); }
+        if(e.bird === 'patrol') patrolBeat(e); else { e.x = lerp(e.x, e.hx, 0.2); e.y = lerp(e.y, e.hy, 0.2); }
+        if(e.grab > 0) e.grab--;
+        if(alive && e.cool <= 0 && ad < 300 && dy > 20 && dy < 380 && losClear(ecx, ecy + 10, hx, hy) && (!e.bird || onView(ecx, ecy))){ e.state = 'tell'; e.t = 0; sfx('tell', 1.5); }
       } else if(e.state === 'tell'){
-        e.y = lerp(e.y, e.hy + 14, 0.1);
+        // the ambusher stays on its hooks and shakes in them; the patrol bird flares, braking in the air
+        if(e.bird === 'patrol') e.y = lerp(e.y, e.hy - 8, 0.1); else if(e.bird !== 'ambusher') e.y = lerp(e.y, e.hy + 14, 0.1);
+        if(e.bird) e.dir = dx > 0 ? 1 : -1;
         if(e.t >= 32){
           e.state = 'dive'; e.t = 0; e.sx = e.x; e.sy = e.y; e.pxT = hx - e.w / 2; e.pyT = hy - e.h / 2;
           e.ex = e.sx + clamp((e.pxT - e.sx) * 2, -300, 300); e.ey = e.sy + 20; e.cy2 = 2 * e.pyT - (e.sy + e.ey) / 2; sfx('swing', 2);
@@ -189,8 +196,9 @@ function enemiesTick(){
         if(u >= 1 || (e.t > 6 && solidAt(L, Math.floor((nx + e.w / 2) / T), Math.floor((ny + e.h / 2) / T)))){ e.state = 'rise'; e.t = 0; e.cool = 80; }
         else { e.x = nx; e.y = ny; }
       } else if(e.state === 'rise'){
-        var rd = dist(e.x, e.y, e.hx, e.hy) || 1; e.x += (e.hx - e.x) / rd * Math.min(rd, 2.8) + e.kvx; e.y += (e.hy - e.y) / rd * Math.min(rd, 2.8); e.kvx *= 0.85;
-        if(rd < 4){ e.state = 'hang'; }
+        var rtx = e.hx + (e.bx || 0), rd = dist(e.x, e.y, rtx, e.hy) || 1; e.x += (rtx - e.x) / rd * Math.min(rd, 2.8) + e.kvx; e.y += (e.hy - e.y) / rd * Math.min(rd, 2.8); e.kvx *= 0.85;
+        if(e.bird){ e.near = rd < 36; if(Math.abs(rtx - e.x) > 3) e.dir = rtx > e.x ? 1 : -1; }
+        if(rd < 4){ e.state = 'hang'; e.grab = e.bird === 'ambusher' ? 14 : 0; }
       }
     }
     else if(e.type === 'sentinel'){
@@ -222,12 +230,13 @@ function enemiesTick(){
     }
     else if(e.type === 'spitter'){
       if(e.cool > 0) e.cool--;
-      if(e.state === 'idle'){ if(alive && e.cool <= 0 && dist(ecx, ecy, hx, hy) < 440 && losClear(ecx, ecy + 16, hx, hy)){ e.state = 'charge'; e.t = 0; e.dir = dx > 0 ? 1 : -1; sfx('tell', 0.8); } else if(e.ground && alive) e.dir = dx > 0 ? 1 : -1; }
+      if(e.bird === 'elite') eliteHover(e, dx, alive);
+      if(e.state === 'idle'){ if(alive && e.cool <= 0 && dist(ecx, ecy, hx, hy) < 440 && losClear(ecx, ecy + 16, hx, hy) && (!e.bird || onView(ecx, ecy))){ e.state = 'charge'; e.t = 0; e.dir = dx > 0 ? 1 : -1; sfx('tell', 0.8); } else if(e.ground && alive) e.dir = dx > 0 ? 1 : -1; }
       else if(e.state === 'charge'){
         if(e.t >= 54){
-          var sox = e.ground ? ecx + e.dir * 42 : ecx, soy = e.ground ? e.y + e.h - 62 : ecy + 22, sd = dist(sox, soy, hx, hy) || 1;
+          var sox = e.ground ? ecx + e.dir * 42 : ecx, soy = e.ground ? e.y + e.h - 62 : (e.bird ? ecy : ecy + 22), sd = dist(sox, soy, hx, hy) || 1;
           shots.push({ x: sox, y: soy, vx: (hx - sox) / sd * 4.3, vy: (hy - soy) / sd * 4.3, r: 9, owner: e, refl: false, life: 240, kind: 'bolt' });
-          sfx('shoot'); e.state = 'cool'; e.t = 0; e.cool = 110;
+          sfx('shoot'); e.state = 'cool'; e.t = 0; e.cool = 110; if(e.bird) ring(sox, soy, 56, 'rgba(170,255,230,0.85)', 16);
         }
       }
       else if(e.state === 'cool'){ if(e.t >= 20) e.state = 'idle'; }

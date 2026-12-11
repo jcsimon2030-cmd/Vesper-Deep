@@ -57,10 +57,12 @@ const { chromium } = require('playwright'); const out = process.argv[2] || __dir
   ok(ev.slide===0&&!ev.turned,'her planted foot never slides: she only moves when the drawing changes ('+ev.slide+')');
   ok(ev.fade>ev.walk&&ev.fadeWalking,'she is gone while she is still walking, not stopped at a wall ('+ev.fade+')');
   let lt=ev.left; s=await st(); ok(s.freed===0&&s.swarms===0&&lt>0&&lt<330,'she waves and leaves ('+lt+' ticks)'); ok(s.motes===0,'no dust left over ('+s.motes+')');
-  // 3. empty shells: break, their dust dies, nobody is counted
-  for(const w of ['seraph','flier']){ info=await place(w,60); if(!info){ ok(false,w+' found'); continue; } ok(!info.painted,w+' is an empty shell');
+  // 3. the birds: no person in them; the shell breaks, its dust dies, and the bird inside gets out, counted apart from the people
+  for(const w of ['seraph','flier']){ info=await place(w,60); if(!info){ ok(false,w+' found'); continue; } ok(!info.painted,w+' has no person in it');
     await E(()=>{ const g=window.__g,e=window.__e; g.hitEnemy(e,9,'fwd',g.hero.x); }); await step(3); let gone=false; for(let i=0;i<120;i++){ await step(1); if((await st()).dead){ gone=true; break; } }
-    s=await st(); ok(gone,w+' breaks'); ok(s.n===1,w+' frees nobody'); ok(s.motes>0,w+' dust dies in the open'); await step(120); }
+    s=await st(); ok(gone,w+' breaks'); ok(s.n===1,w+' frees no person'); ok(s.motes>0,w+' dust dies in the open');
+    const fb=await E(()=>{ const g=window.__g; return { bn:g.G.birdsN, fl:g.flown.length, bs:g.G.birdsShown }; }); ok(fb.bn===(w==='seraph'?1:2)&&fb.bs===fb.bn,w+': the bird inside is counted ('+fb.bn+')'); ok(fb.fl===1,w+': the bird gets out ('+fb.fl+')');
+    let fl=1; for(let i=0;i<60&&fl;i++){ await step(10); fl=await E(()=>window.__g.flown.length); } ok(fl===0,w+': it flies off'); }
   // 4. the big Tender: purge, and two mites get out
   info=await place('big',90); ok(info&&info.painted,'big tender found'); await E(()=>{ const g=window.__g,e=window.__e; g.hitEnemy(e,99,'heavy',g.hero.x); }); await step(80); s=await st(); ok(s.mites===2,'two mites get out ('+s.mites+')'); await p.screenshot({path:out+'/t_mites.png'});
   await E(()=>{ const g=window.__g; g.enemies.filter(o=>o.mite).forEach(o=>{ o.keep=1; }); }); await step(60);
@@ -78,12 +80,12 @@ const { chromium } = require('playwright'); const out = process.argv[2] || __dir
   info=await place('tender',90); await E(()=>{ const g=window.__g,e=window.__e; g.hitEnemy(e,99,'heavy',g.hero.x); }); await step(100); s=await st(); ok(s.plates>0&&s.shards>0,'a tender is mid-shed when the hero falls ('+JSON.stringify([info,s.t,s.dying,s.dead,s.plates,s.shards,s.hp])+')');
   const before=await E(()=>{ const g=window.__g; return { tot:g.G.tunedN }; });
   await E(()=>{ window.__g.respawn(); }); await step(5);
-  const after=await E(()=>{ const g=window.__g; return { painted:g.enemies.filter(e=>g.painted(e)).length, tot:g.G.tunedN, n:g.G.freedN, husks:g.enemies.filter(e=>!g.painted(e)).length, dust:g.dust.motes.length+g.dust.swarms.length+g.dust.freed.length+g.dust.shards.length+g.dust.grains.length }; });
-  ok(after.tot===before.tot,'total unchanged'); ok(after.painted===after.tot-5,'the five freed stay freed, the one caught mid-shed too ('+after.painted+' of '+after.tot+')'); ok(after.husks>0,'empty shells return'); ok(after.dust===0,'dust cleared on respawn');
+  const after=await E(()=>{ const g=window.__g; return { painted:g.enemies.filter(e=>g.painted(e)).length, tot:g.G.tunedN, n:g.G.freedN, birds:g.enemies.filter(e=>e.bird).length, btot:g.G.birdTot, bn:g.G.birdsN, fl:g.flown.length, dust:g.dust.motes.length+g.dust.swarms.length+g.dust.freed.length+g.dust.shards.length+g.dust.grains.length }; });
+  ok(after.tot===before.tot,'total unchanged'); ok(after.painted===after.tot-5,'the five freed stay freed, the one caught mid-shed too ('+after.painted+' of '+after.tot+')'); ok(after.bn===2&&after.btot===8&&after.birds===6,'the two birds let go stay gone, the other six come back ('+after.birds+' of '+after.btot+')'); ok(after.dust===0&&after.fl===0,'dust cleared on respawn');
   // 9. reload and continue
   await E(()=>{ window.__man=false; }); await p.reload(); await p.waitForTimeout(1800); await p.keyboard.press('Enter'); await p.waitForTimeout(1200);
-  const re=await E(()=>{ const g=window.__g; return { n:g.G.freedN, shown:g.G.freedShown, painted:g.enemies.filter(e=>g.painted(e)).length, tot:g.G.tunedN }; });
-  ok(re.n===5&&re.shown===5&&re.painted===re.tot-5,'after reload: 5 freed, '+re.painted+' of '+re.tot+' left'); await p.screenshot({path:out+'/t_hud.png'});
+  const re=await E(()=>{ const g=window.__g; return { n:g.G.freedN, shown:g.G.freedShown, painted:g.enemies.filter(e=>g.painted(e)).length, tot:g.G.tunedN, bn:g.G.birdsN, bs:g.G.birdsShown, birds:g.enemies.filter(e=>e.bird).length }; });
+  ok(re.n===5&&re.shown===5&&re.painted===re.tot-5,'after reload: 5 freed, '+re.painted+' of '+re.tot+' left'); ok(re.bn===2&&re.bs===2&&re.birds===6,'after reload: 2 birds let go, 6 left ('+re.birds+')'); await p.screenshot({path:out+'/t_hud.png'});
   ok(errs.length===0,'no console errors '+JSON.stringify(errs.slice(0,3)));
   console.log(fail?('FAILED '+fail+' of '+(pass+fail)):('ALL PASS '+pass)); await b.close();
 })();

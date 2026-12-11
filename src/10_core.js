@@ -74,7 +74,7 @@ function buildLevel(){
   ent('lore', 84, 61, { text: 'A lattice of veilglass. It was grown to keep the living out and let the oathbound through.' });
   [[50, 48], [58, 48], [66, 48], [74, 47], [62, 58], [66, 57], [70, 58], [74, 57]].forEach(function(b){ ent('bulb', b[0], b[1], {}); });
   ent('slime', 46, 50, {}); ent('slime', 61, 50, {}); ent('slime', 88, 50, {});
-  ent('shrieker', 58, 36, {}); ent('shrieker', 70, 36, {}); ent('shrieker', 80, 36, {});
+  ent('shrieker', 58, 36, {}); ent('shrieker', 70, 36, { patrol: 1 }); ent('shrieker', 80, 36, {});
   row(53, 54, 49); row(61, 62, 49); row(69, 70, 49); row(57, 58, 43); row(65, 66, 45); row(73, 74, 43); row(83, 84, 46); row(50, 50, 46);
   arc(56, 59, 48, 1.4); arc(64, 67, 48, 1.4); arc(72, 75, 48, 1.4);
   row(52, 53, 57); row(56, 57, 54); row(62, 62, 56); row(66, 66, 55); row(70, 70, 56); row(74, 74, 55); row(82, 85, 60); row(43, 45, 55);
@@ -93,8 +93,8 @@ function buildLevel(){
   carve(91, 12, 97, 14); gate('short', 95, 12, 96, 14, 'bars');
   ent('lever', 99, 15, { opens: 'short' });
   carve(88, 12, 90, 35);
-  ent('lore', 93, 15, { text: 'The Seraphs were our messengers once. Nobody is left in those. The dust keeps the shells strung where their cables caught, and drops them on anything that still has a pulse.' });
-  ent('slime', 104, 50, {}); ent('shrieker', 106, 39, {}); ent('spitter', 99, 39, {}); ent('shrieker', 99, 27, {}); ent('spitter', 106, 27, {}); ent('shrieker', 103, 8, {});
+  ent('lore', 93, 15, { text: 'The lattice took the birds before it took us. It wanted eyes that could fly, so it closed them in shells and hung them where its cables caught. Break the shell and the bird inside goes free.' });
+  ent('slime', 104, 50, {}); ent('shrieker', 106, 39, {}); ent('spitter', 99, 39, {}); ent('shrieker', 99, 27, {}); ent('spitter', 106, 27, {}); ent('shrieker', 103, 8, { patrol: 1 });
   row(98, 100, 46); row(105, 107, 43); row(102, 104, 40); col(103, 34, 38); row(105, 107, 31); row(101, 103, 28); col(102, 22, 26); row(105, 107, 16); row(93, 96, 33); col(89, 16, 34);
 
   // ---- 4. The Harmonic Vault ----
