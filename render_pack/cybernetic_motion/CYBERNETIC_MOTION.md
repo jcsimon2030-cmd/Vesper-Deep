@@ -16,3 +16,13 @@ The run keeps 12 authored frames and its 24-tick cycle at full speed. The visual
 - A 260-tick input replay in Chromium matched the original simulation and hitboxes, including movement, jump, combo, slam, health and ward state. No page errors.
 - Captured and reviewed game-renderer frames for right run, left run, punch/sweep/finisher and heavy slam. The split-screen preview is on a neutral background for readability. It is not footage from the user's Fold or a live deployment.
 - The all-sprite reel shows 144 source frames across 15 sheets. This branch does not wire in any additional NPCs, bosses, bird rescue behavior, or grapple mechanics.
+
+## Follow-up: the three-arm silhouette
+
+Based on Claude's main `0e0a341` hand-fit grip anchors, with Riff's recolored cells preserved. The painted body has exactly two gauntlets. Earlier revisions still let the hammer's ruby pommel show beside the front gauntlet, especially near the start of the run. The lower split cape also crowded the rear arm.
+
+- Shoulder carry crops out the ruby cap altogether and terminates the plain handle at the tracked fist, including mirrored/squeezed turns. The hammer head and collar keep their full scale; the full weapon remains visible in combat.
+- Running uses one trailing piece of cloth behind the far arm. It cannot cross forward at a turn. The cape remains long in slower poses.
+- Kept the cybernetic mask, ruby fists, all 28 frames, broad hammer, and eased run and combat motion. No changes to hitboxes, attacks, movement, or enemy logic.
+
+Verified all 12 poses in both directions, 144 carry renders without cap pixels, and one hammer in the sweep. A 260-tick scripted game replay matched current main for position, velocity, HP, wards, attack stages, enemy state, and discrete poses. Release and debug builds passed. Browser only, not the Android build.

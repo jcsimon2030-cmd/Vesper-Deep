@@ -30,13 +30,27 @@ function drawBigHammer(px, py, ang, fs, mode){
 var POMMEL = 0.16;
 function drawPropHammer(px, py, ang, fs, tail, from, carry){
   var im = HAMMER.img; if(!im) return; var W = im.naturalWidth, H = im.naturalHeight, hh = BIGHAM, w = hh * W / H;
-  // The red jewel reads as a third fist at gameplay size if it hangs outside the gripping hand.
-  // Stow only the pommel when shouldered. The full prop remains visible in combat.
-  var pm = POMMEL * hh * (carry ? 0.46 : 1), wp = w * (carry ? 0.58 : 1), d0 = from > 0 ? from : -0.2 * hh, d1 = tail - pm + 0.5;
-  var sh = Math.max(0, Math.min(H * 0.8, H * (0.8 - d1 / hh)));
+  // The full ruby cap is part of the combat weapon. On a shouldered hammer
+  // it is hidden entirely: sample only the shaft and stop at the grip.
+  var pm = POMMEL * hh, d0 = from > 0 ? from : -0.2 * hh;
+  var d1 = carry ? tail : tail - pm + 0.5;
+  var sd1 = carry ? (0.8 - POMMEL) * hh : d1;
+  var sh = Math.max(0, Math.min(H * 0.8, H * (0.8 - sd1 / hh)));
   ctx.save(); ctx.translate(px, py); ctx.scale(fs, 1); ctx.rotate(ang + 1.5708);
-  if(d1 > d0) ctx.drawImage(im, 0, sh, W, Math.min(H - sh, H * (d1 - d0) / hh), -0.52 * w, -d1, w, d1 - d0);
-  if(tail - pm >= d0 - 1) ctx.drawImage(im, 0, 0, W, H * POMMEL, -0.52 * wp, -tail, wp, pm);
+  if(d1 > d0){
+    // Keep the head and the weapon's gold collar at full size. Only the plain
+    // shaft is fitted to the (possibly squashed / mirrored) grip distance.
+    var neck = 0.17 * hh;
+    if(carry && d1 > neck){
+      var shaftStart = Math.max(neck, d0), k = (sd1 - neck) / (d1 - neck);
+      ctx.drawImage(im, 0, sh, W, H * (d1 - shaftStart) * k / hh, -0.52 * w, -d1, w, d1 - shaftStart);
+      if(d0 < neck) ctx.drawImage(im, 0, H * (0.8 - neck / hh), W, H * (neck - d0) / hh, -0.52 * w, -neck, w, neck - d0);
+    } else {
+      var sy = H * (0.8 - d1 / hh);
+      ctx.drawImage(im, 0, Math.max(0, sy), W, Math.min(H - sy, H * (d1 - d0) / hh), -0.52 * w, -d1, w, d1 - d0);
+    }
+  }
+  if(!carry && tail - pm >= d0 - 1) ctx.drawImage(im, 0, 0, W, H * POMMEL, -0.52 * w, -tail, w, pm);
   ctx.restore();
 }
 function spritesReady(){ return ATL.grun && ATL.gpose && ATL.gact; }
@@ -266,13 +280,14 @@ function drawHero(t, al){
     var ca = cellPt(cm, cp[0], cp[1], hx, fy, fxs, sx, sy, rot), cax = ca[0] - fs * 2, cay = ca[1] + 1;
     if(!CAPE.a){ CAPE.a = clothNew(8, 6.4); CAPE.b = clothNew(8, 7.2); }
     if(G.frame !== CAPE.last){ CAPE.last = G.frame;
+      if(CAPE.face !== fs){ CAPE.a.ok = false; CAPE.b.ok = false; }
       // the line the cloth wants: straight back from the way he is moving, dragged down by its own weight; never forward over the body, never straight up through the head
-      var bx = -h.vx - (h.knockVX || 0) * 0.5 - fs * 0.7, by = -h.vy * 0.5 + 3, spd = Math.abs(h.vx) + Math.abs(h.vy) * 0.6;
+      var bx = -h.vx - (h.knockVX || 0) * 0.5 - fs * 0.7, by = f.run ? 1.45 : -h.vy * 0.5 + 3, spd = Math.abs(h.vx) + Math.abs(h.vy) * 0.6;
       if(h.dashT > 0) by = 1;
       var bl = Math.sqrt(bx * bx + by * by) || 1; bx /= bl; by /= bl;
       if(bx * fs > -0.3){ bx = -fs * 0.3; by = by < 0 ? -0.954 : 0.954; }
       if(by < -0.5){ by = -0.5; bx = -fs * 0.866; }
-      var co = { dx: bx, dy: by, droop: by < 0 ? 0.16 : 0.07, t: t, fq: 6 + Math.min(9, spd * 1.3), flut: 0.5 + Math.min(3, spd * 0.5), ph: 0, floor: feet - 1, k0: 0.45, k1: 0.13 };
+      var co = { dx: bx, dy: by, droop: f.run ? 0.037 : by < 0 ? 0.16 : 0.07, t: t, fq: 6 + Math.min(9, spd * 1.3), flut: 0.5 + Math.min(3, spd * 0.5), ph: 0, floor: feet - 1, k0: 0.45, k1: 0.13 };
       clothStep(CAPE.a, cax, cay, co);
       co.ph = 1.7; co.flut *= 1.3; co.k0 = 0.4; co.k1 = 0.1; co.dy += 0.28; co.dx += fs * 0.1; clothStep(CAPE.b, cax - fs * 1.5, cay + 3, co); }
     if(CAPE.sample !== G.frame || !CAPE.current || CAPE.face !== fs){
@@ -282,10 +297,15 @@ function drawHero(t, al){
     var sp2 = Math.abs(h.vx) + Math.abs(h.vy) * 0.6, wv = { t: t, fq: 3 + Math.min(11, sp2 * 2.2), amp: 0.6 + Math.min(2.8, sp2 * 0.55), ph: 0 };
     var cfl = feet - 1;
     function silk(i){ var now = CAPE.current[i], prev = CAPE.previous ? CAPE.previous[i] : now;
-      return now.map(function(q,j){ return { x: cax + lerp(prev[j].x,q.x,dt), y: Math.min(cfl, cay + lerp(prev[j].y,q.y,dt)) }; });
+      return now.map(function(q,j){ var dx = lerp(prev[j].x, q.x, dt);
+        if(f.run) dx = fs * Math.min(0, dx * fs);
+        return { x: cax + dx, y: Math.min(cfl, cay + lerp(prev[j].y,q.y,dt)) }; });
     }
     var cA = silk(0), cB = silk(1);
-    clothDraw(cB, 8, 22, '#2a2064', null, flash, { t: CAPE.st, fq: wv.fq * 0.9, amp: wv.amp * 1.25, ph: 1.9 }); clothDraw(cA, 10, 24, '#4a3aa6', 'rgba(128,108,224,0.7)', flash, wv);
+    // During fast poses the cloth streams as one fabric shape behind the far
+    // arm. A second torn strip in that silhouette looks like another limb.
+    if(!f.run && h.dashT <= 0) clothDraw(cB, 8, 22, '#2a2064', null, flash, { t: t, fq: wv.fq * 0.9, amp: wv.amp * 1.25, ph: 1.9 });
+    clothDraw(cA, 10, f.run ? 27 : 24, f.run ? '#30265d' : '#4a3aa6', f.run ? 'rgba(106,157,214,0.50)' : 'rgba(128,108,224,0.7)', flash, wv);
   } else if(CAPE.a){ CAPE.a.ok = false; CAPE.b.ok = false; CAPE.current = null; CAPE.previous = null; }
   // the hammer he carries. Shouldered: the painted staff runs from his fist to his neck, and from there the great head rides out behind, rocking on its spring.
   // Over the hands (wind-up, overhead, slam): the head is laid on after the body.
@@ -303,7 +323,9 @@ function drawHero(t, al){
     var gx = grip[0] - hmp[0], gy = grip[1] - hmp[1], reach = Math.hypot(gx, gy);
     hma = Math.atan2(gy, gx * fs);
     var propScale = reach / Math.max(1, pp[3]);
-    prop = { tail: carry ? reach + 4 : pp[4] * propScale, from: pp[5] * propScale, carry: carry };
+    // A pose without a visible grip (dash / wall slide) keeps the shaft behind the body only.
+    var tucked = carry && pp[5] >= pp[4];
+    prop = { tail: carry ? reach : pp[4] * propScale, from: tucked ? reach : pp[5] * propScale, carry: carry };
     if(prop.from > 0) drawPropHammer(hmp[0], hmp[1], hma, fs, prop.tail, 0, carry); hm = null;
   }
   if(hm){
