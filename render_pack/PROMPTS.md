@@ -1,5 +1,7 @@
 # Vesper Deep: production brief for the design chat
 
+**Riff: what to do next, in order, is in `RIFF_START_HERE.md`.**
+
 This is written for the ChatGPT chat that designed the cast. It already knows how everyone looks, so the brief only tells it what it can't know: how the game uses a drawing.
 
 1. In that chat, paste **the brief** once (attach your Vesper design sheet again so it is in front of it).
@@ -140,6 +142,18 @@ SHEETS 1, 2 AND 3, FOURTH PASS: THE FISTS AND THE NEAR ARM. Start from your thir
 The fists and the near arm still read as rounded boxing gloves and a cloth sleeve, because they kept their old outline. A faceted gauntlet needs a new outline, so in this pass the outline may change. Repaint in all 28 frames:
 - Both fists: faceted ruby crystal gauntlets. Flat cut planes and hard corners, the knuckles cut as facets, a bright highlight on two or three faces, like a cut gem built into a fist. Keep each fist's centre where it is now, at about the same size, closed the same way, ruby red, with the gold band at the wrist.
 - His near arm (his right, with the heavy dark bracer): hard ivory ceramic plates with visible seams, a round dark joint at the shoulder and at the elbow, and the heavy dark bracer with its gold band. Its outline may change a little where a plate or joint stands proud. Keep the shoulder, elbow and wrist where they are.
+
+Change nothing else. Same layout, 1536 x 1024, transparent background, no hammer, no long cape.
+```
+
+## Sheets 1, 2 and 3, fifth pass: the fists only
+
+This replaces the fourth pass. Your arm overlay in code made the arms read, so only the fists are left. Attach Sheets 01–03, your Vesper design sheet and `fists_now.png`.
+
+```
+SHEETS 1, 2 AND 3, FIFTH PASS: THE FISTS ONLY. Start from your current Sheets 01, 02 and 03. Everything except the two fists is right; keep it exactly as it is, both arms included.
+
+In the game the fists still read as smooth red boxing gloves (see the attached close-up). Repaint both fists in all 28 frames as faceted ruby crystal gauntlets: flat cut planes and hard corners, the knuckles cut as facets, a bright highlight on two or three faces, like a cut gem built into a fist. The outline may change. Keep each fist's centre where it is now, at about the same size, closed the same way, ruby red, with the gold band at the wrist.
 
 Change nothing else. Same layout, 1536 x 1024, transparent background, no hammer, no long cape.
 ```

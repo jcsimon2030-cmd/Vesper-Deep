@@ -21,6 +21,8 @@ Your branch `riff/vesper-cybernetic-motion` (commit d72334d) is reviewed and in 
 
 ## The next pass: Sheets 01, 02 and 03, the fists and the near arm
 
+**Update:** your arm overlay in code made the arms read, so this pass is now **the fists only**. Leave both arms as they are. See `RIFF_START_HERE.md`, item 3, and the fifth-pass prompt in `PROMPTS.md`.
+
 See `riff_arms_pass3.png` in this folder.
 
 The far arm's bronze cable came through, and that part is right. The near arm and both fists kept their old outline, so in the game they still read as a cloth sleeve and rounded boxing gloves. A faceted gauntlet can't be painted inside a glove's outline: it needs a new outline.
