@@ -13,7 +13,7 @@ FRA = json.load(open(root + '/art/frames.json')); FRE = json.load(open(root + '/
 PAIR = {'tender': (10, 8), 'courier': (0, 4), 'warden': (10, 2)}
 CFG = {'tender': {'thr': 58, 'n': 9, 'min': 260, 'keep': []},
        'courier': {'thr': 58, 'n': 9, 'min': 200, 'keep': [[100, 14, 158, 66]]},
-       'warden': {'thr': 46, 'n': 13, 'min': 420, 'keep': []}}
+       'warden': {'thr': 46, 'n': 13, 'min': 420, 'keep': [[104, 4, 164, 66]]}}
 out = json.load(open(root + '/art/shed.json')) if ONLY else {}; rng = np.random.RandomState(7)
 for name in (ONLY or ALL):
     cfg = CFG[name]; f = FRA[name]['f'][PAIR[name][0]]; g = FRE[name]['f'][PAIR[name][1]]

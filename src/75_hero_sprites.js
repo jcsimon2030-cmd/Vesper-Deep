@@ -32,7 +32,7 @@ function drawPropHammer(px, py, ang, fs, tail, from){
   var im = HAMMER.img; if(!im) return; var W = im.naturalWidth, H = im.naturalHeight, hh = BIGHAM, w = hh * W / H, pm = POMMEL * hh, d0 = from > 0 ? from : -0.2 * hh, d1 = tail - pm + 0.5;
   ctx.save(); ctx.translate(px, py); ctx.scale(fs, 1); ctx.rotate(ang + 1.5708);
   if(d1 > d0) ctx.drawImage(im, 0, H * (0.8 - d1 / hh), W, H * (d1 - d0) / hh, -0.52 * w, -d1, w, d1 - d0);
-  ctx.drawImage(im, 0, 0, W, H * POMMEL, -0.52 * w, -tail, w, pm);
+  if(tail - pm >= d0 - 1) ctx.drawImage(im, 0, 0, W, H * POMMEL, -0.52 * w, -tail, w, pm);
   ctx.restore();
 }
 function spritesReady(){ return ATL.grun && ATL.gpose && ATL.gact; }
@@ -268,13 +268,15 @@ function drawHero(t, al){
   // the hammer he carries. Shouldered: the painted staff runs from his fist to his neck, and from there the great head rides out behind, rocking on its spring.
   // Over the hands (wind-up, overhead, slam): the head is laid on after the body.
   var hm = f.ham ? null : cm.ham && cm.ham[f.i], hmp = null, hma = 0, prop = null;
-  // a frame with no shaft painted in (META prop): the whole hammer is laid in, turning in his fist. Its head and the shaft behind him go under the body;
-  // the length that crosses his chest goes over it, and the fist, forearm and mask (the atlas's second row) close over that.
-  if(hm && cm.prop && !hm[3] && cm.grip && cm.grip[f.i]){
-    var pg = cm.grip[f.i], pl = Math.sqrt((pg[0] - hm[0]) * (pg[0] - hm[0]) + (pg[1] - hm[1]) * (pg[1] - hm[1])), pa = hm[2] - HV.hy / 110, pb = (cm.back || 122) + pl;
-    hmp = cellPt(cm, pg[0] - Math.cos(pa) * pb, pg[1] - Math.sin(pa) * pb, hx, fy, fs, sx, sy, rot); hma = pa + rot * fs;
-    prop = { tail: pb * HERO_SC + (cm.tail || 24), from: (cm.back || 122) * HERO_SC + 2 };
-    if(!flash) drawPropHammer(hmp[0], hmp[1], hma, fs, prop.tail, 0); hm = null;
+  // a frame with no shaft painted in (META prop: [head x, head y, angle, head to grip, head to pommel, where the part over the body starts, rocks]):
+  // the whole hammer is laid in. Its head and the shaft behind him go under the body; the length that crosses in front of him goes over it,
+  // and his fists and mask (the atlas's second row) close over that. Carried on the shoulder, it rocks in his fist on its spring.
+  var pp = !f.ham && cm.prop && cm.prop[f.i];
+  if(pp){
+    var pa = pp[2] - (pp[6] ? HV.hy / 110 : 0), pgx = pp[0] + Math.cos(pp[2]) * pp[3], pgy = pp[1] + Math.sin(pp[2]) * pp[3];
+    hmp = cellPt(cm, pgx - Math.cos(pa) * pp[3], pgy - Math.sin(pa) * pp[3], hx, fy, fs, sx, sy, rot); hma = pa + rot * fs;
+    prop = { tail: pp[4] * HERO_SC, from: pp[5] * HERO_SC };
+    if(prop.from > 0) drawPropHammer(hmp[0], hmp[1], hma, fs, prop.tail, 0); hm = null;
   }
   if(hm){
     if(hm[3]){ hmp = cellPt(cm, hm[0], hm[1], hx, fy, fs, sx, sy, rot); hma = hm[2] + rot * fs; }
@@ -282,11 +284,12 @@ function drawHero(t, al){
       drawBigHammer(hmp[0], hmp[1], hma, fs, HAMBACK + 7); }
   }
   drawCell(f.s, f.i, hx, fy, HERO_SC, fxs, { sx: sx, sy: sy, rot: rot, canvas: flash ? FLASHC[f.s] : undefined });
-  if(prop && !flash){ drawPropHammer(hmp[0], hmp[1], hma, fs, prop.tail, prop.from); drawCell(f.s, f.i, hx, fy, HERO_SC, fxs, { sx: sx, sy: sy, rot: rot, row: 1 }); }
+  if(prop){ if(prop.from < prop.tail) drawPropHammer(hmp[0], hmp[1], hma, fs, prop.tail, prop.from); drawCell(f.s, f.i, hx, fy, HERO_SC, fxs, { sx: sx, sy: sy, rot: rot, row: 1, canvas: flash ? FLASHC[f.s] : undefined }); }
   if(f.ham){
     // swung free: two fading after-images trail the head, then the hammer itself
     if(a && a.kind === 'light' && a.t > 1 && a.t <= a.a1 + 1 && !flash){ for(var gi = 2; gi >= 1; gi--){ ctx.globalAlpha *= gi === 2 ? 0.16 : 0.3; var ga = swingAng(a, Math.max(1, a.t - gi * 1.15)); if(a.dirn === 'up') ga = Math.max(ga, UPEND); drawHammerSprite(hx + fs * f.ham[0], feet + f.ham[1] * sy, fs, ga * D2R - 1.5708); ctx.globalAlpha /= gi === 2 ? 0.16 : 0.3; } }
-    drawHammerSprite(hx + fs * f.ham[0], feet + f.ham[1] * sy, fs, f.ham[2]); }
+    drawHammerSprite(hx + fs * f.ham[0], feet + f.ham[1] * sy, fs, f.ham[2]);
+    if(cm.prop) drawCell(f.s, f.i, hx, fy, HERO_SC, fxs, { sx: sx, sy: sy, rot: rot, row: 1, canvas: flash ? FLASHC[f.s] : undefined }); }
   if(hm && hm[3]) drawBigHammer(hmp[0], hmp[1], hma, fs, 1);
   ctx.restore();
   if(f.guard) drawGuard(hx, feet, face, t);

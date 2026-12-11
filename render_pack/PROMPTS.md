@@ -103,6 +103,18 @@ Bottom row: 5 hurt, knocked backward with the head thrown back and one foot off 
 The old art holds a thin rod in several frames. Remove the rod and keep each hand closed exactly where it is. In frames 6 and 7 the open hand stays open.
 ```
 
+## Sheets 2 and 3, second pass: the head from Sheet 1
+
+The first renders of Sheets 2 and 3 are in the game and every pose works. Their head differs from Sheet 1's, because the guides for these two sheets show the older Vesper. Sheet 1 is the model.
+
+```
+SHEETS 2 AND 3, SECOND PASS. Your Sheet 1 (the run) is Vesper: that head is the model. Sheets 2 and 3 came back with a different head, because their guides show an older version of him: the mask there is rounder and smaller, with soft almond eyes.
+
+Repaint Sheets 2 and 3 with the head from your Sheet 1 in every frame: the mask cut in flat planes with the pointed chin, about a quarter of his height, and the sharp angular yellow eyes. Where a guide's head disagrees with Sheet 1, Sheet 1 wins.
+
+Change nothing else. Every pose, hand and foot stays exactly where it is in your current Sheets 2 and 3, at the same size and in the same place in each cell. Same layout, transparent background, no hammer.
+```
+
 ## If a Vesper sheet comes back wrong
 
 Paste the line that fits:
