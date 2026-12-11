@@ -19,7 +19,13 @@ function foeCore(e){ var b = e.type === 'shrieker' ? foeBox(e) : e, ix = Math.mi
 function foeStrike(e){
   var cx = e.x + e.w / 2;
   if(e.type === 'slime' && e.tall && e.state === 'lunge' && e.t >= 1 && e.t <= 11) { var rw = e.big ? 100 : 86; return e.dir > 0 ? { x: cx + 2, y: e.y + e.h * 0.08, w: rw, h: e.h * 0.86 } : { x: cx - 2 - rw, y: e.y + e.h * 0.08, w: rw, h: e.h * 0.86 }; }
-  if(e.type === 'sentinel' && e.state === 'strike' && e.t >= 2 && e.t <= 8) return e.dir > 0 ? { x: cx + 8, y: e.y - 8, w: 100, h: e.h + 8 } : { x: cx - 108, y: e.y - 8, w: 100, h: e.h + 8 };
+  if(e.type === 'sentinel' && e.state === 'strike'){
+    var w = ENEMY_MOVES[e.moveId || 'slam'];
+    if(e.t >= w.first && e.t <= w.last){
+      var floor = e.y + e.h, ht = e.moveId === 'bash' ? Math.min(68,e.h) : Math.min(84,e.h+8);
+      return {x:e.dir > 0 ? cx + 8 : cx - 8 - w.reach, y:floor-ht, w:w.reach, h:ht};
+    }
+  }
   return null;
 }
 // ---------- grip: how hard the dust is holding on. Blows shake it, a turned blow (a parry) breaks it outright; with its grip broken the thing stands open,
@@ -151,17 +157,28 @@ function enemiesTick(){
           e.vx = e.dir * (e.mite ? 1.1 : 0.7);
           if(e.onGround && !groundAhead(e, e.dir)) e.dir = -e.dir;
         }
-        if(alive && ad < 230 && Math.abs(dy) < 80 && e.onGround && losClear(ecx, ecy, hx, hy)){ e.state = 'tell'; e.t = 0; e.dir = dx > 0 ? 1 : -1; sfx('tell', 1); }
+        if(alive && ad < 230 && Math.abs(dy) < 80 && e.onGround && !threatNear(e) && losClear(ecx, ecy, hx, hy)){
+          e.moveId = e.big && e.tall && (ad < 120 || (e.beat || 0) % 2 === 1) ? 'stomp' : 'lunge';
+          e.beat = (e.beat || 0) + 1; enemyState(e,'tell'); e.dir = dx > 0 ? 1 : -1; sfx('tell', 1);
+        }
       } else if(e.state === 'tell'){
-        e.vx = 0; if(e.tall && e.t === 13) glint(ecx + e.dir * 26, e.y + e.h * 0.24, false);
-        if(e.t >= (e.mite ? 18 : 28)){ e.state = 'lunge'; e.t = 0; e.vx = e.dir * (e.big ? 5.4 : 6.2); e.vy = -6.6; e.onGround = false; }
+        e.vx = 0;
+        var sm = e.moveId === 'stomp';
+        if(e.tall && e.t === (sm ? 26 : 13)) glint(ecx + e.dir * 26, e.y + e.h * 0.24, sm);
+        if(e.t >= (sm ? ENEMY_MOVES.stomp.tell : e.mite ? 18 : ENEMY_MOVES.lunge.tell)){
+          if(sm && e.onGround){
+            enemyWave(e,1,ENEMY_MOVES.stomp.wave,25,46); enemyWave(e,-1,ENEMY_MOVES.stomp.wave,25,46);
+            sfx('wave'); shake(5,0,1); dust(ecx,e.y+e.h,10,0); enemyState(e,'recover');
+          } else if(sm) enemyState(e,'recover');
+          else { enemyState(e,'lunge'); e.vx = e.dir * (e.big ? 5.4 : 6.2); e.vy = -6.6; e.onGround = false; }
+        }
       } else if(e.state === 'lunge'){
         if(e.onGround && e.t > 4){ e.state = 'recover'; e.t = 0; dust(ecx, e.y + e.h, 4, 0); }
       } else if(e.state === 'recover'){
-        e.vx *= 0.8; if(e.t >= 44){ e.state = 'patrol'; e.gt = 47; }
+        e.vx *= 0.8; if(e.t >= (e.moveId === 'stomp' ? ENEMY_MOVES.stomp.recover : ENEMY_MOVES.lunge.recover)){ enemyState(e,'patrol'); e.gt = 47; }
       } else if(e.state === 'hurt'){
         // staggered: then straight back at him if he is still close
-        e.vx = 0; if(e.t >= (e.hurtDur || 15)){ if(alive && ad < 260 && Math.abs(dy) < 90 && e.onGround){ e.state = 'tell'; e.t = 6; e.dir = dx > 0 ? 1 : -1; sfx('tell', 1); } else { e.state = 'patrol'; e.t = 0; e.gt = 47; } }
+        e.vx = 0; if(e.t >= (e.hurtDur || 15)){ if(alive && ad < 230 && Math.abs(dy) < 80 && e.onGround && !threatNear(e)){ e.moveId = 'lunge'; e.state = 'tell'; e.t = 6; e.dir = dx > 0 ? 1 : -1; sfx('tell', 1); } else { e.state = 'patrol'; e.t = 0; e.gt = 47; } }
       } else if(e.state === 'stagger'){
         // open: its grip is broken and it can do nothing until the dust has hold of it again
         e.vx = 0; if(e.t >= 100){ e.state = 'patrol'; e.t = 0; e.gt = 47; }
@@ -173,32 +190,50 @@ function enemiesTick(){
       if(touchesSpike(L, e)){ killEnemy(e, true); continue; }
     }
     else if(e.type === 'shrieker'){
+      var bp = e.bird === 'patrol', bm = birdSwoopMove(e);
       if(e.cool > 0) e.cool--;
       if(e.state === 'hang'){
-        if(e.bird === 'patrol') patrolBeat(e); else { e.x = lerp(e.x, e.hx, 0.2); e.y = lerp(e.y, e.hy, 0.2); }
+        if(bp) patrolBeat(e); else { e.x = lerp(e.x, e.hx, 0.2); e.y = lerp(e.y, e.hy, 0.2); }
         if(e.grab > 0) e.grab--;
-        if(alive && e.cool <= 0 && ad < 300 && dy > 20 && dy < 380 && losClear(ecx, ecy + 10, hx, hy) && (!e.bird || onView(ecx, ecy))){ e.state = 'tell'; e.t = 0; sfx('tell', 1.5); }
+        if(alive && e.cool <= 0 && ad < (bp ? 238 : 300) && dy > (bp ? -12 : 20) && dy < (bp ? 190 : 340) &&
+            losClear(ecx, ecy + 10, hx, hy) && onView(ecx, ecy) && !threatNear(e)){
+          e.aimLocked = false; enemyState(e,'tell'); sfx('tell', bp ? 1.1 : 1.5);
+        }
       } else if(e.state === 'tell'){
-        // the ambusher stays on its hooks and shakes in them; the patrol bird flares, braking in the air
-        if(e.bird === 'patrol') e.y = lerp(e.y, e.hy - 8, 0.1); else if(e.bird !== 'ambusher') e.y = lerp(e.y, e.hy + 14, 0.1);
-        if(e.bird) e.dir = dx > 0 ? 1 : -1;
-        if(e.t >= 32){
-          e.state = 'dive'; e.t = 0; e.sx = e.x; e.sy = e.y; e.pxT = hx - e.w / 2; e.pyT = hy - e.h / 2;
-          e.ex = e.sx + clamp((e.pxT - e.sx) * 2, -300, 300); e.ey = e.sy + 20; e.cy2 = 2 * e.pyT - (e.sy + e.ey) / 2; sfx('swing', 2);
+        if(bp) e.y = lerp(e.y, e.hy - 8, 0.1);
+        if(e.t < bm.lock) e.dir = dx > 0 ? 1 : -1;
+        if(e.t === bm.lock){ lockEnemyAim(e,hx,hy); glint(ecx,ecy,false); }
+        if(e.t >= bm.tell){
+          if(!alive || !e.aimLocked){ finishBirdPass(e); continue; }
+          e.sx = e.x; e.sy = e.y; e.pxT = e.aimX - e.w / 2; e.pyT = e.aimY - e.h / 2;
+          e.ex = e.sx + clamp((e.pxT - e.sx) * (bp ? 1.65 : 1.25), -294, 294);
+          e.ey = bp ? e.pyT - 12 : e.sy + 38;
+          e.cx2 = 2 * e.pxT - (e.sx + e.ex) / 2;
+          e.cy2 = 2 * e.pyT - (e.sy + e.ey) / 2;
+          enemyState(e,'dive'); sfx('swing', bp ? 1.4 : 2);
         }
       } else if(e.state === 'stagger'){
-        // turned out of its dive: it hangs where it was thrown, dazed
-        e.x += e.kvx; e.kvx *= 0.85; e.y += Math.sin(e.t * 0.35) * 0.5; if(e.t >= 96){ e.state = 'rise'; e.t = 0; e.cool = 60; }
+        e.x += e.kvx; e.kvx *= 0.85; e.y += Math.sin(e.t * 0.35) * 0.5;
+        if(e.t >= 96){ enemyState(e,'rise'); e.cool = 60; }
       } else if(e.state === 'dive'){
-        if(e.t === 14) glint(ecx, ecy, false);
-        var u = e.t / 66, nx = (1 - u) * (1 - u) * e.sx + 2 * (1 - u) * u * e.pxT + u * u * e.ex, ny = (1 - u) * (1 - u) * e.sy + 2 * (1 - u) * u * e.cy2 + u * u * e.ey;
-        e.dir = nx > e.x ? 1 : -1;
-        if(u >= 1 || (e.t > 6 && solidAt(L, Math.floor((nx + e.w / 2) / T), Math.floor((ny + e.h / 2) / T)))){ e.state = 'rise'; e.t = 0; e.cool = 80; }
-        else { e.x = nx; e.y = ny; }
+        var u = e.t / bm.duration, nx = (1 - u) * (1 - u) * e.sx + 2 * (1 - u) * u * e.cx2 + u * u * e.ex,
+            ny = (1 - u) * (1 - u) * e.sy + 2 * (1 - u) * u * e.cy2 + u * u * e.ey;
+        if(Math.abs(nx-e.x)>0.01) e.dir = nx > e.x ? 1 : -1;
+        if(u >= bm.end || (e.t > 3 && solidAt(L, Math.floor((nx + e.w / 2) / T), Math.floor((ny + e.h / 2) / T)))) finishBirdPass(e);
+        else {
+          e.x = nx; e.y = ny;
+          if(alive && birdCanHit(e) && overlap(foeCore(e),hb)){
+            if(h.dashT > 0) slipped(e); else if(h.passT <= 0) hurtHero(1,e.x+e.w/2,false,e);
+          }
+        }
+      } else if(e.state === 'landOpen'){
+        // Brake at the end of the pass, low enough to counter before it climbs.
+        if(e.t >= bm.open) enemyState(e,'rise');
       } else if(e.state === 'rise'){
-        var rtx = e.hx + (e.bx || 0), rd = dist(e.x, e.y, rtx, e.hy) || 1; e.x += (rtx - e.x) / rd * Math.min(rd, 2.8) + e.kvx; e.y += (e.hy - e.y) / rd * Math.min(rd, 2.8); e.kvx *= 0.85;
+        var rtx = e.hx + (e.bx || 0), rd = dist(e.x, e.y, rtx, e.hy) || 1;
+        e.x += (rtx - e.x) / rd * Math.min(rd, 2.8) + e.kvx; e.y += (e.hy - e.y) / rd * Math.min(rd, 2.8); e.kvx *= 0.85;
         if(e.bird){ e.near = rd < 36; if(Math.abs(rtx - e.x) > 3) e.dir = rtx > e.x ? 1 : -1; }
-        if(rd < 4){ e.state = 'hang'; e.grab = e.bird === 'ambusher' ? 14 : 0; }
+        if(rd < 4){ enemyState(e,'hang'); e.grab = bp ? 0 : 14; }
       }
     }
     else if(e.type === 'sentinel'){
@@ -208,44 +243,77 @@ function enemiesTick(){
       else if(e.state === 'walk'){
         if(!alive || ad > 480 || Math.abs(dy) > 160){ e.state = 'idle'; }
         else if(!facing && ad > 14){ e.state = 'turn'; e.t = 0; }
-        else if(ad < 92 && Math.abs(dy) < 70){ e.state = 'tell'; e.t = 0; sfx('tell', 0.6); }
+        else if(ad < 133 && Math.abs(dy) < 68 && facing && !threatNear(e) && losClear(ecx,ecy,hx,hy)){
+          e.moveId = ad >= 93 || (e.beat || 0) % 2 === 1 ? 'slam' : 'bash';
+          e.beat = (e.beat || 0) + 1; enemyState(e,'tell'); sfx('tell', 0.6);
+        }
         else if(groundAhead(e, e.dir)){ e.vx = e.dir * 0.95;
           // each boot coming down
           if((Math.sin((e.anim - 1 / 60) * 7.5) > 0) !== (Math.sin(e.anim * 7.5) > 0)){ dust(ecx - e.dir * 10, e.y + e.h, 3, 0); if(ad < 420) sfx('land', 0.25); }
         }
       }
       else if(e.state === 'turn'){ if(e.t >= 24){ e.dir = -e.dir; e.state = 'walk'; } }
-      else if(e.state === 'tell'){ if(e.t === 22) glint(ecx + e.dir * 44, e.y + 12, true); if(e.t >= 36){ e.state = 'strike'; e.t = 0; sfx('swing', 2); } }
-      else if(e.state === 'strike'){
-        if(e.t >= 2 && e.t <= 8){
-          sb = foeStrike(e); if(sb && overlap(sb, hb)){ if(h.dashT > 0) slipped(e); else hurtHero(2, ecx, false, e); }
-          if(e.t === 4){ dust(ecx + e.dir * 70, e.y + e.h, 6, 0); shake(4, 0, 1); }
-        }
-        if(e.t >= 12){ e.state = 'recover'; e.t = 0; }
+      else if(e.state === 'tell'){
+        var wm = ENEMY_MOVES[e.moveId || 'slam'];
+        if(e.t === wm.tell - 13) glint(ecx + e.dir * 42, e.y + 22, e.moveId !== 'bash');
+        if(e.t >= wm.tell){ enemyState(e,'strike'); sfx('swing', e.moveId === 'bash' ? 1.3 : 2); }
       }
-      else if(e.state === 'recover'){ if(e.t >= 46) e.state = 'walk'; }
+      else if(e.state === 'strike'){
+        var attack = ENEMY_MOVES[e.moveId || 'slam'], bash = e.moveId === 'bash';
+        if(bash && e.t >= 2 && e.t <= 7 && groundAhead(e,e.dir)) e.vx = e.dir * 4.2;
+        sb = foeStrike(e);
+        if(sb && alive && overlap(sb,hb)){ if(h.dashT > 0) slipped(e); else hurtHero(attack.damage,ecx,false,e); }
+        if(e.state === 'strike' && e.t === (bash ? 3 : 5)){
+          dust(ecx + e.dir * (bash ? 52 : 74), e.y + e.h, 6, 0); shake(bash ? 3 : 6, 0, 1);
+          if(!bash && e.onGround) enemyWave(e,e.dir,5.6,24,34);
+        }
+        if(e.state === 'strike' && e.t >= 12){ e.guard = false; enemyState(e,'recover'); }
+      }
+      else if(e.state === 'recover'){
+        var windowM = ENEMY_MOVES[e.moveId || 'slam'];
+        if(e.t >= windowM.open) e.guard = true;
+        if(e.t >= windowM.recover) enemyState(e,'walk');
+      }
       else if(e.state === 'stagger'){ if(e.t >= 170){ e.state = 'walk'; e.guard = true; e.grip = 0; } }
       mv = moveBox(L, e, e.vx + e.kvx, 0, false); e.kvx *= 0.8;
       mv = moveBox(L, e, 0, e.vy, false); e.onGround = mv.hitY > 0; if(mv.hitY) e.vy = 0;
     }
     else if(e.type === 'spitter'){
       if(e.cool > 0) e.cool--;
+      if(e.retreatLock > 0) e.retreatLock--;
+      var em = e.bird === 'elite' ? ENEMY_MOVES.volley : ENEMY_MOVES.bolt;
       if(e.bird === 'elite') eliteHover(e, dx, alive);
-      if(e.state === 'idle'){ if(alive && e.cool <= 0 && dist(ecx, ecy, hx, hy) < 440 && losClear(ecx, ecy + 16, hx, hy) && (!e.bird || onView(ecx, ecy))){ e.state = 'charge'; e.t = 0; e.dir = dx > 0 ? 1 : -1; sfx('tell', 0.8); } else if(e.ground && alive) e.dir = dx > 0 ? 1 : -1; }
-      else if(e.state === 'charge'){
-        if(e.t >= 54){
-          var sox = e.ground ? ecx + e.dir * 42 : ecx, soy = e.ground ? e.y + e.h - 62 : (e.bird ? ecy : ecy + 22), sd = dist(sox, soy, hx, hy) || 1;
-          shots.push({ x: sox, y: soy, vx: (hx - sox) / sd * 4.3, vy: (hy - soy) / sd * 4.3, r: 9, owner: e, refl: false, life: 240, kind: 'bolt' });
-          sfx('shoot'); e.state = 'cool'; e.t = 0; e.cool = 110; if(e.bird) ring(sox, soy, 56, 'rgba(170,255,230,0.85)', 16);
+      if(e.state === 'idle'){
+        if(e.ground && alive) e.dir = dx > 0 ? 1 : -1;
+        if(alive && e.ground && ad < 73 && Math.abs(dy) < 56 && !e.retreatLock && groundAhead(e,-e.dir)){
+          e.retreatLock = 125; enemyState(e,'retreat');
+        } else if(alive && e.cool <= 0 && dist(ecx,ecy,hx,hy) < 440 && losClear(ecx,ecy+16,hx,hy) && onView(ecx,ecy) && !threatNear(e)){
+          e.aimLocked = false; enemyState(e,'charge'); e.dir = dx > 0 ? 1 : -1; sfx('tell',0.8);
         }
-      }
-      else if(e.state === 'cool'){ if(e.t >= 20) e.state = 'idle'; }
-      else if(e.state === 'hurt'){ if(e.t >= 18){ e.state = 'idle'; e.t = 0; } }
-      else if(e.state === 'stagger'){ if(e.t >= 100){ e.state = 'idle'; e.t = 0; e.cool = 30; } }
+      } else if(e.state === 'retreat'){
+        if(e.t >= 16 || !groundAhead(e,-e.dir)){ enemyState(e,'idle'); e.cool = Math.max(e.cool,12); }
+        else moveBox(L,e,-e.dir * 2.2,0,false);
+      } else if(e.state === 'charge'){
+        if(e.t === em.lock){ lockEnemyAim(e,hx,hy); var mu = shotMuzzle(e); glint(mu[0],mu[1],false); }
+        if(e.t >= em.tell){
+          var from = shotMuzzle(e), off = e.bird === 'elite' ? 1 : 0;
+          if(alive && e.aimLocked && losClear(from[0],from[1],e.aimX,e.aimY)){
+            var ang = Math.atan2(e.aimY - from[1], e.aimX - from[0]);
+            for(var bi = -off; bi <= off; bi++){
+              var ba = ang + bi * 0.19;
+              shots.push({x:from[0],y:from[1],vx:Math.cos(ba)*em.speed,vy:Math.sin(ba)*em.speed,r:off ? 7 : 9,owner:e,refl:false,life:200,kind:'bolt'});
+            }
+            sfx('shoot'); if(e.bird) ring(from[0],from[1],56,'rgba(170,255,230,0.85)',16);
+          }
+          enemyState(e,'cool'); e.cool = em.cool;
+        }
+      } else if(e.state === 'cool'){ if(e.t >= em.open) enemyState(e,'idle'); }
+      else if(e.state === 'hurt'){ if(e.t >= 18) enemyState(e,'idle'); }
+      else if(e.state === 'stagger'){ if(e.t >= 100){ enemyState(e,'idle'); e.cool = 30; } }
     }
     // touching most of them hurts
     // a raised shield is the one thing the dash does not go through
-    if(alive && e.type === 'sentinel' && e.guard && e.state !== 'stagger' && h.dashT > 0 && h.dashDir === -e.dir && (hx - ecx) * e.dir > 0 && overlap(foeBox(e), hb)){
+    if(alive && e.type === 'sentinel' && e.guard && e.state !== 'strike' && e.state !== 'stagger' && h.dashT > 0 && h.dashDir === -e.dir && (hx - ecx) * e.dir > 0 && overlap(foeBox(e), hb)){
       h.dashT = 0; h.passT = 0; h.vx = 0; h.knockVX = -h.dashDir * 6; h.lock = 8; sfx('block'); hitstop(3); burst(ecx + e.dir * 40, e.y + 40, 10, '#e8f6ff', 5, 'spark', 16, 3); gripAdd(e, 1);
       toastOnce('wall', 'The dash goes through the lesser Tuned. Not through a raised shield: turn his blow, or get behind him.');
     }
@@ -256,7 +324,7 @@ function enemiesTick(){
         if(!e.passF || G.frame - e.passF > 30){ sfx('pass'); for(var pi = 0; pi < 5; pi++) part(ecx + rnd(-10, 10), ecy + rnd(-20, 20), -(h.dashDir || h.face) * rnd(1, 3), rnd(-0.5, 0.5), 16, 3, '#c9d8ff', 'spark', 0); }
         e.passF = G.frame;
       }
-      else if(e.type === 'slime' || e.type === 'shrieker' || (e.type === 'sentinel' && e.state !== 'recover')) hurtHero(1, ecx, false, e);
+      else if(e.type === 'slime' && !e.tall && (e.state === 'patrol' || e.state === 'lunge')) hurtHero(1, ecx, false, e);
     }
   }
 }
@@ -286,7 +354,8 @@ function shotsTick(){
     var w = waves[i]; w.x += w.dir * w.sp; w.life--;
     if(G.frame % 2 === 0) part(w.x, w.y - rnd(0, w.h), -w.dir * rnd(0, 1), -rnd(0.5, 2), 18, 4, w.mine ? '#ff9ab0' : '#b48cff', 'spark', 0.1);
     var dead = w.life <= 0 || solidAt(L, Math.floor(w.x / T), Math.floor((w.y - 10) / T));
-    if(!dead && !w.mine && Math.abs(heroCX() - w.x) < 22 && h.y + h.h > w.y - w.h && h.y + h.h <= w.y + 6) hurtHero(1, w.x);
+    if(w.ledge){ var support=tileAt(L, Math.floor(w.x / T), Math.floor((w.y + 4) / T)); if(!isSolidV(L,support) && support !== LEDGE)dead=true; }
+    if(!dead && !w.mine && Math.abs(heroCX() - w.x) < 22 && h.y + h.h > w.y - w.h && h.y + h.h <= w.y + 6) hurtHero(w.damage || 1, w.x);
     if(dead) waves.splice(i, 1);
   }
   for(i = rocks.length - 1; i >= 0; i--){
@@ -408,7 +477,7 @@ function bossTick(){
       } break;
   }
   if(b.grip > 0 && ++b.gripT > 150) b.grip = Math.max(0, b.grip - 0.02);
-  if(!h.dead && b.state !== 'dying' && b.state !== 'intro' && b.state !== 'stuck' && b.state !== 'grounded' && b.state !== 'fell' && b.state !== 'rage' && overlap(bossCore(), heroHurt())){
-    hurtHero(b.state === 'dive' || b.state === 'slamFall' ? 2 : 1, b.x, false, b);
+  if(!h.dead && (b.state === 'dive' || b.state === 'slamFall') && overlap(bossCore(), heroHurt())){
+    hurtHero(2, b.x, false, b);
   }
 }
