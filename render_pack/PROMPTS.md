@@ -144,6 +144,30 @@ The fists and the near arm still read as rounded boxing gloves and a cloth sleev
 Change nothing else. Same layout, 1536 x 1024, transparent background, no hammer, no long cape.
 ```
 
+## The Sovereign: the first level's final boss (attach `sovereign_now.png`)
+
+The full request, with what the game does in each frame, is in `RIFF_SOVEREIGN.md`. Two steps: a design painting the owner approves, then three sheets.
+
+```
+THE OBSIDIAN SOVEREIGN, STEP 1: THE DESIGN. "Mind of the lattice. Keeper of the Tuned." The governing mind of the nanotech dust that controls the Tuned, wearing the largest shell it could build. Not a person in armour.
+
+A helm with a visor and flat pale violet eyes; a halo of cut crystal behind the head, a ring with eight points; wings of six long obsidian blade vanes each side, edged in pale violet, fanned like a hand of knives, spread about two and a half times as wide as the body is tall; a trunk of obsidian plates over a ribbed core with a violet crystal heart in the chest; long plated arms ending in open hands of three crystal claws; no legs, roots and cables hanging where legs would be, with moss. Obsidian black-violet, pale violet edges, lilac and white crystal. Ethereal, dark and gritty, techno-meets-nature, in the same style as your Cantor, Seam Regent and Mirror Heir.
+
+One painting: front-on with its wings spread, and beside it a three-quarter view facing left. Transparent background, no text.
+```
+
+After the owner approves the design:
+
+```
+THE OBSIDIAN SOVEREIGN, STEP 2: THREE SHEETS. 1536 x 1024, transparent background, 4 columns by 2 rows, the whole figure in three-quarter view facing left, the same size in every cell. No halo (the game draws and spins it) and no effects: no glow, shockwave, falling stone, shards, dust or light rays.
+
+SHEET S1, IN THE AIR. 1-4 hovering, one wingbeat (wings high, level, low, level), the roots swaying. 5 dive wind-up: rearing back, wings lifted high, head and claws turned toward its prey. 6 the dive: wings swept straight back, body angled forward and down, claws reaching. 7 slam wind-up high above: both arms locked straight overhead, wings raised. 8 the slam falling: arms driving straight down, wings folded up behind.
+
+SHEET S2, ITS POWER. 1 the barrage: wings and arms thrown wide, chest crystal bared. 2 calling down the stone: head thrown back, both arms raised to the ceiling. 3 rage, waking in full: wings flared to full span, head back, roaring. 4 dormant: wings folded around the body like a cocoon, head bowed. 5 landed heavily, crouched low, wings half open on the ground. 6 shockwave wind-up: crouched, both fists raised high. 7 the shockwave: both fists driven into the floor, wings flared. 8 stuck: arms sunk in the floor, wings drooping, chest crystal exposed.
+
+SHEET S3, TAKING DAMAGE. 1 struck in the air, flinching back. 2 its grip broken, tumbling out of the air. 3 fallen, lying open on the floor, wings sprawled, chest crystal exposed. 4 rising, pushing up on its arms. 5 cracks of light spreading through the plates. 6 plates flaking off. 7 crumpling, the wings breaking. 8 an empty shell in a heap, the light gone out.
+```
+
 ## If a Vesper sheet comes back wrong
 
 Paste the line that fits:
