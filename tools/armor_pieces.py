@@ -1,10 +1,11 @@
 # Breaks one standing frame of each painted enemy into the plates that come off it, by comparing it with the drawing of the same person, in the same pose, without the armor.
-#   python3 -I tools/armor_pieces.py [preview_dir]
+#   python3 -I tools/armor_pieces.py [preview_dir] [name ...]      (with names, only those are rebuilt; the others in art/shed.json are kept)
 # in:  art/fr_<name>.webp + art/frames.json (the armored frame of PAIR), art/free_<name>.webp + art/free.json (its twin with the armor off: free_frames.py LAYOUT says which was posed from which)
 # out: art/shed_<name>.webp, art/shed.json   { name: { pair: [armored frame, armor-off frame],  p: [[x, y, w, h, cx, cy], ...]  plates, centre measured from the frame's anchor;  rest: [x, y, w, h, ox, oy]  what is left of the armored drawing } }
 import sys, json, os, numpy as np, cv2
 from PIL import Image
-root = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); pv = sys.argv[1] if len(sys.argv) > 1 else None
+root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ALL = ('tender', 'courier', 'warden'); ONLY = [a for a in sys.argv[1:] if a in ALL]; pv = ([a for a in sys.argv[1:] if a not in ALL] or [None])[0]
 FRA = json.load(open(root + '/art/frames.json')); FRE = json.load(open(root + '/art/free.json'))
 # thr: how different a pixel must be from the person underneath to count as armor; n: plates; min: smallest plate, px;
 # keep: boxes [x0, y0, x1, y1] in the armored frame's own pixels that are never armor (faces, cloth the person keeps); add: boxes that always are
@@ -13,12 +14,15 @@ PAIR = {'tender': (10, 8), 'courier': (0, 4), 'warden': (10, 2)}
 CFG = {'tender': {'thr': 58, 'n': 9, 'min': 260, 'keep': []},
        'courier': {'thr': 58, 'n': 9, 'min': 200, 'keep': [[100, 14, 158, 66]]},
        'warden': {'thr': 46, 'n': 13, 'min': 420, 'keep': []}}
-out = {}; rng = np.random.RandomState(7)
-for name in ('tender', 'courier', 'warden'):
+out = json.load(open(root + '/art/shed.json')) if ONLY else {}; rng = np.random.RandomState(7)
+for name in (ONLY or ALL):
     cfg = CFG[name]; f = FRA[name]['f'][PAIR[name][0]]; g = FRE[name]['f'][PAIR[name][1]]
     A = np.array(Image.open(root + '/art/fr_%s.webp' % name).convert('RGBA'))[f[1]:f[1] + f[3], f[0]:f[0] + f[2]].astype(np.float32)
     Pf = np.array(Image.open(root + '/art/free_%s.webp' % name).convert('RGBA'))[g[1]:g[1] + g[3], g[0]:g[0] + g[2]].astype(np.float32)
-    H, W = A.shape[:2]; P = np.zeros_like(A); ox = int(round(f[4] - g[4])); oy = int(round(f[5] - g[5]))
+    # a sheet that carries its shield points ('sh') was painted facing left, and the armor-off drawings all face right: the twin is turned to match
+    gax = g[4]
+    if FRA[name].get('sh'): Pf = Pf[:, ::-1].copy(); gax = g[2] - g[4]
+    H, W = A.shape[:2]; P = np.zeros_like(A); ox = int(round(f[4] - gax)); oy = int(round(f[5] - g[5]))
     x0, y0 = max(0, ox), max(0, oy); x1, y1 = min(W, ox + Pf.shape[1]), min(H, oy + Pf.shape[0]); P[y0:y1, x0:x1] = Pf[y0 - oy:y1 - oy, x0 - ox:x1 - ox]
     aA = A[..., 3] > 110; aP = P[..., 3] > 110
     bl = lambda im: cv2.GaussianBlur(im[..., :3] * (im[..., 3:4] / 255.0), (0, 0), 3.2) / np.maximum(cv2.GaussianBlur(im[..., 3] / 255.0, (0, 0), 3.2), 0.05)[..., None]

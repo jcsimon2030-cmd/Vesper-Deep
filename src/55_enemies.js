@@ -9,7 +9,7 @@ function foeBox(e){
   if(e.type === 'shrieker') return { x: e.x - 8, y: e.y - 18, w: e.w + 16, h: e.h + 30 };
   if(e.type === 'spitter' && !e.ground) return { x: e.x - 6, y: e.y, w: e.w + 12, h: e.h + 30 };
   // the Tender leans out over her own feet, and the Warden's shield stands in front of him: both can be struck there
-  var f = e.type === 'slime' && e.tall ? (e.big ? 30 : 26) : e.type === 'sentinel' ? 34 : 0;
+  var f = e.type === 'slime' && e.tall ? (e.big ? 30 : 26) : e.type === 'sentinel' ? (FR.warden.sh ? 52 : 34) : 0;
   return f ? { x: e.dir > 0 ? e.x : e.x - f, y: e.y, w: e.w + f, h: e.h } : e;
 }
 // The part of it that hurts to touch: the core, not the outline.

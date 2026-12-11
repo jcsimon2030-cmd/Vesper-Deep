@@ -352,7 +352,7 @@ function releaseFoe(e){
   e.dead = true;
   // fx: the way the drawing is turned. It starts the way they stood in the armor (the armor-off drawings all face right, so from here on it is also the way they face).
   // plates: the armor still on them. It goes on letting go in its own time and is drawn over whoever is standing under it.
-  freed.push({ name: name, x: e.x, y: e.y, w: e.w, h: e.h, vy: 0, hh: e.fhh, fx: e.ffx || 1, t: 0, ph: e.ph || 0, stoop: e.stoop || 0, s: 0, pt: 0, fr: SHD[name] ? SHD[name].pair[1] : 0, frT: -9, plates: e.plates || null, wd: 0, walk: 0, wi: 0, go: 0, run: 0, lead: 0, stop: 0, out: 0 });
+  freed.push({ name: name, x: e.x, y: e.y, w: e.w, h: e.h, vy: 0, hh: e.fhh, fx: (e.ffx || 1) * (FREE_TURN[name] || 1), t: 0, ph: e.ph || 0, stoop: e.stoop || 0, s: 0, pt: 0, fr: SHD[name] ? SHD[name].pair[1] : 0, frT: -9, plates: e.plates || null, wd: 0, walk: 0, wi: 0, go: 0, run: 0, lead: 0, stop: 0, out: 0 });
   G.freedShown = G.freedN; G.freedPulse = 70; sfx('freed'); ring(cx, e.y + e.h * 0.5, 84, 'rgba(255,214,130,0.75)', 28);
   for(i = 0; i < 8; i++) part(cx + (i % 2 ? 1 : -1) * rnd(16, 38), e.y + e.h - rnd(2, (e.fhh || 60) * 0.7), rnd(-0.3, 0.3), -rnd(0.5, 1.4), 46 + (Math.random() * 20 | 0), rnd(1.4, 2.6), '#ffd9a0', 'glow', -0.012);
   toastOnce('freed', 'The dust lets go. Someone was still in there.');

@@ -49,7 +49,7 @@ function freeFrame(name, i, cx, by, hh, fx, o){
 function foeBody(e, name, i, cx, by, hh, fx, o){
   var u = e.dying && e.plates ? e.t - SHED_T : -1, j, p, h;
   if(u < 0){ foeFrame(name, i, cx, by, hh, fx, o); return; }
-  freeFrame(name, SHD[name].pair[1], cx, by, hh, fx, { sy: o.sy, dx: o.dx, dy: o.dy, white: u < 6 ? 0.3 * (1 - u / 6) : 0 });
+  freeFrame(name, SHD[name].pair[1], cx, by, hh, fx * (FREE_TURN[name] || 1), { sy: o.sy, dx: o.dx, dy: o.dy, white: u < 6 ? 0.3 * (1 - u / 6) : 0 });
   for(j = 0; j < e.plates.length; j++){ p = e.plates[j]; if(p.st === 0){ h = shardHome(p); drawPlate(p, h[0] + (o.dx || 0), h[1] + (o.dy || 0), 0); } }
   if(u < 10) glowAt('white', cx, by - hh * 0.5, 130, 0.5 * (1 - u / 10));
 }
@@ -150,7 +150,10 @@ function drawCourier(e, cx, by, t){
 }
 
 // Warden: guarding the line of a city that is gone. Shield first, always. (Painted with the shield on the left, so he is drawn mirrored when he faces right.)
-var WARDEN_WALK = [2, 3, 4, 1], WARDEN_SHIELD = [[-90, -92], [-88, -94], [-90, -90], [-88, -94], [-90, -90], [-84, -112], [-70, -150], [-128, -92], [-100, -92]];
+// A sheet that carries its own shield points (FR.warden.sh) was painted with him facing that shield, as he should; the first sheet had him facing away from it.
+var WARDEN_WALK = [2, 3, 4, 1], WARDEN_SHIELD = FR.warden.sh || [[-90, -92], [-88, -94], [-90, -90], [-88, -94], [-90, -90], [-84, -112], [-70, -150], [-128, -92], [-100, -92]];
+// The armor-off drawings all face right. Against an armored sheet painted facing left they are turned round, so the person stands the way the armor did.
+var FREE_TURN = { warden: FR.warden.sh ? -1 : 1 };
 function wardenFrame(e, t, o){
   var st = e.state, bk = foeShove(e, e.dir < 0 ? 1 : -1), u;
   if(e.dying){ foeDeath(e, o); o.rot = 0.04 * (1 - clamp(e.t / 14, 0, 1)); return 10; }
