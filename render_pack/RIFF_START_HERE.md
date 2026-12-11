@@ -32,7 +32,7 @@ The fight now runs on the music's beat. Each attack is an eight-beat phrase: a c
 
 ## Already done: don't redo these
 
-- **Your enemy moves and cybernetic Vesper pass** (`riff/level1-enemy-moves`) are on main, all except your newer run: the owner kept the run before it.
+- **Your enemy moves and cybernetic Vesper pass** (`riff/level1-enemy-moves`) are on main, your two-handed run included. The owner had the hammer slid down a little, so the shaft shows under his hair between his fists and the head: `RUN_CARRY_ANGLE` is 0.2 instead of 0.35.
 - **Your Obsidian Sovereign** (`riff/obsidian-sovereign`, 752484d) is on main and passes your 125 checks.
 - **Your four large source sheets** (Sheets 01–03 of the cybernetic pass, and the Sovereign's parts) are left off main to keep it light. They stay on your branches; the game uses the atlases cut from them.
 - **Sheets 04 (Morrow), 09 (Seam Regent) and 10 (Mirror Heir)** are delivered. What is left for them is game work on Claude's side, not painting.
