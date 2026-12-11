@@ -1,5 +1,19 @@
 # For Riff: a new title painting of Vesper
 
+## Second pass: the hammer and his build (do this now)
+
+Your painting is in the game as the title art, and the arms, fists, mask, cape, Morrow and the background are right. Two things are not, and the owner caught the first one straight away. `title_hammer_scale.jpg` shows both, with the game's Vesper and yours scaled to the same height.
+
+1. **The hammer is far too small.** In yours, it is under half his height and its head is about a sixth of his height. In the game, the hammer is **as long as he is tall** and its head is **about half his height**: it is oversized on purpose. The brief below asked for it ("It is huge, as in the game"). Paint it at the game's size:
+   - on his near shoulder, in his right fist, with the handle in plain sight from the fist up to the head;
+   - the head **behind and above his shoulder**, mostly inside the painting's clear box (it may run a little past its top edge);
+   - the same hammer otherwise: purple-grey head, gold bands, the red octagonal gem, a ribbed handle.
+2. **His build.** You gave him long legs and a small mask. In the game and on the design sheet he is **stocky**: the mask is about **a quarter of his height** and sits straight on the collar, with a short, solid body under it. Match the game's proportions, so the title and play show the same hero.
+
+Keep everything else exactly as it is: the pose, the camera, the lighting, Morrow, the towers and the background. Same size (1024 x 1536), same branch (`riff/title-art`), same file name. Claude makes the in-game version from it.
+
+---
+
 The owner's call: the title screen needs new art. The painting on the right of the title screen is the old Vesper: a plain blue suit and cartoon red fists, with no prosthetic arms. It no longer matches the Vesper in the game. `title_now.jpg` shows the screen as it is.
 
 One painting replaces it. It goes where the old one is, on the right side of the title screen, beside the logo.
