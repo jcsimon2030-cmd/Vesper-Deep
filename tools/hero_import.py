@@ -127,9 +127,26 @@ def cut(im, fm, kst):
 
 
 def amber_eye(cellimg, eye, rx=30, ry=22):
-    """His eyes: the amber nearest where the guide has them."""
+    """His eyes: the visor, an amber shape set in the white mask, nearest where the guide has them.
+    The gold wrist bands are amber too, but they sit in red and dark paint, so amber is counted only where the
+    mask's white surrounds it. When the painted head is far from the guide's, the old near-the-guide search fell
+    back on the guide's point, which can be his collar: the eye glow then burned there."""
     hsv = cv2.cvtColor(cellimg[..., :3], cv2.COLOR_RGB2HSV)
-    amber = (hsv[..., 0] > 8) & (hsv[..., 0] < 32) & (hsv[..., 1] > 130) & (hsv[..., 2] > 200) & (cellimg[..., 3] > 200)
+    solid = cellimg[..., 3] > 200
+    amber = (hsv[..., 0] > 8) & (hsv[..., 0] < 32) & (hsv[..., 1] > 130) & (hsv[..., 2] > 200) & solid
+    pale = ((hsv[..., 1] < 50) & (hsv[..., 2] > 180) & solid).astype(np.float32)
+    white_round = cv2.blur(pale, (21, 21))
+    visor = (amber & (white_round > 0.3)).astype(np.uint8)
+    n, lab, stats, cent = cv2.connectedComponentsWithStats(visor, 8)
+    best = None
+    for i in range(1, n):
+        area = stats[i, cv2.CC_STAT_AREA]
+        d = np.hypot(cent[i][0] - eye[0], cent[i][1] - eye[1])
+        if area >= 12 and d < 110 and (best is None or area > best[0]):
+            best = (area, i)
+    if best is not None:
+        ys, xs = np.nonzero(lab == best[1])
+        return [round(float(xs.mean()), 1), round(float(ys.mean()), 1)]
     yy, xx = np.nonzero(amber)
     near = (np.abs(xx - eye[0]) < rx) & (np.abs(yy - eye[1]) < ry)
     if near.sum() >= 10:
