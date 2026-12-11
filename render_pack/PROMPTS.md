@@ -335,3 +335,61 @@ SHEET 10: THE MIRROR HEIR. 12 frames, 4 columns by 3 rows. Your painting of the 
 
 My placeholder attack: the blade arm is drawn back across the body as the mirror wing opens; a step in with the blade low; a long forward thrust with the blade at full stretch; straightening with the blade lowered and the wing folding.
 ```
+
+# Motion pass: the Cantor and the birds
+
+Full notes in `RIFF_MOTION_PASS.md`. Attach the character's first sheet and `grid_4x3.png` with each.
+
+## Sheets 08B, 08C, 08D: the Cantor (attach `Vesper-Deep-Sheet-08-The-Cantor.png` and `grid_4x3.png`)
+
+```
+SHEET 08B: THE CANTOR MOVING. 12 frames, 4 columns by 3 rows, 1536 x 1024, transparent background. Your Cantor sheet is attached: the same design, the same scale, side view facing left, the same size in every cell, feet on the same line. Don't draw the grid lines. No effects: no sound rings, glints, dust or streaks. The teal glow inside his bell stays as you painted it.
+
+1-8: one full walk cycle in eight frames, a heavy dragging walk, the bell swinging a little with each step, the robe trailing. In order: left foot down, weight on it, right foot passing, right foot reaching, right foot down, weight on it, left foot passing, left foot reaching.
+9: turning round, halfway: body three-quarters to the viewer, the bell swinging across.
+10: waiting before the fight: still, head bowed, holding one silent note, the forks dark.
+11: waking: head coming up, arms starting to lift, the forks beginning to glow.
+12: rage: head thrown back, arms flung out wide, the forks blazing, the robe lifting.
+```
+
+```
+SHEET 08C: THE CANTOR'S THREE SONGS. Same rules as 08B. Each row is one song; the player has to tell which song is coming from his body alone.
+
+Row 1, the hymn (a blast of sound straight ahead): 1 the breath in, head tipped back, chest swelling, arms drawing back. 2 holding the note, frozen at the top of the breath, the forks at their brightest. 3 the blast, leaning hard forward, mouth wide open, the bell thrust forward, arms thrown back. 4 spent, slumping forward, head low, the bell sagging.
+Row 2, the long note (the bell struck on the floor): 5 lifting the bell with both arms in front of him. 6 the bell overhead at the top of the swing, body arched back. 7 the bell driven into the floor, crouched low, the rim on the ground. 8 rising from it, the bell dragging on the floor.
+Row 3, the peal (a ring bursting out on every side): 9 gathering, arms folding in round the bell, shoulders hunching. 10 drawn in tight, crouched small, the forks shaking. 11 the burst, arms flung wide, head thrown back, his whole body opened out. 12 sagging after it, arms hanging open.
+```
+
+```
+SHEET 08D: THE CANTOR HURT AND FALLING. Same rules as 08B.
+
+1 struck, flinching back (different from your first sheet's flinch). 2 reeling after a parry, stumbling backwards, arms windmilling, the bell swinging wild. 3 staggered, going down onto one knee. 4 on one knee, head hanging, arms limp, wide open. 5 pushing up off the knee. 6 breaking free, surging up, arms thrown out to throw off whoever is on him. 7 cracking, light breaking through the seams of the bell and the plates. 8 coming apart, plates and cloth working loose, head dropping. 9 knees buckling. 10 falling sideways. 11 on the ground, the bell rolled half off him. 12 the last heap, the light gone out (your first sheet's frame 12, drawn again to match 11).
+```
+
+## Sheets 11B, 12B, 13B: the birds (attach that bird's first sheet and `grid_4x3.png`)
+
+```
+SHEET 11B: THE PATROL BIRD IN MOTION. 12 frames, 4 columns by 3 rows, 1536 x 1024, transparent background. Your patrol bird sheet is attached: the same design, the same scale, facing right, the same size in every cell. In every flight frame keep its body in the same spot; only the wings, head, tail and talons move. Don't draw the grid lines. No effects.
+
+1-8: one wingbeat in eight frames: wings fully up; starting down; level; past level; fully down; lifting; level, rising; nearly up.
+9: the flare, it has seen its prey below: wings thrown up and back, tail fanned, head turned down.
+10: into the strafe: wings half folded, body tilted down, talons forward.
+11: braking low: wings cupped forward, tail down, talons out.
+12: hit: knocked back, wings flung out of rhythm, head jerked back.
+```
+
+```
+SHEET 12B: THE AMBUSHER IN MOTION. Same rules as 11B, with your ambusher sheet attached.
+
+1 hanging still, wings wrapped round it. 2 hanging, head turned down toward its prey. 3 letting go, the hooks opening, the body starting to fall, wings still shut. 4 dropping head first, wings tight. 5 talons swung forward just before it lands. 6 the strike, talons in the floor, wings half open. 7 stunned on the floor, wings spread on the ground. 8 hit, knocked over, wings flung out. 9-12 climbing back up: wings up; driving down; lifting; reaching up with its hooks to grip.
+```
+
+```
+SHEET 13B: THE ELITE IN MOTION. Same rules as 11B, with your elite sheet attached. The chest crystal stays as you painted it; no beams or glow added.
+
+1-8: hovering, one wingbeat in eight frames, slower and heavier than the patrol bird, the body nearly still.
+9: charging, wings flared wide, the chest crystal pushed forward.
+10: firing, the chest thrust out, wings snapped back with the recoil.
+11: dipping after it fires, dropping, wings high.
+12: hit, knocked back, wings out of rhythm.
+```
