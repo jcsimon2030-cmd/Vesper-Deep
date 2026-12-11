@@ -1,5 +1,5 @@
 // ---------- painted sprites: hero key frames, hammer, the two cave creatures, title art ----------
-var META = @@META@@, ATL = {}, FLASHC = {}, GHOSTC = {}, HAMMER = { img: null }, TITLEART = null, LOGO = null, HERO_SC = 96 / 260;
+var META = @@META@@, ATL = {}, FLASHC = {}, GHOSTC = {}, HAMMER = { img: null }, TITLEART = null, LOGO = null, HERO_SIM_SC = 96 / 260, HERO_DRAW_RATIO = 1.14, HERO_SC = HERO_SIM_SC * HERO_DRAW_RATIO;
 function silhouetteOf(src, color){ var c = mk(src.width, src.height), g = c.getContext('2d'); g.drawImage(src, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = color; g.fillRect(0, 0, c.width, c.height); return c; }
 // Keep the painted mask, feet, torso and hammer hand. Separate only the spare
 // arm so it can counter-swing at render time rather than trail like a wing.
@@ -78,9 +78,10 @@ function drawRunArm(p, hx, fy, fxs, sx, sy, rot, flash, upperArm){
   } else {
     // Pivot at the painted knuckles, not at the elbow, so the fist cannot
     // drift off the shaft when the arms compress on a footfall.
-    ctx.translate(p.gx, p.gy);
+    ctx.save();ctx.translate(p.gx, p.gy);
     ctx.rotate(p.fore - Math.atan2(32.6, -11.4));
-    ctx.drawImage(flash ? RUN_LIMB.flash : RUN_LIMB.art, -(96.6-72), -(167.6-121));
+    ctx.drawImage(flash ? RUN_LIMB.flash : RUN_LIMB.art, -(96.6-72), -(167.6-121));ctx.restore();
+    if(!flash)techHousing(ctx,p.ex,p.ey,p.gx-Math.cos(p.fore)*12,p.gy-Math.sin(p.fore)*12,25,true);
   }
   ctx.restore();
 }
@@ -173,7 +174,10 @@ function sweepLimb(a,b,c,far,flash){
   swingSegment(a,b,far?3.7:4.5,far,false,flash);
   ctx.fillStyle=flash?'#fff':'#352830';ctx.strokeStyle=flash?'#fff':'#1b1020';ctx.lineWidth=1;
   ctx.beginPath();ctx.arc(b[0],b[1],far?2.9:3.7,0,6.2832);ctx.fill();ctx.stroke();
-  swingSegment(b,c,far?3.65:4.8,far,true,flash);
+  if(TECH.img&&!flash){
+    var a0=Math.atan2(c[1]-b[1],c[0]-b[0]);
+    techHousing(ctx,b[0],b[1],c[0]-Math.cos(a0)*4.8,c[1]-Math.sin(a0)*4.8,(far?9:12)*HERO_DRAW_RATIO,far);
+  } else swingSegment(b,c,far?3.65:4.8,far,true,flash);
 }
 function sweepFist(part,g,e,flash,far){
   var an=Math.atan2(g[1]-e[1],g[0]-e[0]);
@@ -184,11 +188,11 @@ function drivenSweep(a,f,hx,fy,fs,fxs,sx,sy,rot,flash,t){
   var p=sweepPose(t,a), m=META.gact, art=DRIVEN_SWEEP_ART, th=swingAng(a,t)*D2R;
   // Keep the loaded head clear of the floor before the hurt sector opens.
   if(t<2)th=Math.min(th,0.20);
-  var offset=6.55, ux=Math.cos(th),uy=Math.sin(th);
+  var offset=6.55*HERO_DRAW_RATIO, ux=Math.cos(th),uy=Math.sin(th);
   function joint(q){var c=cellPt(m,q[0],q[1],hx,fy,fxs,sx,sy,rot);return [fs*(c[0]-hx),c[1]-fy];}
   var centre=joint([p[2],p[3]]), nearS=joint(sweepTorso(p,155,116)), farS=joint(sweepTorso(p,182,111));
   var ng=[centre[0]-ux*offset,centre[1]-uy*offset],fg=[centre[0]+ux*offset,centre[1]+uy*offset];
-  var ne=sweepElbow(nearS,ng,14.6,16.3,1),fe=sweepElbow(farS,fg,13.9,16.0,1);
+  var ne=sweepElbow(nearS,ng,14.6*HERO_DRAW_RATIO,16.3*HERO_DRAW_RATIO,1),fe=sweepElbow(farS,fg,13.9*HERO_DRAW_RATIO,16.0*HERO_DRAW_RATIO,1);
   ctx.save();ctx.translate(hx,fy);ctx.scale(fs,1);
   sweepLimb(farS,fe,fg,true,flash);
   ctx.restore();
@@ -212,9 +216,9 @@ function drivenSweepTrail(a,f){
   crescent(84,start,end,5,'#e6dcff',0.80*fade);
   ctx.restore();
 }
-function splitSwingHands(src, m){
+function splitSwingHands(src, m, artSource){
   if(m.w !== 353 || m.h !== 260 || m.n !== 8) return src;
-  DRIVEN_SWEEP_ART = sweepPaint(src,m);
+  DRIVEN_SWEEP_ART = sweepPaint(artSource||src,m);
   var hand = mk(53, 70), g = hand.getContext('2d'), xo = 207, yo = 89;
   // Cut both of the existing ruby fists as one aligned pair, keeping the
   // left and right metal forearms with the body. The weapon and hands will
@@ -237,10 +241,81 @@ function drawSwingHands(cx, cy, facing, rot, flash){
   // stay above the handle instead of passing behind the swinging weapon.
   ctx.drawImage(flash?h.flash:h.art,h.dx,h.dy);ctx.restore();
 }
+// Bright ceramic, copper conduit versus heavy dark plate/piston. These atlas
+// attachments follow the original elbow and wrist, never a new limb.
+var TECH = { img:null }, HERO_RAW = {};
+var TECH_PINS = {
+  grun:[
+    [133,130,155,133,28],[133,131,157,134,28],[135,129,157,132,28],[134,128,156,132,28],
+    [134,126,157,130,29],[132,127,156,130,29],[132,130,156,133,28],[132,130,158,134,29],
+    [135,130,159,133,29],[133,131,158,135,29],[132,128,158,131,29],[131,129,154,131,29]
+  ],
+  gpose:[
+    [116,215,128,199,25,188,222,207,243,27],
+    [141,151,131,128,28,163,156,171,129,21],
+    [126,151,122,117,29,162,145,173,121,21],
+    [126,226,151,246,30],
+    [126,207,153,207,31,168,157,183,140,22],
+    [133,208,160,204,29,192,207,214,198,21],
+    [122,148,101,131,28,174,193,191,181,21],
+    [100,211,122,223,30,178,251,182,275,22]
+  ],
+  gact:[
+    [129,126,118,146,27,225,140,244,137,20],
+    [182,139,201,127,28,271,119,300,119,23],
+    [158,167,132,166,27],
+    [177,134,194,123,28,249,127,264,114,22],
+    [153,121,180,106,30,209,83,226,64,21],
+    [156,130,139,157,30],
+    [157,129,185,124,28,216,121,246,117,22],
+    [174,127,209,132,33]
+  ]
+};
+function techHousing(g,x,y,wx,wy,thick,far){
+  if(!TECH.img)return;
+  var dx=wx-x,dy=wy-y,d=Math.hypot(dx,dy);
+  if(d<2)return;
+  g.save();g.translate(x,y);g.rotate(Math.atan2(dy,dx));
+  // The hub is at 15% of the texture. The wider lower sleeve finishes at
+  // the wrist, before the red gauntlet starts.
+  g.drawImage(TECH.img,far?0:172,0,172,82,-0.18*d,-thick*0.5,1.22*d,thick);
+  g.restore();
+}
+function techOverlay(src,k,m){
+  var ts=TECH_PINS[k]; if(!TECH.img||!ts||ts.length!==m.n)return src;
+  var ret=mk(src.width,src.height), g=ret.getContext('2d');
+  // Paint the housing only over the existing painted contour. The
+  // second atlas row is the old fist/mask occlusion and stays unchanged.
+  for(var i=0;i<ts.length;i++){
+    var p=ts[i];
+    g.save();g.translate(i*m.w,0);g.beginPath();g.rect(0,0,m.w,m.h);g.clip();
+    if(p.length===10)techHousing(g,p[5],p[6],p[7],p[8],p[9],true);
+    techHousing(g,p[0],p[1],p[2],p[3],p[4],false);g.restore();
+  }
+  g.globalCompositeOperation='destination-in';g.drawImage(src,0,0);
+  g.globalCompositeOperation='destination-over';g.drawImage(src,0,0);
+  return ret;
+}
+function buildHeroPlate(k){
+  var raw=HERO_RAW[k];if(!raw||ATL[k])return;
+  var m=META[k],c=techOverlay(raw,k,m);
+  // Arm split polygons are registered to the original art; process their
+  // raw cells so attachments do not get copied into the wrong limb.
+  if(k==='grun')c=splitRunArm(c,m);
+  if(k==='gact')c=splitSwingHands(c,m,raw);
+  FLASHC[k]=silhouetteOf(c,'#ffffff');
+  if(k==='gact')GHOSTC.gact=silhouetteOf(c,'#b890ff');
+  ATL[k]=c; delete HERO_RAW[k];
+}
 function loadSprites(){
+  var plate = new Image(), platesReady = false;
+  function prepare(){ platesReady=true; ['grun','gpose','gact','foes'].forEach(buildHeroPlate); }
+  plate.onload=function(){ TECH.img=plate; prepare(); };
+  plate.onerror=prepare;
+  plate.src='@@ART:hero_cyber@@';
   [['grun', '@@ART:grun@@'], ['gpose', '@@ART:gpose@@'], ['gact', '@@ART:gact@@'], ['foes', '@@ART:foes@@']].forEach(function(d){
     var img = new Image();
-    img.onload = function(){ try{ var c = mk(img.naturalWidth, img.naturalHeight); c.getContext('2d').drawImage(img, 0, 0); if(d[0] === 'grun') c = splitRunArm(c, META.grun); if(d[0] === 'gact') c = splitSwingHands(c, META.gact); FLASHC[d[0]] = silhouetteOf(c, '#ffffff'); if(d[0] === 'gact') GHOSTC.gact = silhouetteOf(c, '#b890ff'); ATL[d[0]] = c; }catch(e){} };
+    img.onload = function(){ var c = mk(img.naturalWidth, img.naturalHeight); c.getContext('2d').drawImage(img, 0, 0); HERO_RAW[d[0]]=c; if(platesReady)buildHeroPlate(d[0]); };
     img.src = d[1];
   });
   var im = new Image(); im.onload = function(){ HAMMER.img = im; }; im.src = '@@ART:hammer@@';
@@ -319,7 +394,7 @@ function drawCell(name, idx, cx, baseY, sc, fx, o){
 var GRIP7 = null, RUN_POSES = META.grun.n, RUN_RATE = META.grun.ticks ? 6.2832 / (META.grun.ticks * MOVE.run) : 0.0491, HAMBACK = 40, UPEND = -150;
 function heroFrame(h, t, visualPhase){
   var a = h.atk, run = h.onGround && (Math.abs(h.vx) > 0.6 || HV.turnT > 0);
-  if(!GRIP7){ var gm = META.gact, gp = gm.grip['7']; GRIP7 = [(gp[0] - gm.ax) * HERO_SC, (gp[1] - gm.ay) * HERO_SC]; }
+  if(!GRIP7){ var gm = META.gact, gp = gm.grip['7']; GRIP7 = [(gp[0] - gm.ax) * HERO_SIM_SC, (gp[1] - gm.ay) * HERO_SIM_SC]; }
   function P(i, o){ o = o || {}; o.s = 'gpose'; o.i = i; return o; }
   function C(i, o){ o = o || {}; o.s = 'gact'; o.i = i; return o; }
   // both fists on the haft: the body braces a little behind the box centre so the head's arc matches its reach

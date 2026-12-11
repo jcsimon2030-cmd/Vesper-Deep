@@ -24,3 +24,9 @@ The previous pivot fix could rotate the two fists with the hammer, but it left t
 Scope: grounded forward combo stage 1 (first hammer blow after the crystal jab). The two-handed run, airborne attacks, finisher, heavy attack, damage and active hit regions are not changed. Uses the same source art; the new poses are generated in the renderer, not new painted sheets.
 
 Verified on the bird-integrated base: 260 replay ticks with identical attack regions and simulation, plus 136 diagnostic swing renders in both directions with four samples per tick. The comparison is deliberately slowed to reveal the pose changes.
+
+## Follow-up: readable arm construction and cast scale
+
+The two prosthetics now have different silhouettes at gameplay resolution: a segmented ivory forearm with an exposed bronze cable and stowed cyan port, and a heavy graphite hammer forearm with a bronze piston. Both retain the ruby fists, metal elbow bearings, and the established mask, hair and cape. The arm art is attached to the existing pose atlas and to the articulated two-hand run and first sweep; it does not add a third limb, a new weapon, or usable grapple controls.
+
+Vesper's draw-only sprite is 14% larger. On the measured lineup, his idle silhouette is 98 game px instead of 86. Nell is 84, Rue 89 and Orren 109. The Tender (116) and Warden (124) retain their larger silhouettes; bird draws are unchanged. All ground anchors are preserved. Canvas render scale is separate from the existing simulation scale, so collision, reach, attack phases and NPC interactions aren't rescaled.
