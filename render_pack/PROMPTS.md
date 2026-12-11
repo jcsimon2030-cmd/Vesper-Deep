@@ -425,3 +425,23 @@ SHEET 07B: RUE MOVING. Same rules as 05B, with her first sheet attached, facing 
 11: coming up with something, holding it to the light.
 12: startled, a hop back, the amber clutched to her chest.
 ```
+
+# The title painting
+
+One painting for the right side of the title screen, replacing the old Vesper. Notes: `RIFF_TITLE_ART.md`.
+
+## Attach Sheet 01, the owner's design sheet and `title_guide.png`
+
+```
+TITLE PAINTING: VESPER. 1024 x 1536 portrait, fully painted background, no text, no logo, no border.
+
+Vesper exactly as in the attached Sheet 01 and design sheet: white faceted mask with glowing amber eyes sitting straight on the collar, no neck showing; huge red mane; short indigo mantle with a bronze clasp of three cyan gems; segmented ivory prosthetic arms, plates over dark round joints, a bronze cable along the far forearm; dark bracers with gold bands; faceted ruby crystal gauntlets with hard cut facets, not round gloves; navy bodysuit, brown boots; long indigo cape with a teal rim, lifting a little.
+
+He holds the huge gem hammer on his near shoulder in his right fist, the handle in plain sight from his fist up to the head: purple-grey head, gold bands, red octagonal gem, ribbed handle.
+
+Three-quarter view, turned toward the left of the picture. Standing, weight on one leg, calm and ready, not mid-swing. Morrow flies a little above and behind his shoulder: celadon and ivory, violet wings, an amber seed.
+
+Behind them: a dark crystal cave in deep blues and teals, broken old bell towers, cyan dust drifting in the air. Far above, through a crack in the roof, one small cold light, very far away, easy to miss. Ethereal, dark and gritty, techno meeting nature. Serious, no jokes.
+
+Layout, from the attached guide: his mask, gauntlets and the hammer head inside the clear box; his figure toward the right of the picture; the edges dark and quiet, nothing bright in the fade zones.
+```
