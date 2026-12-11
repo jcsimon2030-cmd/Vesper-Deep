@@ -112,6 +112,13 @@ var SFX = {
   death: function(){ tone(196, 1.6, 'sawtooth', 0.16, 49); noise(1.2, 0.2, 1200, 'lowpass', 80); },
   // the Cantor's voice: an old man's held note, a little under itself, the bell humming an octave up
   hymn: function(i){ var f = [196, 233.1, 174.6, 261.6][i || 0]; tone(f, 1.2, 'triangle', 0.1, f * 0.985); tone(f * 1.005, 1.1, 'sawtooth', 0.025, f * 0.99); bellTone(f * 2, 0.08, 1.6); },
+  // the Cantor's three calls, one before each song, so the ear knows which is coming before the eye does:
+  // 0 the hymn, a breath drawn in on a rising fourth; 1 the long note, a low toll; 2 the peal, the high bells, close together
+  ccall: function(i){
+    if(!i){ tone(196, 0.5, 'triangle', 0.1, 261.6); tone(392, 0.45, 'sine', 0.03, 523.3, 0.04, true); noise(0.45, 0.05, 900, 'bandpass', 2400, 0, 1.2); }
+    else if(i === 1){ bellTone(98, 0.24, 2.4); tone(65.4, 0.8, 'sine', 0.22, 49); noise(0.3, 0.06, 260, 'lowpass', 120); }
+    else { bellTone(784, 0.1, 1.6); bellTone(1046.5, 0.08, 1.4, 0.07); bellTone(1568, 0.06, 1.2, 0.14); tone(110, 0.5, 'sawtooth', 0.04, 82); }
+  },
   toll: function(big){ bellTone(big ? 392 : 587.3, big ? 0.15 : 0.09, big ? 1.5 : 0.9); tone(big ? 784 : 1174.7, 0.12, 'triangle', 0.035, 0, 0, true); },
   purge: function(){ noise(0.5, 0.15, 5200, 'bandpass', 1400, 0, 2.2); for(var i = 0; i < 7; i++) tone(2600 - i * 240 + Math.random() * 120, 0.06, 'square', 0.026, 0, i * 0.045); bellTone(293.7, 0.14, 2.4); },
   snap: function(){ tone(1900 + Math.random() * 600, 0.05, 'square', 0.03, 600); noise(0.03, 0.05, 5200, 'highpass'); },
@@ -190,7 +197,7 @@ function musStep(s, at){
   var M = AU.mus, cs = s % 16, ci = (s >> 4) & 3, I = M.I, bs = (G.fight && G.mode !== 'title' && boss && !boss.dead) || (G.cfight && G.mode !== 'title'), R, ch, tones, i, n, d, arp;
   if(cs === 0){
     // a new chord: the key and the pace follow the region from here
-    R = bs ? (G.cfight ? { key: 3, bpm: (cantorFoe() || {}).phase === 2 ? 112 : 96, prog: 4, th: 0 } : { key: -2, bpm: boss.phase === 2 ? 118 : 104, prog: 4, th: 0 }) : (MUS_REG[G.mode !== 'title' && G.region ? G.region.id : 'hollow'] || MUS_REG.hollow);
+    R = bs ? (G.cfight ? { key: 3, bpm: 3600 / CAN_BEAT[((cantorFoe() || {}).phase || 1) - 1], prog: 4, th: 0 } : { key: -2, bpm: boss.phase === 2 ? 118 : 104, prog: 4, th: 0 }) : (MUS_REG[G.mode !== 'title' && G.region ? G.region.id : 'hollow'] || MUS_REG.hollow);
     M.key = R.key; M.bpm = R.bpm; M.prog = R.prog; M.th = R.th; M.k = 0;
   }
   d = 60 / M.bpm / 2; ch = MUS_PROG[M.prog][ci]; tones = [ch[0], ch[0] + (ch[1] ? 4 : 3), ch[0] + 7];
@@ -212,6 +219,8 @@ function musStep(s, at){
     if(I > 0.45 && cs % 2 === 1) mDrum(at, 0.028 * I, true);
     if(I > 0.3) mNote(at, musHz(ch[0] - 12), d * 0.9, 'sawtooth', 0.05 * I, 0.01, 240 + 220 * I, false);
   }
+  // the Cantor keeps time out loud: a soft beat on every beat he moves on, and a bell where each of his phrases begins
+  if(G.cfight && bs){ if(cs % 4 === 2) mDrum(at, 0.09 * Math.max(0.5, I), false); if(cs === 0) mNote(at, musHz(tones[0] + 24), 1.4, 'sine', 0.05, 0.004, 0, true); }
   // the Sovereign's round: the chord struck hard, off the beat as often as on it, and a bell going round over it
   if(bs){
     if(cs === 0 || cs === 3 || cs === 6 || cs === 10 || cs === 12) for(i = 0; i < 3; i++) mNote(at, musHz(tones[i]), d * 1.4, 'sawtooth', 0.026, 0.01, 1100, false);
@@ -225,6 +234,15 @@ function audioTick(){
   duck = G.mode === 'pause' || (G.mode === 'play' && (hero.dead || G.map)) ? 1 : 0;
   if(duck !== M.duck){ M.duck = duck; AU.mbus.frequency.setTargetAtTime(duck ? 520 : 9000, now, 0.25); AU.mg.gain.setTargetAtTime(duck ? 0.6 : 0.9, now, 0.25); }
   if(AU.muted){ M.next = 0; return; }
+  // the Cantor's fight: the score keeps his time, half-beat for half-beat, so every blow lands on the music's beat (and a phrase on a chord)
+  var cf = G.cfight && G.mode === 'play' ? cantorFoe() : null;
+  if(cf && cf.grid && !hero.dead){
+    var hb = CAN_BEAT[cf.phase - 1] / 2, j, at;
+    if(M.cid !== cf.clkId){ M.cid = cf.clkId; M.cj = Math.ceil(cf.clk / hb) - 1; }
+    for(var guard = 0; guard < 32; guard++){ j = M.cj + 1; at = now + (j * hb - cf.clk) / 60; if(at > now + 0.2) break; if(at > now - 0.03) musStep(j % 64, Math.max(at, now)); M.cj = j; }
+    M.next = 0; return;
+  }
+  M.cid = -1;
   if(!M.next || M.next < now - 0.4) M.next = now + 0.08;   // first run, or back from a hidden tab: pick the beat up from here
   while(M.next < now + 0.2){ musStep(M.step, M.next); M.next += 60 / M.bpm / 2; M.step = (M.step + 1) % 64; }
 }

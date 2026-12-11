@@ -23,7 +23,7 @@ function writeSave(){
     var sh = ''; for(var i = 0; i < G.gotShard.length; i++) sh += G.gotShard[i] ? '1' : '0';
     var gates = {}; for(var k in L.gates) if(L.gates[k].perm) gates[k] = 1;
     localStorage.setItem(SAVE_KEY, JSON.stringify({ v: 1, way: G.way, veil: hero.veil, elixirs: G.elixirs, shards: sh, gates: gates, cracks: G.cracks, bossDead: G.bossDead,
-      time: G.time, hits: G.hits, deaths: G.deaths, res: hero.res, lore: G.loreSeen, freed: G.freed, birds: G.birds, morrow: G.morrow ? 1 : 0, spent: G.spent || 0, cape: G.cape || 0, maps: G.maps || {}, rue: G.rue ? 1 : 0, finds: G.finds || {}, met: G.met || {}, ex: Array.prototype.slice.call(explored) }));
+      time: G.time, hits: G.hits, deaths: G.deaths, res: hero.res, lore: G.loreSeen, freed: G.freed, birds: G.birds, morrow: G.morrow ? 1 : 0, spent: G.spent || 0, cape: G.cape || 0, maps: G.maps || {}, rue: G.rue ? 1 : 0, finds: G.finds || {}, met: G.met || {}, heard: G.heard || {}, ex: Array.prototype.slice.call(explored) }));
   }catch(e){}
 }
 function wipeSave(){ try{ localStorage.removeItem(SAVE_KEY); }catch(e){} }
@@ -31,7 +31,7 @@ function wipeSave(){ try{ localStorage.removeItem(SAVE_KEY); }catch(e){} }
 function newGame(save){
   L = buildLevel();
   enemies = []; shots = []; parts = []; waves = []; rocks = []; ghosts = [];
-  G.gotShard = new Uint8Array(L.shards.length); G.freed = {}; G.freedN = 0; G.birds = {}; G.birdsN = 0; G.elixirs = {}; G.cracks = []; G.loreSeen = {}; G.way = 'hollow'; G.morrow = 0; G.spent = 0; G.cape = 0; G.maps = {}; G.rue = 0; G.finds = {}; G.met = {};
+  G.gotShard = new Uint8Array(L.shards.length); G.freed = {}; G.freedN = 0; G.birds = {}; G.birdsN = 0; G.elixirs = {}; G.cracks = []; G.loreSeen = {}; G.way = 'hollow'; G.morrow = 0; G.spent = 0; G.cape = 0; G.maps = {}; G.rue = 0; G.finds = {}; G.met = {}; G.heard = {};
   G.time = 0; G.hits = 0; G.deaths = 0; G.bossDead = false; G.fight = false; G.cfight = false; G.sealOpen = false; G.won = false; G.shardCount = 0; G.freeze = 0; G.seq = 0;
   explored = new Uint8Array(Math.ceil(L.W / 4) * Math.ceil(L.H / 4));
   hero = makeHero(L.spawn.px, L.spawn.py);
@@ -41,7 +41,7 @@ function newGame(save){
   h.hairX = 0; h.hairY = 0; h.cape = null; h.ox = h.x; h.oy = h.y; h.blockT = 0; h.djT = 0; h.djDir = 1;
   if(save){
     G.way = save.way || 'hollow'; h.veil = !!save.veil; G.elixirs = save.elixirs || {}; G.cracks = save.cracks || []; G.bossDead = !!save.bossDead;
-    G.time = save.time || 0; G.hits = save.hits || 0; G.deaths = save.deaths || 0; G.loreSeen = save.lore || {}; G.morrow = save.morrow ? 1 : 0; G.spent = save.spent || 0; G.cape = save.cape || 0; G.maps = save.maps || {}; G.rue = save.rue ? 1 : 0; G.finds = save.finds || {}; G.met = save.met || {}; G.freed = save.freed || {}; G.freedN = Object.keys(G.freed).length; G.birds = save.birds || {}; G.birdsN = Object.keys(G.birds).length; h.res = save.res != null ? save.res : 3;
+    G.time = save.time || 0; G.hits = save.hits || 0; G.deaths = save.deaths || 0; G.loreSeen = save.lore || {}; G.morrow = save.morrow ? 1 : 0; G.spent = save.spent || 0; G.cape = save.cape || 0; G.maps = save.maps || {}; G.rue = save.rue ? 1 : 0; G.finds = save.finds || {}; G.met = save.met || {}; G.heard = save.heard || {}; G.freed = save.freed || {}; G.freedN = Object.keys(G.freed).length; G.birds = save.birds || {}; G.birdsN = Object.keys(G.birds).length; h.res = save.res != null ? save.res : 3;
     if(save.shards) for(var i = 0; i < G.gotShard.length; i++) if(save.shards.charAt(i) === '1'){ G.gotShard[i] = 1; G.shardCount++; }
     G.cracks.forEach(function(ix){ if(L.grid[ix] === CRACK) L.grid[ix] = AIR; });
     for(var k in (save.gates || {})) if(L.gates[k]){ setGate(L, k, true); L.gates[k].perm = true; }
@@ -477,13 +477,13 @@ function cameraTick(){
   var h = hero, tx = heroCX() - VIEW_W / 2, ty = h.y + h.h / 2 - VIEW_H * 0.56;
   cam.px = cam.x; cam.py = cam.y;
   cam.lookX = lerp(cam.lookX, h.face * 64 + h.vx * 9, 0.045);
-  if(h.idleT > 40 && (held.up || held.down)) cam.lookHold++; else cam.lookHold = 0;
+  if(h.idleT > 40 && (held.up || held.down) && !(G.lore && G.lore.name)) cam.lookHold++; else cam.lookHold = 0;
   cam.lookY = lerp(cam.lookY, cam.lookHold > 20 ? (held.up ? -130 : 130) : (h.vy > 6 ? 60 : 0), 0.06);
   tx += cam.lookX; ty += cam.lookY;
   var bt = G.fight ? null : birdCamTop(); if(bt != null) ty = Math.min(ty, Math.max(bt, h.y + h.h + 50 - VIEW_H));
   var x0 = 0, x1 = L.pxW - VIEW_W, y0 = 0, y1 = L.pxH - VIEW_H;
   if(G.fight){ x0 = ARENA.x0 - 40; x1 = ARENA.x1 + 40 - VIEW_W; y0 = y1 = FLOOR_Y + 62 - VIEW_H; }
-  // the Cantor's room is framed the same way whenever she is in it: in the fight, after it, and coming back
+  // the Cantor's room is framed the same way whenever Vesper is in it: in the fight, after it, and coming back
   else if(G.cfight || (L.cantorRoom && (function(R){ return heroCX() > R.x0 && heroCX() < R.x1 && heroCY() > R.y0 && heroCY() < R.floor; })(cantorRoom()))){ var CR = cantorRoom(); x0 = CR.x0 - 24; x1 = Math.max(x0, CR.x1 + 24 - VIEW_W); y0 = CR.y0 - 40; y1 = CR.floor + 100 - VIEW_H; }
   tx = clamp(tx, x0, x1); ty = clamp(ty, y0, y1);
   cam.x = lerp(cam.x, tx, 0.12); cam.y = lerp(cam.y, ty, h.onGround ? 0.1 : 0.14);

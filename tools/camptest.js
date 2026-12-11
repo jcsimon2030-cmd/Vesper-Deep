@@ -9,7 +9,9 @@ const { chromium } = require('playwright');
   const E=(f,a)=>p.evaluate(f,a);
   const boot=async(clear)=>{ await p.goto('file://'+__dirname+'/../debug.html'); if(clear){ await E(()=>localStorage.clear()); await p.reload(); } await p.waitForTimeout(1500); await p.keyboard.press('Enter'); await p.waitForTimeout(1100); await E(()=>{ window.__man=true; window.__g.step(10); }); };
   const stand=(who,dx)=>E(a=>{ const g=window.__g,h=g.hero,o=g.items().find(e=>e.who===a.who); h.x=o.px+(o.ox||0)+a.dx-h.w/2; h.y=o.py-h.h; h.vx=0; h.vy=0; g.step(16); return g.G.lore&&g.G.lore.name; },{who,dx});
-  const down=()=>E(()=>{ const g=window.__g; g.act('down',true); g.step(2); g.act('down',false); g.step(24); return g.G.lore&&g.G.lore.text; });
+  // a tap talks (once they have finished the sentence they are on); holding Down takes the trade
+  const down=()=>E(()=>{ const g=window.__g; for(let i=0;i<400&&g.G.lore&&g.G.lore.lt<Math.ceil((g.G.lore.text||'').length/1.5);i++) g.step(1); g.act('down',true); g.step(2); g.act('down',false); g.step(24); return g.G.lore&&g.G.lore.text; });
+  const hold=()=>E(()=>{ const g=window.__g; for(let i=0;i<400&&g.G.lore&&g.G.lore.lt<Math.ceil((g.G.lore.text||'').length/1.5);i++) g.step(1); g.act('down',true); g.step(44); g.act('down',false); g.step(24); return g.G.lore&&g.G.lore.text; });
   await boot(true);
   // ---- Morrow ----
   const call=(k)=>E(k=>{ const g=window.__g; if(k) g.act(k,true); g.act('call',true); g.step(1); g.act('call',false); if(k) g.act(k,false); },k||null);
@@ -62,10 +64,10 @@ const { chromium } = require('playwright');
   await E(()=>{ const g=window.__g; g.hero.hp=2; g.hero.ward=1; g.G.shardCount=10; g.G.spent=0; }); let t=await down();
   s=await E(()=>({ hp:window.__g.hero.hp, max:window.__g.hero.maxHp, ward:window.__g.hero.ward, cape:window.__g.G.cape, spent:window.__g.G.spent }));
   ok(s.hp===s.max&&s.ward===3&&s.cape===0&&s.spent===0,'she mends him for nothing, and will not reline the cape for less than her price',s);
-  await E(()=>{ window.__g.G.shardCount=60; }); await down(); await E(()=>window.__g.step(60)); await down();
+  await E(()=>{ window.__g.G.shardCount=60; }); await hold(); await E(()=>window.__g.step(60)); await hold();
   s=await E(()=>({ ward:window.__g.hero.ward, cape:window.__g.G.cape, spent:window.__g.G.spent, purse:window.__g.G.shardCount-window.__g.G.spent }));
   ok(s.cape===2&&s.ward===4&&s.spent===55&&s.purse===5,'with the shards she relines it twice: a fourth facet, then a quicker ward',s);
-  await down(); s=await E(()=>({ cape:window.__g.G.cape, spent:window.__g.G.spent })); ok(s.cape===2&&s.spent===55,'and takes nothing more after that',s);
+  await hold(); s=await E(()=>({ cape:window.__g.G.cape, spent:window.__g.G.spent })); ok(s.cape===2&&s.spent===55,'and takes nothing more after that',s);
   s=await E(()=>{ const g=window.__g,h=g.hero; h.ward=0; h.wardT=0; h.gbreak=0; let i=0; while(h.ward<1&&i<400){ g.step(1); i++; } return i; });
   ok(s>=50&&s<=60,'the relined ward grows a facet back in about 56 ticks (84 before)',s);
   // Orren
@@ -78,8 +80,8 @@ const { chromium } = require('playwright');
   // Rue
   n=await stand('rue',-70); ok(n==='Rue, the Salvager','Rue speaks',n);
   await E(()=>{ window.__g.G.shardCount=window.__g.G.spent+9; }); t=await down(); s=await E(()=>({ rue:window.__g.G.rue, spent:window.__g.G.spent })); ok(s.rue===1&&s.spent===55&&/free/.test(t),'the first thing she tells him is free',s);
-  t=await down(); s=await E(()=>({ finds:Object.keys(window.__g.G.finds), spent:window.__g.G.spent })); ok(s.finds.length===0&&s.spent===55,'nine shards buys nothing',{s,t:t.slice(0,50)});
-  await E(()=>{ window.__g.G.shardCount=window.__g.G.spent+25; window.__g.step(30); }); await down(); await E(()=>window.__g.step(30)); await down(); await E(()=>window.__g.step(30)); t=await down();
+  t=await hold(); s=await E(()=>({ finds:Object.keys(window.__g.G.finds), spent:window.__g.G.spent })); ok(s.finds.length===0&&s.spent===55,'nine shards buys nothing',{s,t:t.slice(0,50)});
+  await E(()=>{ window.__g.G.shardCount=window.__g.G.spent+25; window.__g.step(30); }); await hold(); await E(()=>window.__g.step(30)); await hold(); await E(()=>window.__g.step(30)); t=await hold();
   s=await E(()=>({ finds:Object.keys(window.__g.G.finds).join(), spent:window.__g.G.spent, purse:window.__g.G.shardCount-window.__g.G.spent })); ok(s.finds==='0,1'&&s.spent===75&&s.purse===5,'twenty-five buys two finds and no third',s);
   // remembered
   await E(()=>window.__g.step(5)); await boot(false);

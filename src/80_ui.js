@@ -10,6 +10,8 @@ function txt(s, x, y, size, col, align, weight, spacing){
   ctx.fillText(s, x, y); if(spacing && ctx.letterSpacing !== undefined) ctx.letterSpacing = '0px';
 }
 function wrap(text, maxW, size){
+  // a blank line in the text (\n\n) stays a blank line: the second hand on a stone
+  if(text.indexOf('\n') >= 0){ var out = []; text.split(/\n+/).forEach(function(p, j){ if(j) out.push(''); out = out.concat(wrap(p, maxW, size)); }); return out; }
   ctx.font = size + 'px ' + FONT; var words = text.split(' '), lines = [], cur = '';
   for(var i = 0; i < words.length; i++){ var tr = cur ? cur + ' ' + words[i] : words[i]; if(ctx.measureText(tr).width > maxW && cur){ lines.push(cur); cur = words[i]; } else cur = tr; }
   if(cur) lines.push(cur); return lines;
@@ -73,7 +75,14 @@ function drawHUD(t){
     var nm = G.lore.name ? 20 : 0, lines = wrap(G.lore.text, 560, 15), ph = 30 + nm + lines.length * 21 + (G.lore.hint ? 26 : 0), py = VIEW_H - ph - (G.fight || G.cfight ? 70 : 26);
     ctx.fillStyle = 'rgba(5,8,18,0.82)'; ctx.fillRect(VIEW_W / 2 - 310, py, 620, ph); ctx.strokeStyle = 'rgba(150,230,255,0.45)'; ctx.lineWidth = 1; ctx.strokeRect(VIEW_W / 2 - 310.5, py + 0.5, 620, ph);
     if(nm) txt(G.lore.name.toUpperCase(), VIEW_W / 2, py + 22, 11, '#ffd9a0', 'center', 'bold', 3);
-    for(i = 0; i < lines.length; i++) txt(lines[i], VIEW_W / 2, py + 28 + nm + i * 21, 15, '#e6f2ff', 'center', nm ? '' : 'italic');
+    // spoken lines come out a few letters at a time; the layout is fixed from the whole line, so nothing jumps
+    var shown = G.lore.lt == null ? 1e9 : Math.floor(G.lore.lt * NPC_TYPE);
+    for(i = 0; i < lines.length && shown > 0; i++){
+      if(shown >= lines[i].length) txt(lines[i], VIEW_W / 2, py + 28 + nm + i * 21, 15, '#e6f2ff', 'center', nm ? '' : 'italic');
+      else { ctx.font = (nm ? '' : 'italic') + ' 15px ' + FONT; txt(lines[i].slice(0, shown), VIEW_W / 2 - ctx.measureText(lines[i]).width / 2, py + 28 + nm + i * 21, 15, '#e6f2ff', 'left', nm ? '' : 'italic'); }
+      shown -= lines[i].length + 1;
+    }
+    if(G.lore.hold > 0){ ctx.fillStyle = 'rgba(255,214,150,0.25)'; ctx.fillRect(VIEW_W / 2 - 120, py + ph - 4, 240, 2); ctx.fillStyle = 'rgba(255,224,160,0.95)'; ctx.fillRect(VIEW_W / 2 - 120, py + ph - 4, 240 * Math.min(1, G.lore.hold), 2); }
     if(G.lore.hint){ var hl = wrap(touchWords(G.lore.hint), 590, 11.5); txt(hl[0] + (hl[1] ? ' ' + hl[1] : ''), VIEW_W / 2, py + ph - 12, hl[1] ? 10.5 : 11.5, 'rgba(160,235,255,0.9)', 'center'); }
   } else if(G.prompt && G.mode === 'play') txt(touchWords(G.prompt), VIEW_W / 2, VIEW_H - 34, 13, 'rgba(200,240,255,0.85)', 'center', '', 1);
   if(G.toast){ var ta = Math.min(1, G.toast.t / 14) * Math.min(1, (G.toast.dur - G.toast.t) / 30); ctx.globalAlpha = ta; txt(touchWords(G.toast.text), VIEW_W / 2, 176, 14, '#ffeecb', 'center', 'italic'); ctx.globalAlpha = 1; }
