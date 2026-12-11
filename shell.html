@@ -15,6 +15,7 @@ canvas{display:block;background:#050c16;image-rendering:auto;outline:none}
 #touch{display:none;position:fixed;inset:0;pointer-events:none;z-index:5;overflow:hidden;font-family:Georgia,serif;color:#e6f8ff;
  --ts:1;--op:.4;--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
 #touch.on{display:block}
+#touch.menu .tbn,#touch.menu #tzone,#touch.menu #tstick{display:none}
 #tzone{position:absolute;left:0;bottom:0;width:45%;height:80%;pointer-events:auto}
 #touch.fixed #tzone{width:calc(var(--sl) + 218px*var(--ts));height:calc(var(--sb) + 218px*var(--ts))}
 #tstick{position:absolute;left:0;top:0;width:0;height:0;opacity:0;transition:opacity .1s}

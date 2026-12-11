@@ -400,6 +400,10 @@ function heroFrame(h, t, visualPhase){
   function C(i, o){ o = o || {}; o.s = 'gact'; o.i = i; return o; }
   // both fists on the haft: the body braces a little behind the box centre so the head's arc matches its reach
   function S(rot, o){ o = o || {}; o.s = 'gact'; o.i = 7; o.ox = (o.ox || 0) - 9; o.ham = [GRIP7[0], GRIP7[1], rot]; return o; }
+  if(h.claw && h.claw.pose && !a){
+    var cc = h.claw, cdx = cc.x - (h.x + h.w / 2), cdy = cc.y - (h.y + h.h * 0.36), cang = cc.st === 'zip' && cc.zang != null ? Math.atan2(Math.sin(cc.zang), Math.cos(cc.zang) * h.face) : Math.atan2(cdy, cdx * h.face);
+    return C(1, { claw: 1, rot: clamp(cang * 0.62, -0.85, 0.3), ox: cc.st === 'fly' && cc.t < 4 ? 4 * cc.t / 4 : 4, str: cc.st === 'zip' ? -0.06 : 0 });
+  }
   if(a){
     if(a.kind === 'heavy') return P(a.t < 6 ? 0 : a.t < 13 ? 1 : a.t < 22 ? 2 : 3, { ox: a.t < 22 ? -3 * clamp(a.t / 20, 0, 1) : 5 * (1 - clamp((a.t - 22) / 26, 0, 1)), oy: a.t >= 13 && a.t < 22 ? -3 * Math.sin((a.t - 13) / 9 * 3.1416) : 0 });
     if(a.kind === 'rec') return P(3);
@@ -694,6 +698,7 @@ function drawHero(t, al){
     // the lens streak from the title art: a thin blade of light across the eyes
     if(!f.spin){ ctx.save(); ctx.globalCompositeOperation = 'lighter'; var sl = 9 + fl * 11, sg = ctx.createLinearGradient(ex2 - sl, 0, ex2 + sl, 0); sg.addColorStop(0, 'rgba(255,170,40,0)'); sg.addColorStop(0.5, 'rgba(255,225,140,' + Math.min(0.8, 0.3 + fl * 0.4) + ')'); sg.addColorStop(1, 'rgba(255,170,40,0)');
       ctx.fillStyle = sg; ctx.beginPath(); ctx.moveTo(ex2 - sl, ey2); ctx.lineTo(ex2, ey2 - 0.9); ctx.lineTo(ex2 + sl, ey2); ctx.lineTo(ex2, ey2 + 0.9); ctx.closePath(); ctx.fill(); ctx.restore(); } }
+  CLAW_HAND = f.claw && cm.fist && cm.fist[f.i] ? cellPt(cm, cm.fist[f.i][0], cm.fist[f.i][1], hx, fy, fxs, sx, sy, rot) : null;
   if(f.fist > 0 && cm.fist && cm.fist[f.i]){
     // the punch: a red crystal streak driven through the leading fist
     var fp = cellPt(cm, cm.fist[f.i][0], cm.fist[f.i][1], hx, fy, fxs, sx, sy, rot);

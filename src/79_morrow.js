@@ -31,7 +31,7 @@ function morrowHome(){ var m = morrow, p; if(!m || !G.morrow) return; p = morrow
 function morrowSees(x0, y0, x1, y1){ var n = Math.ceil(dist(x0, y0, x1, y1) / 12), i; for(i = 1; i < n; i++) if(shardWall(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n)) return false; return true; }
 // winding up to strike
 function morrowTell(e){
-  return e.t >= 0 && ((e.type === 'slime' && !e.mite && e.state === 'tell') || (e.type === 'sentinel' && e.state === 'tell') || (e.type === 'spitter' && e.state === 'charge') || (e.type === 'shrieker' && e.state === 'tell'));
+  return e.t >= 0 && ((e.type === 'slime' && !e.mite && e.state === 'tell') || (e.type === 'sentinel' && e.state === 'tell') || (e.type === 'spitter' && e.state === 'charge') || (e.type === 'shrieker' && e.state === 'tell') || (e.type === 'swarm' && e.state === 'tell'));
 }
 function morrowFoeXY(e){ if(e.type === 'boss') return [e.x, e.y - 24]; var b = foeBox(e); return [b.x + b.w / 2, b.y + Math.min(16, b.h * 0.3)]; }
 // what she goes for: the nearest thing he could see from where he stands, sooner one in front of him, soonest one that is winding up

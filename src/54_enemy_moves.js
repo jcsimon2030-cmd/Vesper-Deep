@@ -8,16 +8,31 @@ var ENEMY_MOVES = {
   strafe: { tell:26, lock:14, duration:42, end:0.70, first:9, last:26, open:28 },
   ambush: { tell:40, lock:25, duration:58, end:0.70, first:17, last:38, open:38 },
   bolt: { tell:54, lock:38, cool:110, open:32, speed:4.3 },
-  volley: { tell:62, lock:40, cool:132, open:44, speed:4.8 }
+  volley: { tell:62, lock:40, cool:132, open:44, speed:4.8 },
+  // the Warden's shield charge: from range, a long gold tell with the path marked on the floor, then a run behind the shield.
+  // Jump it, turn it at the last moment, or throw the claw at the shield to wrench it aside. It ends open.
+  rush: { tell:38, speed:6.4, dur:46, reach:50, path:250, damage:1, recover:62, open:44, min:190, max:380, cd:240 },
+  // the Tender's root snare: from range she drives her blade into the soil; the ground under where he stood is marked, then thorns come up through it
+  snare: { tell:46, lock:22, rise:7, active:12, life:42, w:72, h:104, recover:48, min:210, max:440, cd:210, thornK:0.6, plainK:2.2 },
+  // the Courier: every third charge is a burst of three; too close and he hops back out of reach
+  burst: { gap:9, n:3, spread:0.075 },
+  hop: { near:120, t:22, speed:3.2, lift:12 },
+  // the patrol bird lets a knot of dust fall when it passes over him
+  drop: { cd:150, grav:0.22, near:48 }
 };
 function enemyState(e, state){ e.state = state; e.t = 0; }
 function threatNear(e){
   // Avoid stacking tells into one unavoidable attack in a 240 px scrum.
   // Nothing is serialized across rooms, and a completed burst never waits.
+  // Near him counts as well as near it: a snare or a lash lands at his feet from far off, so two of those would stack there too.
+  var hx = hero.x + hero.w / 2, hy = hero.y + hero.h / 2;
+  for(var j = 0; j < thorns.length; j++) if(Math.abs(thorns[j].x - hx) < 200 && Math.abs(thorns[j].y - hy) < 136) return true;
   for(var i = 0; i < enemies.length; i++){
     var q = enemies[i];
-    if(q === e || q.dead || q.dying || Math.abs(q.x - e.x) >= 240 || Math.abs(q.y - e.y) >= 136) continue;
-    if(q.state === 'tell' || q.state === 'charge' || q.state === 'strike' || q.state === 'dive' || q.state === 'lunge') return true;
+    if(q === e || q.dead || q.dying) continue;
+    if(q.state === 'tell' && q.moveId === 'snare' && Math.abs(q.x + q.w / 2 - hx) < ENEMY_MOVES.snare.max + 40) return true;
+    if((Math.abs(q.x - e.x) >= 240 || Math.abs(q.y - e.y) >= 136) && (Math.abs(q.x + q.w / 2 - hx) >= 260 || Math.abs(q.y + q.h / 2 - hy) >= 136)) continue;
+    if(q.state === 'tell' || q.state === 'charge' || q.state === 'strike' || q.state === 'dive' || q.state === 'lunge' || q.state === 'rush' || q.state === 'lash') return true;
   }
   return false;
 }
@@ -38,11 +53,11 @@ function enemyAimLine(e, x, y, far){
   var v = e.bird === 'elite' ? ENEMY_MOVES.volley : ENEMY_MOVES.bolt;
   var dx = e.aimX - x, dy = e.aimY - y, d = Math.min(far, Math.hypot(dx,dy));
   if(d < 12) return;
-  var th = Math.atan2(dy,dx), n = e.bird === 'elite' ? 1 : 0;
+  var th = Math.atan2(dy,dx), n = e.bird === 'elite' || e.burst ? 1 : 0, spr = e.burst ? ENEMY_MOVES.burst.spread : 0.19;
   ctx.save();ctx.lineWidth=1.15;ctx.setLineDash([6,8]);
   ctx.strokeStyle = 'rgba(255,225,153,' + (0.24 + 0.45 * clamp((e.t - v.lock) / (v.tell - v.lock),0,1)) + ')';
   for(var i=-n;i<=n;i++){
-    var a = th + i * 0.19;
+    var a = th + i * spr;
     ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+Math.cos(a)*d,y+Math.sin(a)*d);ctx.stroke();
   }
   ctx.restore();

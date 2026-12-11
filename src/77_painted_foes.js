@@ -4,7 +4,8 @@ var FOE = {}, FOEW = {}, FOEF = {}, FR = @@FRAMES@@;
 var FREEA = {}, FREEW = {}, FRF = @@FREE@@, SHEDA = {}, SHD = @@SHED@@;
 function loadFoes(){
   [['tender', '@@ART:fr_tender@@'], ['courier', '@@ART:fr_courier@@'], ['warden', '@@ART:fr_warden@@']].forEach(function(d){
-    var img = new Image(); img.onload = function(){ try{ var c = mk(img.naturalWidth, img.naturalHeight); c.getContext('2d').drawImage(img, 0, 0); FOEW[d[0]] = silhouetteOf(c, '#ffffff'); FOEF[d[0]] = freedOf(c); FOE[d[0]] = c; }catch(e){} }; img.src = d[1];
+    var img = new Image(); img.onload = function(){ try{ var c = mk(img.naturalWidth, img.naturalHeight); c.getContext('2d').drawImage(img, 0, 0); FOEW[d[0]] = silhouetteOf(c, '#ffffff'); FOEF[d[0]] = freedOf(c); FOE[d[0]] = c;
+      if(d[0] === 'tender'){ var v = thornOf(c); FOE.thorn = v; FOEF.thorn = freedOf(v); } }catch(e){} }; img.src = d[1];
   });
   [['tender', '@@ART:free_tender@@', '@@ART:shed_tender@@'], ['courier', '@@ART:free_courier@@', '@@ART:shed_courier@@'], ['warden', '@@ART:free_warden@@', '@@ART:shed_warden@@']].forEach(function(d){
     var a = new Image(), b = new Image();
@@ -24,14 +25,31 @@ function freedOf(src){
   }
   g.putImageData(d, 0, 0); return c;
 }
+// The thorn Tender: the same drawings with the robe and hair gone to deep violet and the lattice on the skin to dark sea-green. The ones that plant thorns.
+function thornOf(src){
+  var c = mk(src.width, src.height), g = c.getContext('2d'), d, p, i, r, gr, b, mx, mn, df, h, sa, v, C, X, m, hp, R, G2, B;
+  g.drawImage(src, 0, 0); d = g.getImageData(0, 0, c.width, c.height); p = d.data;
+  for(i = 0; i < p.length; i += 4){
+    if(!p[i + 3]) continue; r = p[i]; gr = p[i + 1]; b = p[i + 2]; mx = Math.max(r, gr, b); mn = Math.min(r, gr, b); df = mx - mn; if(!df) continue;
+    sa = df / mx; if(sa <= 0.12) continue; v = mx;
+    h = mx === r ? ((60 * (gr - b) / df) % 360 + 360) % 360 : (mx === gr ? 120 + 60 * (b - r) / df : 240 + 60 * (r - gr) / df);
+    if(h >= 300 || h < 50){ h = (h + 290) % 360; v *= 0.82; sa = Math.min(1, sa * 1.1); }
+    else if(h < 135){ h += 38; v *= 0.78; sa *= 0.85; }
+    else continue;
+    C = v * sa; X = C * (1 - Math.abs((h / 60) % 2 - 1)); m = v - C; hp = Math.floor(h / 60) % 6;
+    R = [C, X, 0, 0, X, C][hp]; G2 = [X, C, C, X, 0, 0][hp]; B = [0, 0, X, C, C, X][hp];
+    p[i] = R + m; p[i + 1] = G2 + m; p[i + 2] = B + m;
+  }
+  g.putImageData(d, 0, 0); return c;
+}
 // One frame with its feet on (cx, by). o: rot (leans the way it faces), sx, sy, dx, dy, white, dim, free (0..1: how far the lights have gone out).
 function foeFrame(name, i, cx, by, hh, fx, o){
-  var F = FR[name], f = F.f[i], k = hh / F.hh, w = o.white || 0, fr = FOEF[name] ? (o.free || 0) : 0, al;
+  var F = FR[name], f = F.f[i], k = hh / F.hh, w = o.white || 0, sk = o.skin && FOE[o.skin] ? o.skin : name, fr = FOEF[sk] ? (o.free || 0) : 0, al;
   ctx.save(); ctx.translate(cx + (o.dx || 0), by + (o.dy || 0)); if(o.rot) ctx.rotate(o.rot * fx); ctx.scale(fx * k * (o.sx || 1), k * (o.sy || 1));
   if(o.dim != null) ctx.globalAlpha *= o.dim;
   al = ctx.globalAlpha;
-  if(fr < 0.99) ctx.drawImage(FOE[name], f[0], f[1], f[2], f[3], -f[4], -f[5], f[2], f[3]);
-  if(fr > 0.01){ ctx.globalAlpha = al * (fr < 0.99 ? fr : 1); ctx.drawImage(FOEF[name], f[0], f[1], f[2], f[3], -f[4], -f[5], f[2], f[3]); ctx.globalAlpha = al; }
+  if(fr < 0.99) ctx.drawImage(FOE[sk], f[0], f[1], f[2], f[3], -f[4], -f[5], f[2], f[3]);
+  if(fr > 0.01){ ctx.globalAlpha = al * (fr < 0.99 ? fr : 1); ctx.drawImage(FOEF[sk], f[0], f[1], f[2], f[3], -f[4], -f[5], f[2], f[3]); ctx.globalAlpha = al; }
   if(w > 0.01){ ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = Math.min(1, w); ctx.drawImage(FOEW[name], f[0], f[1], f[2], f[3], -f[4], -f[5], f[2], f[3]); }
   ctx.restore();
 }
@@ -85,6 +103,8 @@ function tenderFrame(e, t, o){
     foeDeath(e, o);
     o.rot = -0.07 * (1 - clamp(e.t / 16, 0, 1)); return 10;
   }
+  if(st === 'tell' && e.moveId === 'snare'){ if(e.t > ENEMY_MOVES.snare.lock) o.dx = (e.t % 2 ? 1 : -1); o.rot = -0.03 * clamp(e.t / 20, 0, 1); return e.t < 16 ? 5 : 6; }
+  if(st === 'recover' && e.moveId === 'snare'){ o.rot = e.t < 16 ? 0.05 : 0; return e.t < 16 ? 8 : (e.t < 32 ? 9 : 4); }
   if(st === 'tell'){ if(e.t > 20) o.dx = (e.t % 2 ? 1 : -1); return e.t < (e.moveId === 'stomp' ? 22 : 9) ? 5 : 6; }
   if(st === 'lunge'){ o.rot = e.vy < 0 ? -0.05 : 0.05; o.dx = -e.dir * 20; return e.t < 4 ? 7 : 8; }
   if(st === 'recover'){ o.dx = e.t < 10 ? -e.dir * 20 : (e.t < 34 ? -e.dir * 10 : 0); return e.t < 10 ? 8 : (e.t < 34 ? 9 : 4); }
@@ -95,10 +115,14 @@ function tenderFrame(e, t, o){
   o.sy = 1 + 0.012 * Math.sin(t * 2.1 + e.ph); return 4;
 }
 function drawTender(e, cx, by, t){
-  var d = e.dir < 0 ? -1 : 1, st = e.state, hh = e.big ? 132 : 114, k = hh / 114, o = { rot: 0, sx: 1, sy: 1, dx: 0, dy: 0, white: 0, dim: 1 }, i = tenderFrame(e, t, o), u, a, p;
+  var d = e.dir < 0 ? -1 : 1, st = e.state, hh = e.big ? 132 : 114, k = hh / 114, o = { rot: 0, sx: 1, sy: 1, dx: 0, dy: 0, white: 0, dim: 1, skin: e.thorn ? 'thorn' : null }, i = tenderFrame(e, t, o), u, a, p;
   foePop(e, i, o, st === 'lunge' || st === 'tell' ? 0.05 : 0.025, 'tender', hh, d);
   if(e.stoop) o.sy = Math.min(o.sy, 1 - e.stoop / hh);
-  if(st === 'tell' && !e.dying){
+  if(st === 'tell' && !e.dying && e.moveId === 'snare'){
+    u = clamp(e.t / ENEMY_MOVES.snare.tell, 0, 1); o.white = (0.12 + 0.12 * Math.sin(e.t * 0.9)) * u;
+    if(e.snY != null) drawSnareMark(e.snX, e.snY, clamp((e.t - ENEMY_MOVES.snare.lock) / (ENEMY_MOVES.snare.tell - ENEMY_MOVES.snare.lock), 0, 1), t);
+  }
+  else if(st === 'tell' && !e.dying){
     var stomp=e.moveId==='stomp';u=clamp(e.t/(stomp?ENEMY_MOVES.stomp.tell:ENEMY_MOVES.lunge.tell),0,1);
     o.white=(0.14+0.14*Math.sin(e.t*0.9))*u;
     if(stomp){ foeGroundTell(cx,by,-1,75,'rgba(255,102,134,',u); foeGroundTell(cx,by,1,75,'rgba(255,102,134,',u); }
@@ -128,7 +152,7 @@ function courierFrame(e, t, o){
   var st = e.state, bk = foeShove(e, e.dir < 0 ? -1 : 1), aim, u;
   if(e.dying){ foeDeath(e, o); if(e.t < 12){ o.rot = -0.05 * (1 - e.t / 12); return 8; } return 0; }
   aim = clamp(Math.atan2((e.aimLocked ? e.aimY : heroCY()) - (e.y + e.h - 62), Math.max(60, Math.abs((e.aimLocked ? e.aimX : heroCX()) - (e.x + e.w / 2)))), -0.6, 0.6) * 0.4;
-  if(st === 'retreat'){o.rot=-0.045;return e.t % 12 < 6 ? 0 : 1;}
+  if(st === 'retreat'){ var hp = ENEMY_MOVES.hop, hu = clamp(e.t / hp.t, 0, 1); o.rot = -0.07 * (1 - hu); o.dy = -hp.lift * Math.sin(hu * 3.1416); return hu < 0.75 ? 8 : 7; }
   if(st === 'charge'){
     if(e.t < 5) return 2; if(e.t < 13) return 3;
     o.rot = aim; if(e.t > 40) o.dx = (e.t % 2 ? 0.7 : -0.7); return 4;
@@ -164,7 +188,9 @@ function wardenFrame(e, t, o){
   var st = e.state, bk = foeShove(e, e.dir < 0 ? 1 : -1), u;
   if(e.dying){ foeDeath(e, o); o.rot = 0.04 * (1 - clamp(e.t / 14, 0, 1)); return 10; }
   if(st === 'stagger'){ if(e.t > 140) o.dx = (e.t % 4 < 2 ? 0.6 : -0.6); return 9; }
+  if(st === 'rush'){ o.rot = 0.06; o.dy = -Math.abs(Math.sin(e.t * 0.52)) * 3; return e.t % 12 < 6 ? 5 : 1; }
   if(st === 'tell'){
+    if(e.moveId === 'rush'){ if(e.t > 24) o.dx = (e.t % 2 ? 1 : -1); o.rot = e.t < 18 ? -0.02 : 0.05 * clamp((e.t - 18) / 12, 0, 1); return e.t < 18 ? 8 : 5; }
     if(e.moveId === 'bash'){o.rot = 0.075;return e.t < 13 ? 5 : 1;}
     if(e.t>26) o.dx = (e.t % 2 ? 1 : -1); return e.t < 13 ? 5 : 6;
   }
@@ -186,8 +212,9 @@ function drawWardenArt(e, cx, by, t){
   foeShadow(cx, e.y + e.h, 44);
   foeBody(e, 'warden', i, cx, by, hh, fx, o);
   // the slam: a wedge of air driven down ahead of the stone
-  var lightBash=e.moveId==='bash', wmove=ENEMY_MOVES[e.moveId||'slam'];
-  if(tell&&!e.dying) foeGroundTell(cx + d*8,by,d,wmove.reach,lightBash?'rgba(255,222,156,':'rgba(255,102,134,',e.t/wmove.tell);
+  var rush=e.moveId==='rush', lightBash=e.moveId==='bash'||rush, wmove=ENEMY_MOVES[e.moveId||'slam'];
+  if(tell&&!e.dying) foeGroundTell(cx + d*8,by,d,rush?wmove.path:wmove.reach,lightBash?'rgba(255,222,156,':'rgba(255,102,134,',e.t/wmove.tell);
+  if(st==='rush'&&!e.dying){ ctx.save(); ctx.globalCompositeOperation='lighter'; for(var sl=0;sl<4;sl++){ var sy0=by-20-sl*24-((e.t*7+sl*13)%9); ctx.strokeStyle='rgba(255,226,170,'+(0.28-sl*0.05)+')'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(cx-d*(40+sl*6),sy0); ctx.lineTo(cx-d*(96+sl*10),sy0); ctx.stroke(); } ctx.restore(); }
   if(st==='strike'&&e.t>=wmove.first&&e.t<=wmove.last&&!e.dying){
     ctx.save();ctx.translate(cx,by);ctx.scale(d,1);ctx.globalCompositeOperation='lighter';
     ctx.globalAlpha=0.44;ctx.fillStyle=lightBash?'#ffe4a7':'#ff8ca5';
@@ -203,4 +230,32 @@ function drawWardenArt(e, cx, by, t){
   if(core && (!e.dying || e.t < 8)) glowAt('teal', core[0], core[1], 50, kneel ? 0.15 : 0.55);
   addLight(cx, by - 60, 150, 0.6 * o.dim); if(e.dying && e.t > 80) glowAt('gold', cx, by - 66, 170, 0.22 * clamp((e.t - 80) / 20, 0, 1));
 
+}
+
+// the snare's mark: a ring of gold on the floor, closing as the blade goes in
+function drawSnareMark(x, y, u, t){
+  var w = ENEMY_MOVES.snare.w;
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  ctx.strokeStyle = 'rgba(255,222,156,' + (0.35 + 0.5 * u) + ')'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.ellipse(x, y - 2, w * (1.1 - 0.45 * u), 7 * (1.1 - 0.4 * u), 0, 0, 6.2832); ctx.stroke();
+  ctx.fillStyle = 'rgba(255,214,140,' + (0.08 + 0.16 * u) + ')'; ctx.beginPath(); ctx.ellipse(x, y - 2, w * 0.55, 6, 0, 0, 6.2832); ctx.fill();
+  for(var i = 0; i < 5; i++){ var a = i / 5 * 6.2832 + t * 2; ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * w * 0.5, y - 2); ctx.lineTo(x + Math.cos(a) * w * 0.5, y - 2 - 8 * u); ctx.stroke(); }
+  ctx.restore(); glowAt('gold', x, y - 6, 70 + 50 * u, 0.25 + 0.35 * u);
+}
+// the thorns: dark wood grown through with green crystal, up through the mark, a moment standing, then down and to splinters
+function drawThorns(t){
+  var sn = ENEMY_MOVES.snare;
+  for(var i = 0; i < thorns.length; i++){
+    var o = thorns[i], up = clamp(o.t / sn.rise, 0, 1), down = clamp((o.t - sn.rise - sn.active) / (sn.life - sn.rise - sn.active), 0, 1), g = easeOut(up) * (1 - down * down);
+    if(!seen(o.x, o.y, 120)) continue;
+    for(var k = -3; k <= 3; k++){
+      var hk = sn.h * g * (1 - Math.abs(k) * 0.16) * (0.85 + 0.15 * Math.sin(k * 7.1 + i)), bx = o.x + k * sn.w / 7, lean = k * 0.09, tip = bx + Math.sin(lean) * hk, w0 = 7 - Math.abs(k) * 0.6;
+      if(hk < 2) continue;
+      ctx.beginPath(); ctx.moveTo(bx - w0, o.y); ctx.lineTo(tip, o.y - hk); ctx.lineTo(bx + w0, o.y); ctx.closePath();
+      ctx.fillStyle = '#10140f'; ctx.fill(); ctx.strokeStyle = '#0a0c09'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(bx - w0 * 0.4, o.y - hk * 0.35); ctx.lineTo(tip, o.y - hk); ctx.lineTo(bx + w0 * 0.5, o.y - hk * 0.4); ctx.closePath();
+      ctx.fillStyle = 'rgba(140,240,200,' + (0.85 * (1 - down)) + ')'; ctx.fill();
+    }
+    glowAt('teal', o.x, o.y - sn.h * g * 0.5, 120, 0.3 * g); addLight(o.x, o.y - 40, 120, 0.4 * g);
+  }
 }

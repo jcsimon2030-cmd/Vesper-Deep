@@ -65,12 +65,16 @@ function placeAtWay(id){
   hero.x = w.px + 40 - PW / 2; hero.y = w.py - PH; hero.vx = hero.vy = 0; hero.ox = hero.x; hero.oy = hero.y; hero.safeX = hero.x; hero.safeY = hero.y; hero.cape = null; hero.onGround = true;
 }
 function spawnEnemies(){
-  enemies = []; shots = []; waves = []; rocks = []; dustReset(); flown = []; G.cfight = false; setGate(L, 'cseal', true); G.tunedN = 0; G.freedShown = G.freedN; G.freedPulse = 0; G.birdTot = SOV_CAGES.length; G.birdsShown = G.birdsN; G.birdsPulse = 0;
+  enemies = []; shots = []; waves = []; rocks = []; thorns = []; dustReset(); flown = []; G.cfight = false; setGate(L, 'cseal', true); G.tunedN = 0; G.freedShown = G.freedN; G.freedPulse = 0; G.birdTot = SOV_CAGES.length; G.birdsShown = G.birdsN; G.birdsPulse = 0;
+  var thornN = 0;
   L.ents.forEach(function(e){
     var o = null;
     if(e.type === 'slime'){ var b = e.big, room = true; for(var hc = -1; hc <= 1; hc++) for(var hr = 1; hr <= 2; hr++) if(solidAt(L, Math.floor(e.px / T) + hc, Math.floor((e.py - 4) / T) - hr)) room = false;
-      o = { type: 'slime', w: room ? (b ? 40 : 36) : (b ? 50 : 34), h: room ? (b ? 120 : 104) : (b ? 36 : 26), hp: b ? 5 : 3, big: !!b, tall: room, state: 'patrol', dir: h2(e.c, e.r, 2) > 0.5 ? 1 : -1 }; o.x = e.px - o.w / 2; o.y = e.py - o.h; }
+      o = { type: 'slime', w: room ? (b ? 40 : 36) : (b ? 50 : 34), h: room ? (b ? 120 : 104) : (b ? 36 : 26), hp: b ? 5 : 3, big: !!b, tall: room, state: 'patrol', dir: h2(e.c, e.r, 2) > 0.5 ? 1 : -1 }; o.x = e.px - o.w / 2; o.y = e.py - o.h;
+      // every second standing Tender is a thorn Tender: violet, and it plants thorns from range; the pale ones close in and lunge first
+      if(room && !b){ o.thorn = (thornN++ % 2) === 1; if(!o.thorn) o.snareCD = 240; } }
     if(e.type === 'cantor') o = cantorMake(e);
+    if(e.type === 'swarm') o = swarmMake(e);
     if(e.type === 'shrieker'){ o = { type: 'shrieker', w: 34, h: 24, hp: 2, state: 'hang', cool: 0 }; o.x = e.px - 17; o.y = e.py + 2; o.hx = o.x; o.hy = o.y; birdPlace(o, e); }
     if(e.type === 'sentinel'){ o = { type: 'sentinel', w: 76, h: 110, hp: 7, state: 'idle', dir: -1, guard: true }; o.x = e.px - 38; o.y = e.py - 110; }
     if(e.type === 'spitter'){ o = { type: 'spitter', w: 34, h: 30, hp: 2, state: 'idle', cool: 40, dir: 1 }; o.x = e.px - 17; o.y = e.py;
@@ -326,6 +330,7 @@ function heroTick(){
   var jp = take('jump'), ja = take('jumpAlt'), dp = take('dash');
   inp.jumpP = jp || ja; inp.dashP = dp;
   if(frozen){ inp = { dir: 0, up: false, down: false, jump: false, jumpP: false, dashP: false }; h.atkBuf = h.heavyBuf = 0; wantBurst = false; }
+  clawTick(h, inp);
   // focus: kneel and trade resonance for a mended vessel
   var a = h.atk;
   if(!frozen && held.focus && h.onGround && !a && h.dashT <= 0 && h.res >= 3 && h.hp < h.maxHp){
@@ -408,6 +413,7 @@ function heroTick(){
     if(!h.dead){ h.x = h.safeX; h.y = h.safeY; h.vx = h.vy = 0; h.knockVX = 0; h.lock = 24; h.invuln = 100; h.plunge = false; h.atk = null; G.fade = 1; h.cape = null; }
   }
   if(h.dead){ G.deadT++; if(G.deadT > 130) respawn(); }
+  clawLook();
 }
 
 // ---------- pickups, waystones, lore, gates ----------

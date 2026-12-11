@@ -231,10 +231,12 @@ function drawGrip(e, cx, t){
   ctx.fillStyle = u > 0.66 ? '#ffb24a' : '#ffe2a0'; ctx.fillRect(cx - w * u / 2, top, w * u, 3);
 }
 function drawEnemies(t){
+  drawThorns(t);
   for(var i = 0; i < enemies.length; i++){
     var e = enemies[i], cx = e.x + e.w / 2, by = e.y + e.h;
     if(cx < RX - 120 || cx > RX + VIEW_W + 120 || by < RY - 120 || e.y > RY + VIEW_H + 120) continue;
     if(e.type === 'cantor'){ drawCantor(e, t); drawCantorRing(e); drawDustOn(e, t); drawGrip(e, cx, t); continue; }
+    if(e.type === 'swarm'){ drawSwarm(e, t); if(e.state !== 'dormant' && e.state !== 'rise') drawGrip(e, cx, t); continue; }
     var bird = e.bird && BIRDA, ks = bird ? 1 : e.type === 'slime' ? (e.tall && FOE.tender ? 1 : e.mite ? 1.2 : 1.4) : e.type === 'shrieker' ? 1.45 : e.type === 'sentinel' ? (FOE.warden ? 1 : 1.0) : (e.ground && FOE.courier ? 1 : 1.3), py = bird ? e.y + e.h / 2 : e.type === 'spitter' ? e.y : (e.type === 'shrieker' ? e.y + e.h / 2 : by), fl = e.flash > 0 ? 1 : 0;
     ctx.save(); ctx.translate(cx + (fl ? rnd(-2.5, 2.5) : 0), py); ctx.scale(ks * (1 + fl * 0.08), ks * (1 - fl * 0.06)); ctx.translate(-cx, -py);
     if(e.dying && !painted(e)){ var dcy = e.y + e.h / 2; ctx.translate(cx, dcy); ctx.rotate((e.kdir || 1) * (e.bird === 'elite' ? Math.min(e.t, 40) * 0.012 : Math.min(e.t, 44) * 0.11)); ctx.translate(-cx, -dcy); ctx.globalAlpha = 0.9; }

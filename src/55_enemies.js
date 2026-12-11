@@ -21,6 +21,7 @@ function foeStrike(e){
   if(e.type === 'cantor') return cantorStrike(e);
   var cx = e.x + e.w / 2;
   if(e.type === 'slime' && e.tall && e.state === 'lunge' && e.t >= 1 && e.t <= 11) { var rw = e.big ? 100 : 86; return e.dir > 0 ? { x: cx + 2, y: e.y + e.h * 0.08, w: rw, h: e.h * 0.86 } : { x: cx - 2 - rw, y: e.y + e.h * 0.08, w: rw, h: e.h * 0.86 }; }
+  if(e.type === 'sentinel' && e.state === 'rush' && e.t >= 3){ var rr = ENEMY_MOVES.rush.reach, fl = e.y + e.h; return { x: e.dir > 0 ? cx + 14 : cx - 14 - rr, y: fl - 96, w: rr, h: 96 }; }
   if(e.type === 'sentinel' && e.state === 'strike'){
     var w = ENEMY_MOVES[e.moveId || 'slam'];
     if(e.t >= w.first && e.t <= w.last){
@@ -63,6 +64,7 @@ function falls(e){ return painted(e) || e.type === 'shrieker' || e.type === 'spi
 function hitEnemy(e, dmg, kind, fromX){
   if(e.dead || e.dying) return 'none';
   if(e.type === 'cantor' && (e.inv || e.state === 'wait')) return 'none';
+  if(e.type === 'swarm'){ if(e.state === 'dormant' || e.state === 'rise') return 'none'; if(e.state === 'scatter') dmg += 1; }
   var ecx = e.type === 'boss' ? e.x : e.x + e.w / 2, ecy = e.type === 'boss' ? e.y : e.y + e.h / 2;
   if(e.type === 'boss'){
     if(e.inv || e.state === 'sleep' || e.state === 'intro' || e.state === 'dying' || e.state === 'rescue' || (e.phase === 1 && e.hp <= e.maxHp / 2)) return 'none';
@@ -87,6 +89,7 @@ function hitEnemy(e, dmg, kind, fromX){
   if(e.type === 'spitter' && !open){ e.state = e.ground ? 'hurt' : 'cool'; e.t = 0; e.cool = 60; }
   if(e.type === 'sentinel' && kind === 'heavy') e.kvx = kdir * 3;
   if(e.type === 'cantor') cantorHurt(e, open, kind);
+  if(e.type === 'swarm' && !open) swarmHurt(e, kind);
   // nothing is broken: the note goes in where the hammer met the shell and the dust is driven out of the far side
   var cp = dustHit(e, kind, dmg, fromX);
   burst(cp[0], cp[1], 4, '#fff1c8', 4, 'spark', 12, 3);
@@ -111,6 +114,7 @@ function killEnemy(e, atOnce){
 }
 var DIE_T = 44;
 function shatterFoe(e, late, landed){
+  if(e.type === 'swarm'){ swarmDie(e); return; }
   e.dead = true; if(!late) sfx('die'); sfx('shatter');
   var cx = e.x + e.w / 2, cy = e.y + e.h / 2;
   // a mite is nothing but dust; the rest are shells with nobody in them, and the dust that moved them dies in the open
@@ -129,8 +133,26 @@ function losClear(ax, ay, bx, by){
   for(var i = 1; i < 10; i++){ var u = i / 10; if(solidAt(L, Math.floor(lerp(ax, bx, u) / T), Math.floor(lerp(ay, by, u) / T))) return false; }
   return true;
 }
+// the Tender's thorns: up through the mark, a moment standing, then down
+var thorns = [];
+function floorUnder(x, y){
+  var c = Math.floor(x / T), r0 = Math.floor((y - 2) / T);
+  for(var r = r0; r <= r0 + 5; r++){ var v = tileAt(L, c, r); if((isSolidV(L, v) || v === LEDGE) && !solidAt(L, c, r - 1)) return r * T; }
+  return null;
+}
+function thornBox(o){ var sn = ENEMY_MOVES.snare, g = clamp(o.t / sn.rise, 0, 1); return { x: o.x - sn.w / 2, y: o.y - sn.h * g, w: sn.w, h: sn.h * g }; }
+function thornsTick(){
+  var sn = ENEMY_MOVES.snare, hb = heroHurt();
+  for(var i = thorns.length - 1; i >= 0; i--){
+    var o = thorns[i]; o.t++;
+    if(o.t <= sn.rise + 1 && o.t % 2 === 0) burst(o.x + rnd(-24, 24), o.y - 4, 3, '#9fe7c4', 4, 'rock', 22, 4, 0.4);
+    if(!o.hit && !hero.dead && o.t >= 2 && o.t <= sn.rise + sn.active && overlap(thornBox(o), hb)){ var r = hurtHero(1, o.x, false, o.owner && !o.owner.dying && !o.owner.dead ? o.owner : null); if(r){ o.hit = true; if(r === 'parry'){ o.t = Math.max(o.t, sn.rise + sn.active); burst(o.x, o.y - 40, 10, '#ffe2a0', 5, 'shard', 24, 4); } } }
+    if(o.t >= sn.life) thorns.splice(i, 1);
+  }
+}
 function enemiesTick(){
   var h = hero, hx = heroCX(), hy = heroCY();
+  thornsTick();
   for(var i = enemies.length - 1; i >= 0; i--){
     var e = enemies[i];
     if(e.dead){ enemies.splice(i, 1); continue; }
@@ -149,11 +171,12 @@ function enemiesTick(){
       continue;
     }
     if(ad > 900 || Math.abs(dy) > 620) continue;
+    if(e.yank){ clawYankStep(e); continue; }
     if(e.flash > 0) e.flash--; if(e.hitT > 0) e.hitT--; e.t++; e.anim += 1 / 60;
     if(e.grip > 0 && ++e.gripT > 110) e.grip = Math.max(0, e.grip - 0.03);
     var alive = !h.dead, hb = heroHurt(), sb;
     if(e.type === 'slime'){
-      e.vy = Math.min(14, e.vy + 0.55);
+      e.vy = Math.min(14, e.vy + 0.55); if(e.snareCD > 0) e.snareCD--;
       if(e.state === 'patrol'){
         if(e.tall){
           // two measured steps (their length is the stride in her drawings), then she stops over the flower
@@ -169,6 +192,14 @@ function enemiesTick(){
           e.moveId = e.big && e.tall && (ad < 120 || (e.beat || 0) % 2 === 1) ? 'stomp' : 'lunge';
           e.beat = (e.beat || 0) + 1; enemyState(e,'tell'); e.dir = dx > 0 ? 1 : -1; sfx('tell', 1);
         }
+        else if(e.tall && alive && ad >= ENEMY_MOVES.snare.min && ad <= ENEMY_MOVES.snare.max && Math.abs(dy) < 150 && e.onGround && !(e.snareCD > 0) && !threatNear(e) && losClear(ecx, ecy, hx, hy)){
+          e.moveId = 'snare'; e.snY = null; e.snareCD = Math.round(ENEMY_MOVES.snare.cd * (e.thorn ? ENEMY_MOVES.snare.thornK : ENEMY_MOVES.snare.plainK)); enemyState(e,'tell'); e.dir = dx > 0 ? 1 : -1; sfx('tell', 0.8);
+        }
+      } else if(e.state === 'tell' && e.moveId === 'snare'){
+        // the blade goes up; where he stands is marked; the blade goes into the soil and the thorns come up through the mark
+        var sn = ENEMY_MOVES.snare; e.vx = 0;
+        if(e.t === sn.lock){ var fy = floorUnder(hx, h.y + h.h); if(fy == null || !alive) enemyState(e,'recover'); else { e.snX = hx; e.snY = fy; glint(hx, fy - 14, false); } }
+        if(e.state === 'tell' && e.t >= sn.tell){ if(e.snY != null){ thorns.push({ x: e.snX, y: e.snY, t: 0, owner: e }); sfx('crack'); shake(3, 0, 1); dust(ecx + e.dir * 30, e.y + e.h, 6, 0); } enemyState(e,'recover'); }
       } else if(e.state === 'tell'){
         e.vx = 0;
         var sm = e.moveId === 'stomp';
@@ -183,7 +214,7 @@ function enemiesTick(){
       } else if(e.state === 'lunge'){
         if(e.onGround && e.t > 4){ e.state = 'recover'; e.t = 0; dust(ecx, e.y + e.h, 4, 0); }
       } else if(e.state === 'recover'){
-        e.vx *= 0.8; if(e.t >= (e.moveId === 'stomp' ? ENEMY_MOVES.stomp.recover : ENEMY_MOVES.lunge.recover)){ enemyState(e,'patrol'); e.gt = 47; }
+        e.vx *= 0.8; if(e.t >= (ENEMY_MOVES[e.moveId] || ENEMY_MOVES.lunge).recover){ enemyState(e,'patrol'); e.gt = 47; }
       } else if(e.state === 'hurt'){
         // staggered: then straight back at him if he is still close
         e.vx = 0; if(e.t >= (e.hurtDur || 15)){ if(alive && ad < 230 && Math.abs(dy) < 80 && e.onGround && !threatNear(e)){ e.moveId = 'lunge'; e.state = 'tell'; e.t = 6; e.dir = dx > 0 ? 1 : -1; sfx('tell', 1); } else { e.state = 'patrol'; e.t = 0; e.gt = 47; } }
@@ -200,8 +231,13 @@ function enemiesTick(){
     else if(e.type === 'shrieker'){
       var bp = e.bird === 'patrol', bm = birdSwoopMove(e);
       if(e.cool > 0) e.cool--;
+      if(e.dropCD > 0) e.dropCD--;
       if(e.state === 'hang'){
         if(bp) patrolBeat(e); else { e.x = lerp(e.x, e.hx, 0.2); e.y = lerp(e.y, e.hy, 0.2); }
+        if(bp && alive && !(e.dropCD > 0) && Math.abs(dx) < ENEMY_MOVES.drop.near && dy > 60 && dy < 380 && losClear(ecx, ecy + 10, hx, hy) && onView(ecx, ecy)){
+          shots.push({ x: ecx, y: ecy + 12, vx: 0, vy: 1, grav: ENEMY_MOVES.drop.grav, r: 8, owner: e, refl: false, life: 160, kind: 'drop' });
+          e.dropCD = ENEMY_MOVES.drop.cd; sfx('shoot'); ring(ecx, ecy + 12, 30, 'rgba(170,255,230,0.8)', 10);
+        }
         if(e.grab > 0) e.grab--;
         if(alive && e.cool <= 0 && ad < (bp ? 238 : 300) && dy > (bp ? -12 : 20) && dy < (bp ? 190 : 340) &&
             losClear(ecx, ecy + 10, hx, hy) && onView(ecx, ecy) && !threatNear(e)){
@@ -245,8 +281,8 @@ function enemiesTick(){
       }
     }
     else if(e.type === 'sentinel'){
-      e.vy = Math.min(14, e.vy + 0.55); e.vx = 0;
-      var facing = dx * e.dir > 0;
+      e.vy = Math.min(14, e.vy + 0.55); e.vx = 0; if(e.rushCD > 0) e.rushCD--;
+      var facing = dx * e.dir > 0, rm = ENEMY_MOVES.rush;
       if(e.state === 'idle'){ if(alive && ad < 340 && Math.abs(dy) < 110){ e.state = 'walk'; e.t = 0; } }
       else if(e.state === 'walk'){
         if(!alive || ad > 480 || Math.abs(dy) > 160){ e.state = 'idle'; }
@@ -254,6 +290,9 @@ function enemiesTick(){
         else if(ad < 133 && Math.abs(dy) < 68 && facing && !threatNear(e) && losClear(ecx,ecy,hx,hy)){
           e.moveId = ad >= 93 || (e.beat || 0) % 2 === 1 ? 'slam' : 'bash';
           e.beat = (e.beat || 0) + 1; enemyState(e,'tell'); sfx('tell', 0.6);
+        }
+        else if(ad >= rm.min && ad <= rm.max && Math.abs(dy) < 68 && facing && !(e.rushCD > 0) && !threatNear(e) && losClear(ecx, ecy, hx, hy) && groundAhead(e, e.dir)){
+          e.moveId = 'rush'; e.beat = (e.beat || 0) + 1; enemyState(e,'tell'); sfx('tell', 0.5);
         }
         else if(groundAhead(e, e.dir)){ e.vx = e.dir * 0.95;
           // each boot coming down
@@ -263,8 +302,18 @@ function enemiesTick(){
       else if(e.state === 'turn'){ if(e.t >= 24){ e.dir = -e.dir; e.state = 'walk'; } }
       else if(e.state === 'tell'){
         var wm = ENEMY_MOVES[e.moveId || 'slam'];
-        if(e.t === wm.tell - 13) glint(ecx + e.dir * 42, e.y + 22, e.moveId !== 'bash');
-        if(e.t >= wm.tell){ enemyState(e,'strike'); sfx('swing', e.moveId === 'bash' ? 1.3 : 2); }
+        if(e.t === wm.tell - 13) glint(ecx + e.dir * 42, e.y + 22, e.moveId === 'slam');
+        if(e.t >= wm.tell){ if(e.moveId === 'rush'){ enemyState(e,'rush'); e.rushCD = rm.cd; sfx('swing', 1.6); } else { enemyState(e,'strike'); sfx('swing', e.moveId === 'bash' ? 1.3 : 2); } }
+      }
+      else if(e.state === 'rush'){
+        // behind the shield at a run, until the time runs out, the floor does, or it meets him or a wall
+        if(e.t >= rm.dur || !groundAhead(e, e.dir)){ enemyState(e,'recover'); e.guard = false; dust(ecx + e.dir * 30, e.y + e.h, 6, 0); }
+        else {
+          e.vx = e.dir * rm.speed * Math.min(1, (e.t + 2) / 8);
+          if(e.t % 4 === 0){ dust(ecx - e.dir * 22, e.y + e.h, 3, -e.dir); if(e.t % 8 === 0 && ad < 520) sfx('land', 0.35); }
+          sb = foeStrike(e);
+          if(sb && alive && overlap(sb, hb)){ if(h.dashT > 0) slipped(e); else hurtHero(rm.damage, ecx, false, e); if(e.state === 'rush'){ enemyState(e,'recover'); e.guard = false; shake(5, 0, 0); } }
+        }
       }
       else if(e.state === 'strike'){
         var attack = ENEMY_MOVES[e.moveId || 'slam'], bash = e.moveId === 'bash';
@@ -284,7 +333,9 @@ function enemiesTick(){
       }
       else if(e.state === 'stagger'){ if(e.t >= 170){ e.state = 'walk'; e.guard = true; e.grip = 0; } }
       mv = moveBox(L, e, e.vx + e.kvx, 0, false); e.kvx *= 0.8;
+      if(mv.hitX && e.state === 'rush'){ enemyState(e,'recover'); e.guard = false; shake(6, 0, 0); dust(ecx + e.dir * 40, e.y + e.h, 8, 0); sfx('land', 0.8); }
       mv = moveBox(L, e, 0, e.vy, false); e.onGround = mv.hitY > 0; if(mv.hitY) e.vy = 0;
+      if(e.wrenchT > 0){ e.wrenchT--; e.guard = false; }
     }
     else if(e.type === 'spitter'){
       if(e.cool > 0) e.cool--;
@@ -293,39 +344,42 @@ function enemiesTick(){
       if(e.bird === 'elite') eliteHover(e, dx, alive);
       if(e.state === 'idle'){
         if(e.ground && alive) e.dir = dx > 0 ? 1 : -1;
-        if(alive && e.ground && ad < 73 && Math.abs(dy) < 56 && !e.retreatLock && groundAhead(e,-e.dir)){
+        if(alive && e.ground && ad < ENEMY_MOVES.hop.near && Math.abs(dy) < 56 && !e.retreatLock && groundAhead(e,-e.dir)){
           e.retreatLock = 125; enemyState(e,'retreat');
         } else if(alive && e.cool <= 0 && dist(ecx,ecy,hx,hy) < 440 && losClear(ecx,ecy+16,hx,hy) && onView(ecx,ecy) && !threatNear(e)){
           e.aimLocked = false; enemyState(e,'charge'); e.dir = dx > 0 ? 1 : -1; sfx('tell',0.8);
         }
       } else if(e.state === 'retreat'){
-        if(e.t >= 16 || !groundAhead(e,-e.dir)){ enemyState(e,'idle'); e.cool = Math.max(e.cool,12); }
-        else moveBox(L,e,-e.dir * 2.2,0,false);
+        var hop = ENEMY_MOVES.hop;
+        if(e.t >= hop.t || !groundAhead(e,-e.dir)){ enemyState(e,'idle'); e.cool = Math.max(e.cool,12); dust(ecx, e.y + e.h, 4, 0); }
+        else moveBox(L,e,-e.dir * hop.speed * (1 - 0.5 * e.t / hop.t),0,false);
       } else if(e.state === 'charge'){
         if(e.t === em.lock){ lockEnemyAim(e,hx,hy); var mu = shotMuzzle(e); glint(mu[0],mu[1],false); }
-        if(e.t >= em.tell){
+        var bu = ENEMY_MOVES.burst, nb = e.burst ? bu.n : 1, k = e.t - em.tell;
+        if(k >= 0 && k % bu.gap === 0 && k / bu.gap < nb){
           var from = shotMuzzle(e), off = e.bird === 'elite' ? 1 : 0;
           if(alive && e.aimLocked && losClear(from[0],from[1],e.aimX,e.aimY)){
-            var ang = Math.atan2(e.aimY - from[1], e.aimX - from[0]);
+            var ang = Math.atan2(e.aimY - from[1], e.aimX - from[0]) + (e.burst ? (k / bu.gap - 1) * bu.spread : 0);
             for(var bi = -off; bi <= off; bi++){
               var ba = ang + bi * 0.19;
               shots.push({x:from[0],y:from[1],vx:Math.cos(ba)*em.speed,vy:Math.sin(ba)*em.speed,r:off ? 7 : 9,owner:e,refl:false,life:200,kind:'bolt'});
             }
-            sfx('shoot'); if(e.bird) ring(from[0],from[1],56,'rgba(170,255,230,0.85)',16);
+            sfx('shoot'); if(e.bird || e.burst) ring(from[0],from[1],e.burst ? 36 : 56,'rgba(170,255,230,0.85)',16);
           }
-          enemyState(e,'cool'); e.cool = em.cool;
         }
+        if(k >= (nb - 1) * bu.gap){ enemyState(e,'cool'); e.cool = em.cool; e.shots = (e.shots || 0) + 1; e.burst = !!e.ground && e.shots % 3 === 2; }
       } else if(e.state === 'cool'){ if(e.t >= em.open) enemyState(e,'idle'); }
       else if(e.state === 'hurt'){ if(e.t >= 18) enemyState(e,'idle'); }
       else if(e.state === 'stagger'){ if(e.t >= 100){ enemyState(e,'idle'); e.cool = 30; } }
     }
+    else if(e.type === 'swarm') swarmTick(e, h, hx, hy, alive);
     // touching most of them hurts
     // a raised shield is the one thing the dash does not go through
     if(alive && e.type === 'sentinel' && e.guard && e.state !== 'strike' && e.state !== 'stagger' && h.dashT > 0 && h.dashDir === -e.dir && (hx - ecx) * e.dir > 0 && overlap(foeBox(e), hb)){
       h.dashT = 0; h.passT = 0; h.vx = 0; h.knockVX = -h.dashDir * 6; h.lock = 8; sfx('block'); hitstop(3); burst(ecx + e.dir * 40, e.y + 40, 10, '#e8f6ff', 5, 'spark', 16, 3); gripAdd(e, 1);
       toastOnce('wall', 'The dash goes through the lesser Tuned. Not through a raised shield: turn his blow, or get behind him.');
     }
-    if(alive && !e.dead && !e.dying && e.state !== 'stagger' && e.state !== 'hurt' && overlap(foeCore(e), hb)){
+    if(alive && !e.dead && !e.dying && e.type !== 'swarm' && e.state !== 'stagger' && e.state !== 'hurt' && overlap(foeCore(e), hb)){
       if(h.passT > 0 && lowTier(e)){
         // passing through: no harm in it, and he is carried on out of the far side of it
         if(h.dashT <= 0){ var pd = h.dashDir || h.face; moveBox(L, h, pd * 3.4, 0, false); }
@@ -345,7 +399,7 @@ function shatterRock(r, byHero){
 function shotsTick(){
   var h = hero, i, s;
   for(i = shots.length - 1; i >= 0; i--){
-    s = shots[i]; if(!s) continue; s.x += s.vx; s.y += s.vy; s.life--;
+    s = shots[i]; if(!s) continue; s.x += s.vx; s.y += s.vy; s.life--; if(s.grav && !s.refl) s.vy = Math.min(10, s.vy + s.grav);
     if(G.frame % 3 === 0) part(s.x, s.y, 0, 0, 14, s.r * 0.7, s.refl ? '#ffb0c0' : '#c890ff', 'glow', 0);
     var gone = s.dead || s.life <= 0 || solidAt(L, Math.floor(s.x / T), Math.floor(s.y / T));
     var hb = heroHurt();

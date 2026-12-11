@@ -33,7 +33,7 @@ function drawHUD(t){
   // ability sigils
   var ax = 30, ay = 88;
   function sig(label, on, col){ ctx.globalAlpha = on ? 1 : 0.35; ctx.strokeStyle = col; ctx.lineWidth = 1.4; ctx.strokeRect(ax - 8, ay - 8, 16, 16); txt(label, ax, ay + 4, 10, col, 'center', 'bold'); ctx.globalAlpha = 1; ax += 24; }
-  sig('D', h.dashCD <= 0 && (h.onGround || h.airDash), '#c9d8ff'); if(h.veil) sig('V', true, '#d9b0ff'); sig('B', h.res >= 2, '#9ff3ff'); sig('F', h.res >= 3 && h.hp < h.maxHp, '#ff9ab0'); if(G.morrow && morrow && morrow.mode !== 'off'){ var mr = morrow.cd <= 0, mx = ax; sig('M', mr, G.mrwFlash > 0 && G.mrwFlash % 8 < 4 ? '#ff6a7e' : '#ffd27a'); if(!mr){ ctx.fillStyle = 'rgba(255,210,122,0.85)'; ctx.fillRect(mx - 8, ay + 10, 16 * (1 - morrow.cd / morrow.cdMax), 2); } }
+  sig('D', h.dashCD <= 0 && (h.onGround || h.airDash), '#c9d8ff'); sig('T', !h.claw && !(h.clawCD > 0), '#ffd36a'); if(h.veil) sig('V', true, '#d9b0ff'); sig('B', h.res >= 2, '#9ff3ff'); sig('F', h.res >= 3 && h.hp < h.maxHp, '#ff9ab0'); if(G.morrow && morrow && morrow.mode !== 'off'){ var mr = morrow.cd <= 0, mx = ax; sig('M', mr, G.mrwFlash > 0 && G.mrwFlash % 8 < 4 ? '#ff6a7e' : '#ffd27a'); if(!mr){ ctx.fillStyle = 'rgba(255,210,122,0.85)'; ctx.fillRect(mx - 8, ay + 10, 16 * (1 - morrow.cd / morrow.cdMax), 2); } }
   // shards, elixirs
   var sx = VIEW_W - 30;
   ctx.save(); ctx.translate(0, hudDrop);
@@ -135,7 +135,8 @@ function drawControls(y0){
 function touchWords(s){
   if(!touchOn || !s) return s;
   return s.replace('Move with A D or the arrows', 'Move with the left thumb').replace('Space leaps', 'JUMP leaps').replace('X strikes', 'STRIKE swings').replace('Hold up or', 'Push the stick up or')
-    .replace('C raises the hammer', 'SLAM raises the hammer').replace('Shift dashes', 'DASH darts').replace('the heavy slam (C)', 'the heavy SLAM').replace('Down: rest', 'Pull the stick down: rest').replace(/^Down: /, 'Pull the stick down: ').replace('G sends Morrow out. Up + G: Reveal. Down + G: Shelter.', 'MORROW sends her out. Stick up + MORROW: Reveal. Stick down + MORROW: Shelter.');
+    .replace('C raises the hammer', 'SLAM raises the hammer').replace('Shift dashes', 'DASH darts').replace('the heavy slam (C)', 'the heavy SLAM').replace('Down: rest', 'Pull the stick down: rest').replace(/^Down: /, 'Pull the stick down: ').replace('G sends Morrow out. Up + G: Reveal. Down + G: Shelter.', 'MORROW sends her out. Stick up + MORROW: Reveal. Stick down + MORROW: Shelter.')
+    .replace('T throws the claw (hold up or down to aim it)', 'CLAW throws it (push the stick up or down to aim)').replace('T throws the claw', 'CLAW throws the claw');
 }
 var hasSave = false, eraseArm = 0;
 function drawTitle(t){
@@ -198,7 +199,7 @@ function render(t, dt, al){
   ctx.setTransform(RS, 0, 0, RS, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
   drawBackground(t, dt);
   ctx.save(); ctx.translate(-RX, -RY);
-  ctx.globalAlpha = 0.62; drawDecor(t, 0); ctx.globalAlpha = 1; drawTerrain(t); drawDecor(t, 1); drawDrips(t); drawGates(t); drawItems(t); drawFreed(t); drawEnemies(t); drawFlown(t); drawShards(); drawSovCages(t); drawBoss(t); drawSovAttacks(t); drawGhosts(); drawHero(t, al); drawMorrow(t); drawProjectiles(t); drawParticles(); drawDust(t); drawDecor(t, 2); if(G.boxes) drawBoxes();
+  ctx.globalAlpha = 0.62; drawDecor(t, 0); ctx.globalAlpha = 1; drawTerrain(t); drawDecor(t, 1); drawDrips(t); drawGates(t); drawItems(t); drawAnchors(t); drawFreed(t); drawEnemies(t); drawFlown(t); drawShards(); drawSovCages(t); drawBoss(t); drawSovAttacks(t); drawGhosts(); drawHero(t, al); drawClaw(t, al); drawMorrow(t); drawProjectiles(t); drawParticles(); drawDust(t); drawDecor(t, 2); if(G.boxes) drawBoxes();
   ctx.restore();
   drawLeaves(t, dt, false); drawSpores(t); drawLight(); drawForeground(); drawLeaves(t, dt, true);
   if(G.flash > 0){ ctx.fillStyle = 'rgba(255,255,255,' + (G.flash * 0.7).toFixed(3) + ')'; ctx.fillRect(0, 0, VIEW_W, VIEW_H); }
@@ -218,7 +219,7 @@ function frame(now){
   var dt = Math.min(0.1, (now - lastT) / 1000 || 0); lastT = now;
   fpsAcc += dt; fpsN++; if(fpsAcc >= 0.5){ G.fps = fpsN / fpsAcc; fpsAcc = 0; fpsN = 0; }
   if(G.mode === 'play' && !G.map) bgGovern(dt);
-  pollPad(); audioTick();
+  pollPad(); audioTick(); if(touchOn) touchMenu(G.mode === 'title');
   if(eraseArm > 0) eraseArm -= dt;
   if(take('mute')) setMute(!AU.muted);
   if(take('fps')) G.showFps = !G.showFps;

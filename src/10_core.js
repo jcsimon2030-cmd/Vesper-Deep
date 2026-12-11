@@ -5,7 +5,7 @@ var AIR = 0, ROCK = 1, LEDGE = 2, SPIKE = 3, CRACK = 4, GATE = 5, PHASE = 6, SPE
 var PW = 28, PH = 56;
 
 function makeLevel(W, H){
-  return { W: W, H: H, pxW: W * T, pxH: H * T, grid: new Uint8Array(W * H), ents: [], shards: [], regions: [],
+  return { W: W, H: H, pxW: W * T, pxH: H * T, grid: new Uint8Array(W * H), ents: [], shards: [], regions: [], anchors: [],
            gates: {}, bridges: {}, spawn: null, pass: false };
 }
 function tileAt(L, c, r){
@@ -56,12 +56,16 @@ function buildLevel(){
   fill(27, 50, 28, 51, CRACK); carve(27, 52, 28, 56);
   carve(22, 57, 40, 60); carve(41, 59, 47, 60);
   ent('lore', 24, 61, { text: 'Below the Nave the roots have found the old conduits and drink the light out of them. The Sovereign does not look down here.\n\nCut deeper, in an older hand, over and over: IF I HAD NOT, ANOTHER WOULD HAVE.' });
-  ent('slime', 30, 50, {}); ent('slime', 34, 61, { big: true });
+  ent('slime', 30, 50, {}); ent('slime', 34, 61, { big: true }); ent('swarm', 41, 61, {});
   row(16, 18, 47); row(21, 23, 44); row(15, 18, 41); row(4, 8, 37); row(29, 38, 59); arc(30, 33, 48, 1.2);
   carve(35, 46, 40, 49);
 
   // ---- 2. The Sunken Span ----
   carve(41, 36, 92, 49); chamfer(41, 36, 92, 4, -1);
+  // a loft in the roof that only the claw reaches: a ring under the roof of the hall, then one up inside it
+  carve(67, 30, 72, 35); plat(70, 72, 33);
+  ent('lore', 71, 33, { text: 'The Veilwrights hung rings in the high places for the ones who carried the claw. The dust climbs nothing it cannot sing to, and nothing up here sings.', hint: 'T throws the claw (hold up or down to aim it). Jump while it reels you in to let go early.' });
+  row(70, 72, 32); arc(67, 69, 31, 0.6);
   carve(48, 50, 80, 61); spikes(48, 80, 61); fill(48, 61, 50, 61, ROCK);
   fill(52, 50, 55, 51, ROCK); fill(60, 50, 63, 51, ROCK); fill(68, 50, 71, 51, ROCK); fill(76, 50, 77, 51, ROCK);
   plat(49, 51, 47); plat(52, 54, 45); plat(56, 59, 44); plat(64, 67, 46); plat(70, 75, 44); plat(82, 85, 47);
@@ -74,7 +78,7 @@ function buildLevel(){
   ent('lore', 84, 61, { text: 'A lattice of veilglass. It was grown to keep the living out and let the oathbound through.' });
   [[50, 48], [58, 48], [66, 48], [74, 47], [62, 58], [66, 57], [70, 58], [74, 57]].forEach(function(b){ ent('bulb', b[0], b[1], {}); });
   ent('slime', 46, 50, {}); ent('slime', 61, 50, {}); ent('slime', 88, 50, {});
-  ent('shrieker', 58, 36, {}); ent('shrieker', 70, 36, { patrol: 1 }); ent('shrieker', 80, 36, {});
+  ent('shrieker', 58, 36, {}); ent('shrieker', 70, 36, { patrol: 1 }); ent('shrieker', 80, 36, {}); ent('spitter', 84, 45, {});
   row(53, 54, 49); row(61, 62, 49); row(69, 70, 49); row(57, 58, 43); row(65, 66, 45); row(73, 74, 43); row(83, 84, 46); row(50, 50, 46);
   arc(56, 59, 48, 1.4); arc(64, 67, 48, 1.4); arc(72, 75, 48, 1.4);
   row(52, 53, 57); row(56, 57, 54); row(62, 62, 56); row(66, 66, 55); row(70, 70, 56); row(74, 74, 55); row(82, 85, 60); row(43, 45, 55);
@@ -118,7 +122,8 @@ function buildLevel(){
   ent('elixir', 161, 21, { id: 3 });
   ent('lore', 159, 21, { text: 'We built the Sovereign to keep the Choir in tune. It found the surest way: one voice, its own. Those who refused the Tuning hid a true note in their children and went quiet.\n\nScratched under it on a slate: v. 30 waited for sign-off. v. 31 signed for v. 32. There is no record of who signed v. 31.' });
   fill(152, 21, 153, 22, CRACK); carve(152, 23, 153, 33);
-  ent('slime', 118, 21, {}); ent('sentinel', 126, 21, {}); ent('spitter', 133, 14, {}); ent('spitter', 138, 14, {});
+  plat(127, 129, 17);
+  ent('slime', 118, 21, {}); ent('sentinel', 126, 21, {}); ent('spitter', 128, 15, {}); ent('spitter', 133, 14, {}); ent('spitter', 138, 14, {});
   row(117, 119, 17); row(114, 116, 15); row(132, 139, 19); row(158, 163, 19); col(152, 25, 32);
 
   // ---- 5. Reliquary of the Veil ----
@@ -145,7 +150,7 @@ function buildLevel(){
   ent('lore', 120, 59, { text: 'The Great Bell is the one voice the Sovereign could not rewrite. It answers only a blow with the whole heart behind it.' });
   gate('seal', 125, 55, 126, 58, 'seal');
   ent('slime', 131, 45, {}); ent('sentinel', 124, 45, {}); ent('spitter', 119, 41, {});
-  ent('slime', 99, 59, {}); ent('spitter', 104, 55, {}); ent('sentinel', 113, 59, {});
+  ent('swarm', 94, 59, {}); ent('slime', 99, 59, {}); ent('spitter', 104, 55, {}); ent('sentinel', 113, 59, {});
   row(116, 121, 49); row(110, 111, 47); row(112, 113, 50); row(93, 97, 58); row(126, 129, 44);
 
   // ---- 7. Sanctum of the Sovereign ----
@@ -157,6 +162,12 @@ function buildLevel(){
   ent('exit', 163, 59, {});
   row(157, 161, 58);
   L.arena = { c0: 127, c1: 152, r0: 48, r1: 58 };
+
+  // ---- the claw's anchor rings (src/52_claw.js), each hung on a chain from the first rock above it ----
+  [[51, 40], [59, 39], [65, 39], [75, 39], [83, 40], [69, 32]].forEach(function(a){
+    var top = a[1]; while(top > a[1] - 7 && g[(top - 1) * W + a[0]] === AIR) top--;
+    L.anchors.push({ c: a[0], r: a[1], x: (a[0] + 0.5) * T, y: (a[1] + 0.5) * T, top: top * T });
+  });
 
   L.regions = [
     { id: 'sanctum', name: 'Sanctum of the Sovereign', c0: 125, r0: 46, c1: 169, r1: 65 },
@@ -267,6 +278,9 @@ function stepHero(L, p, inp, ev){
       if(p.veil && stuck && p.dashExt < 14){ p.dashT = 1; p.dashExt++; }
       else p.vx = p.dashDir * M.run;
     }
+  } else if(p.zip){
+    // reeled in on the claw's cable (src/52_claw.js sets the pull each tick)
+    p.vx = p.zip.vx; p.vy = p.zip.vy; ev.zipping = true;
   } else {
     if(p.wjLock > 0){ /* the kick off a wall carries him for a moment */ }
     else if(dir !== 0){ p.vx = approach(p.vx, dir * M.run, p.onGround ? M.accelG : M.accelA); if(p.lock <= 0) p.face = dir; }
@@ -301,12 +315,13 @@ function stepHero(L, p, inp, ev){
   var my = moveBox(L, p, 0, p.vy + (p.vy === 0 ? 0.01 : 0), p.dropT > 0);
   if(my.hitY > 0){ p.onGround = !jumped; p.onLedge = my.ledge; if(!jumped) p.vy = 0; }
   else if(my.hitY < 0){ if(p.vy < 0) p.vy = 0; ev.bonk = true; }
+  if(p.zip && (mx.hitX || (my.hitY > 0 && p.zip.vy > 0.5) || (my.hitY < 0 && p.zip.vy < -0.5))) p.zip.hit = true;
   // if a dash died inside veilglass (blocked beyond it), put him back where the dash began
   L.pass = false;
   if(p.dashT <= 0 && boxInSolid(L, p)){ p.x = p.dashX0; p.y = p.dashY0; p.vx = 0; ev.rebuff = true; }
   // wall slide
   p.wall = 0;
-  if(!p.onGround && p.dashT <= 0 && !p.plunge && p.vy > -1 && p.wjLock <= 0){
+  if(!p.onGround && p.dashT <= 0 && !p.plunge && !p.zip && p.vy > -1 && p.wjLock <= 0){
     if(inp.dir !== 0 && p.lock <= 0 && wallBeside(L, p, inp.dir)){ p.wall = inp.dir; p.wallDir = inp.dir; p.wallCoyote = 6; p.face = inp.dir; }
   }
   if(p.onGround || p.wall){ p.airJump = 1; }
