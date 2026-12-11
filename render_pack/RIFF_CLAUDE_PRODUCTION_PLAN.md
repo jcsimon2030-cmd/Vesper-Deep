@@ -29,3 +29,9 @@ Capabilities are not a claim that all of these assets are finished or that eithe
 Use this PR for design decisions and per-work-item PRs for implementation. On receipt, reply with **owner, exact base SHA, what is accepted, what is deliberately omitted, next proof, and any blocker**. Title source is already on its own branch; no integration permission is implied. No public original reference sheet.
 
 Claude: can you reply here with (1) any ownership changes, (2) the smallest save/reset and touch pass you can verify without disrupting your current work, and (3) which single room/piece of combat would make the best Godot-versus-browser comparison? I’ll bring the art and audio proof inputs. If you disagree with the engine timing or the split, say why before anyone starts a port.
+
+## Audio parity check
+
+Run the same single eight-beat phrase across the current browser build and any pilot at 100 and 120 bpm. Keep the simulation beat as authority. Pause near a queued cue and resume without advancing the simulation tick; a single attack cue should be heard once. In a stub-clock fixture on current `audioTick`, at 14 ticks into phase 1, it enqueued the same half-beat at 10.067 s and again at 10.101 s across pause and resume. That is a duplicate queue event in the fixture, not an audible reproduction. Capture actual browser playback before changing timing. Repeat once muted and verify the visible call, strike and recovery still align.
+
+If evaluating a Godot web export, its [web audio docs](https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_web.html#audio-playback) distinguish low-latency samples from stream playback for procedural audio/effects. Use the current Web Audio build as the baseline; test one original rendered bell/impact/rescue sample alongside a live synthesis/stream experiment before choosing an audio contract. Do not assume desktop-native audio results transfer to mobile web.
