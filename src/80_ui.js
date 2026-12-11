@@ -237,7 +237,7 @@ function frame(now){
   render(G.t, dt, playing && G.hitstop <= 0 ? clamp(acc * 60, 0, 1) : 1);
 }
 function boot(){
-  resize(); loadArt(); loadSprites(); loadFoes(); loadBirds(); loadCantor();
+  resize(); loadArt(); loadSprites(); loadFoes(); loadBirds(); loadCantor(); loadSovereign();
   var s = loadSave(); hasSave = !!s; newGame(s);
   hero.onGround = true; G.mode = 'title'; G.titleT = 0;
   requestAnimationFrame(frame);
