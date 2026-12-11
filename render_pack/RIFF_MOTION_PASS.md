@@ -1,4 +1,4 @@
-# For Riff: more frames for the Cantor and the birds
+# For Riff: more frames for the Cantor, the birds and the camp
 
 The owner's call: the Cantor and the three cyborg birds are in the game and play well, but they move in too few drawings. The Cantor walks in two frames and sings all three of his songs from one wind-up. The birds flap in four. This pass gives them enough frames to move fluidly and makes each attack readable from its own pose.
 
@@ -105,6 +105,44 @@ What each one does in the game now, after your enemy-moves pass:
 12. Hit: knocked back, wings out of rhythm.
 
 Its dying frames from your first sheet stay as they are.
+
+## The camp: one more sheet each for Nell, Orren and Rue, 12 frames
+
+The owner's note on the camp: "you can't interact with them, they're just standing there in the same location doing nothing". They now talk
+(a tap of Down), trade (a hold), turn to face Vesper, mutter to themselves, and work through your idle loops. What they still can't do is move:
+your sheets 05-07 have no walk, and sliding a standing figure along the floor is the paper-puppet look the owner rejected. With these frames
+each of them walks between two or three spots in the camp, stops to work at each, and turns to Vesper when he comes close (your first sheets'
+look-up, talking and nod frames still do that part).
+
+Same rules as above, except: attach that person's first sheet (`Vesper-Deep-Sheet-05-Nell.png`, `-06-Orren.png`, `-07-Rue.png`) and
+`grid_4x3.png`; **facing as in their first sheet** (Nell and Orren face right, Rue faces left); the same scale as that first sheet, so a new
+frame cuts in next to an old one; feet on the same line in every frame. Keep the lit things (Nell's lamp, Orren's slate, Rue's amber and lamp)
+exactly where you painted them on the body; the game adds the glow on top.
+
+**Sheet 05B, Nell moving** (`Vesper-Deep-Sheet-05B-Nell-Moving.png`)
+
+1–8. One unhurried walk cycle in eight frames, her mending over one arm, the lamp swinging a little: left foot down, weight on it, right foot
+passing, right foot reaching, right foot down, weight on it, left foot passing, left foot reaching.
+9. Turning round, halfway: three-quarters to the viewer.
+10. Kneeling to her work on the floor: one knee down, reaching for the cloth.
+11. Kneeling, stitching: the needle pulled up and out.
+12. Startled: a half step back, one hand up, the lamp held close.
+
+**Sheet 06B, Orren moving** (`Vesper-Deep-Sheet-06B-Orren-Moving.png`)
+
+1–8. A slow, careful walk cycle in eight frames, as above. He walks like a man who has forgotten how tall he is.
+9. Turning round, halfway.
+10. Reaching up to a carving on the wall, fingertips on it, reading it by touch.
+11. Writing what he read onto the slate with the chalk, head bent.
+12. Startled: drawing back, the slate held up in front of him like a shield.
+
+**Sheet 07B, Rue moving** (`Vesper-Deep-Sheet-07B-Rue-Moving.png`)
+
+1–8. A quick, bouncing walk cycle in eight frames, as above, water dripping from her as you painted it.
+9. Turning round, halfway.
+10. Crouching at the water's edge, one arm reaching down into it.
+11. Coming up with something, holding it to the light.
+12. Startled: a hop back, the amber clutched to her chest.
 
 ## What the game does with them
 

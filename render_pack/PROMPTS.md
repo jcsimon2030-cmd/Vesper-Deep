@@ -393,3 +393,35 @@ SHEET 13B: THE ELITE IN MOTION. Same rules as 11B, with your elite sheet attache
 11: dipping after it fires, dropping, wings high.
 12: hit, knocked back, wings out of rhythm.
 ```
+
+## Sheets 05B, 06B, 07B: the camp moving (attach that person's first sheet and `grid_4x3.png`)
+
+```
+SHEET 05B: NELL MOVING. 12 frames, 4 columns by 3 rows, 1536 x 1024, transparent background. Her first sheet is attached: the same design, the same scale, three-quarter view facing right as you painted her, the same size in every cell, feet on the same line in every frame. No ground, no plants, no background, no glow (keep the lamp where you painted it). Don't draw the grid's lines.
+
+1-8: one unhurried walk cycle in eight frames, her mending over one arm, the lamp swinging a little. In order: left foot down, weight on it, right foot passing, right foot reaching, right foot down, weight on it, left foot passing, left foot reaching.
+9: turning round, halfway: three-quarters to the viewer.
+10: kneeling to her work on the floor, one knee down, reaching for the cloth.
+11: kneeling, stitching, the needle pulled up and out.
+12: startled, a half step back, one hand up, the lamp held close.
+```
+
+```
+SHEET 06B: ORREN MOVING. Same rules as 05B, with his first sheet attached, facing right as you painted him.
+
+1-8: a slow, careful walk cycle in eight frames, as for Nell. He walks like a man who has forgotten how tall he is.
+9: turning round, halfway.
+10: reaching up to a carving on the wall, fingertips on it, reading it by touch.
+11: writing what he read onto the slate with the chalk, head bent.
+12: startled, drawing back, the slate held up in front of him like a shield.
+```
+
+```
+SHEET 07B: RUE MOVING. Same rules as 05B, with her first sheet attached, facing left as you painted her.
+
+1-8: a quick, bouncing walk cycle in eight frames, as for Nell, water dripping from her as you painted it.
+9: turning round, halfway.
+10: crouching at the water's edge, one arm reaching down into it.
+11: coming up with something, holding it to the light.
+12: startled, a hop back, the amber clutched to her chest.
+```
