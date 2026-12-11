@@ -23,7 +23,7 @@ function writeSave(){
     var sh = ''; for(var i = 0; i < G.gotShard.length; i++) sh += G.gotShard[i] ? '1' : '0';
     var gates = {}; for(var k in L.gates) if(L.gates[k].perm) gates[k] = 1;
     localStorage.setItem(SAVE_KEY, JSON.stringify({ v: 1, way: G.way, veil: hero.veil, elixirs: G.elixirs, shards: sh, gates: gates, cracks: G.cracks, bossDead: G.bossDead,
-      time: G.time, hits: G.hits, deaths: G.deaths, res: hero.res, lore: G.loreSeen, freed: G.freed, morrow: G.morrow ? 1 : 0, spent: G.spent || 0, cape: G.cape || 0, maps: G.maps || {}, rue: G.rue ? 1 : 0, finds: G.finds || {}, met: G.met || {}, ex: Array.prototype.slice.call(explored) }));
+      time: G.time, hits: G.hits, deaths: G.deaths, res: hero.res, lore: G.loreSeen, freed: G.freed, birds: G.birds, morrow: G.morrow ? 1 : 0, spent: G.spent || 0, cape: G.cape || 0, maps: G.maps || {}, rue: G.rue ? 1 : 0, finds: G.finds || {}, met: G.met || {}, ex: Array.prototype.slice.call(explored) }));
   }catch(e){}
 }
 function wipeSave(){ try{ localStorage.removeItem(SAVE_KEY); }catch(e){} }
@@ -31,7 +31,7 @@ function wipeSave(){ try{ localStorage.removeItem(SAVE_KEY); }catch(e){} }
 function newGame(save){
   L = buildLevel();
   enemies = []; shots = []; parts = []; waves = []; rocks = []; ghosts = [];
-  G.gotShard = new Uint8Array(L.shards.length); G.freed = {}; G.freedN = 0; G.elixirs = {}; G.cracks = []; G.loreSeen = {}; G.way = 'hollow'; G.morrow = 0; G.spent = 0; G.cape = 0; G.maps = {}; G.rue = 0; G.finds = {}; G.met = {};
+  G.gotShard = new Uint8Array(L.shards.length); G.freed = {}; G.freedN = 0; G.birds = {}; G.birdsN = 0; G.elixirs = {}; G.cracks = []; G.loreSeen = {}; G.way = 'hollow'; G.morrow = 0; G.spent = 0; G.cape = 0; G.maps = {}; G.rue = 0; G.finds = {}; G.met = {};
   G.time = 0; G.hits = 0; G.deaths = 0; G.bossDead = false; G.fight = false; G.sealOpen = false; G.won = false; G.shardCount = 0; G.freeze = 0; G.seq = 0;
   explored = new Uint8Array(Math.ceil(L.W / 4) * Math.ceil(L.H / 4));
   hero = makeHero(L.spawn.px, L.spawn.py);
@@ -41,7 +41,7 @@ function newGame(save){
   h.hairX = 0; h.hairY = 0; h.cape = null; h.ox = h.x; h.oy = h.y; h.blockT = 0; h.djT = 0; h.djDir = 1;
   if(save){
     G.way = save.way || 'hollow'; h.veil = !!save.veil; G.elixirs = save.elixirs || {}; G.cracks = save.cracks || []; G.bossDead = !!save.bossDead;
-    G.time = save.time || 0; G.hits = save.hits || 0; G.deaths = save.deaths || 0; G.loreSeen = save.lore || {}; G.morrow = save.morrow ? 1 : 0; G.spent = save.spent || 0; G.cape = save.cape || 0; G.maps = save.maps || {}; G.rue = save.rue ? 1 : 0; G.finds = save.finds || {}; G.met = save.met || {}; G.freed = save.freed || {}; G.freedN = Object.keys(G.freed).length; h.res = save.res != null ? save.res : 3;
+    G.time = save.time || 0; G.hits = save.hits || 0; G.deaths = save.deaths || 0; G.loreSeen = save.lore || {}; G.morrow = save.morrow ? 1 : 0; G.spent = save.spent || 0; G.cape = save.cape || 0; G.maps = save.maps || {}; G.rue = save.rue ? 1 : 0; G.finds = save.finds || {}; G.met = save.met || {}; G.freed = save.freed || {}; G.freedN = Object.keys(G.freed).length; G.birds = save.birds || {}; G.birdsN = Object.keys(G.birds).length; h.res = save.res != null ? save.res : 3;
     if(save.shards) for(var i = 0; i < G.gotShard.length; i++) if(save.shards.charAt(i) === '1'){ G.gotShard[i] = 1; G.shardCount++; }
     G.cracks.forEach(function(ix){ if(L.grid[ix] === CRACK) L.grid[ix] = AIR; });
     for(var k in (save.gates || {})) if(L.gates[k]){ setGate(L, k, true); L.gates[k].perm = true; }
@@ -65,18 +65,20 @@ function placeAtWay(id){
   hero.x = w.px + 40 - PW / 2; hero.y = w.py - PH; hero.vx = hero.vy = 0; hero.ox = hero.x; hero.oy = hero.y; hero.safeX = hero.x; hero.safeY = hero.y; hero.cape = null; hero.onGround = true;
 }
 function spawnEnemies(){
-  enemies = []; shots = []; waves = []; rocks = []; dustReset(); G.tunedN = 0; G.freedShown = G.freedN; G.freedPulse = 0;
+  enemies = []; shots = []; waves = []; rocks = []; dustReset(); flown = []; G.tunedN = 0; G.freedShown = G.freedN; G.freedPulse = 0; G.birdTot = 0; G.birdsShown = G.birdsN; G.birdsPulse = 0;
   L.ents.forEach(function(e){
     var o = null;
     if(e.type === 'slime'){ var b = e.big, room = true; for(var hc = -1; hc <= 1; hc++) for(var hr = 1; hr <= 2; hr++) if(solidAt(L, Math.floor(e.px / T) + hc, Math.floor((e.py - 4) / T) - hr)) room = false;
       o = { type: 'slime', w: room ? (b ? 40 : 36) : (b ? 50 : 34), h: room ? (b ? 120 : 104) : (b ? 36 : 26), hp: b ? 5 : 3, big: !!b, tall: room, state: 'patrol', dir: h2(e.c, e.r, 2) > 0.5 ? 1 : -1 }; o.x = e.px - o.w / 2; o.y = e.py - o.h; }
-    if(e.type === 'shrieker'){ o = { type: 'shrieker', w: 34, h: 24, hp: 2, state: 'hang', cool: 0 }; o.x = e.px - 17; o.y = e.py + 2; o.hx = o.x; o.hy = o.y; }
+    if(e.type === 'shrieker'){ o = { type: 'shrieker', w: 34, h: 24, hp: 2, state: 'hang', cool: 0 }; o.x = e.px - 17; o.y = e.py + 2; o.hx = o.x; o.hy = o.y; birdPlace(o, e); }
     if(e.type === 'sentinel'){ o = { type: 'sentinel', w: 76, h: 110, hp: 7, state: 'idle', dir: -1, guard: true }; o.x = e.px - 38; o.y = e.py - 110; }
     if(e.type === 'spitter'){ o = { type: 'spitter', w: 34, h: 30, hp: 2, state: 'idle', cool: 40, dir: 1 }; o.x = e.px - 17; o.y = e.py;
-      var gc = Math.floor(e.px / T), gr0 = Math.floor(e.py / T) + 2; for(var gr = gr0; gr < gr0 + 9; gr++){ var gv = tileAt(L, gc, gr); if(gv === SPIKE) break; if(isSolidV(L, gv) || gv === LEDGE){ o.ground = true; o.h = 90; o.w = 40; o.hp = 3; o.x = e.px - 20; o.y = gr * T - 90; break; } } }
+      var gc = Math.floor(e.px / T), gr0 = Math.floor(e.py / T) + 2; for(var gr = gr0; gr < gr0 + 9; gr++){ var gv = tileAt(L, gc, gr); if(gv === SPIKE) break; if(isSolidV(L, gv) || gv === LEDGE){ o.ground = true; o.h = 90; o.w = 40; o.hp = 3; o.x = e.px - 20; o.y = gr * T - 90; break; } }
+      if(!o.ground) birdPlace(o, e); }
     if(!o) return;
     // the ones with someone in them are counted, and the ones already let go do not come back
     o.sid = e.c + '_' + e.r; if(painted(o)){ G.tunedN++; if(G.freed[o.sid]) return; }
+    if(o.bird){ G.birdTot++; if(G.birds[o.sid]) return; }
     // never start inside the rock: a figure too tall for its alcove stoops to fit
     while(o.h > 40 && (o.type !== 'spitter' || o.ground) && boxInSolid(L, o)){ o.h -= 6; o.y += 6; o.stoop = (o.stoop || 0) + 6; }
     o.vx = 0; o.vy = 0; o.t = 0; o.flash = 0; o.dead = false; o.kvx = 0; o.ph = h2(e.c, e.r, 5) * 6.28; o.maxHp = o.hp; o.onGround = false; o.anim = 0;
@@ -475,6 +477,7 @@ function cameraTick(){
   if(h.idleT > 40 && (held.up || held.down)) cam.lookHold++; else cam.lookHold = 0;
   cam.lookY = lerp(cam.lookY, cam.lookHold > 20 ? (held.up ? -130 : 130) : (h.vy > 6 ? 60 : 0), 0.06);
   tx += cam.lookX; ty += cam.lookY;
+  var bt = G.fight ? null : birdCamTop(); if(bt != null) ty = Math.min(ty, Math.max(bt, h.y + h.h + 50 - VIEW_H));
   var x0 = 0, x1 = L.pxW - VIEW_W, y0 = 0, y1 = L.pxH - VIEW_H;
   if(G.fight){ x0 = ARENA.x0 - 40; x1 = ARENA.x1 + 40 - VIEW_W; y0 = y1 = FLOOR_Y + 62 - VIEW_H; }
   tx = clamp(tx, x0, x1); ty = clamp(ty, y0, y1);

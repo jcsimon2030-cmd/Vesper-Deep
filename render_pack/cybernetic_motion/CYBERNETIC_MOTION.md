@@ -1,6 +1,6 @@
 # Cybernetic Vesper: motion handoff
 
-Draft review only. Built on current main `68df9f1`, preserving Claude's latest imported cybernetic faces, arms, fists, and eyes. The three 1536 × 1024 source PNGs in this folder are original paint references; the renderer separates the hand layers from the current game atlases at load time. No new source paint or gameplay mechanics.
+Draft review only. Built on main `df2c5bc`, preserving Claude's latest imported cybernetic art and separate bird integration. The three 1536 × 1024 source PNGs in this folder are original paint references; the renderer separates the hand layers from the current game atlases at load time. No new source paint or gameplay mechanics.
 
 ## Two hands on the hammer while running
 
@@ -16,3 +16,11 @@ The first light hit is the existing crystal jab, with the hammer shouldered. The
 - 192 carry samples in both directions, sampled twice per simulation tick: the support fist stayed on the visible shaft and no carry drew pommel pixels.
 - 104 first-sweep samples in both directions, sampled twice per tick: exactly one weapon whose anchor and rotation matched the two-fist overlay.
 - Standalone release and debug builds. The comparison is from the game renderer, not Fold footage. No merge or native package at this stage.
+
+## Follow-up: rebuild the grounded first sweep
+
+The previous pivot fix could rotate the two fists with the hammer, but it left the elbows and shoulders parked in one painted pose. The grounded rising sweep now uses nine connected poses from load through recovery, interpolated through the waist and both arms. The far arm sits behind the torso, the near arm is connected through its own elbow, and each gauntlet keeps its place on the haft while turning at its wrist. The feet use the original planted cel. The slim trail follows the hammer so it no longer masks the transition.
+
+Scope: grounded forward combo stage 1 (first hammer blow after the crystal jab). The two-handed run, airborne attacks, finisher, heavy attack, damage and active hit regions are not changed. Uses the same source art; the new poses are generated in the renderer, not new painted sheets.
+
+Verified on the bird-integrated base: 260 replay ticks with identical attack regions and simulation, plus 136 diagnostic swing renders in both directions with four samples per tick. The comparison is deliberately slowed to reveal the pose changes.

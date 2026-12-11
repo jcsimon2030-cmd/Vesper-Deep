@@ -427,5 +427,5 @@ function hammerHum(){
   for(i = 0; i < enemies.length; i++){ e = enemies[i]; if(e.dead || e.dying) continue; b = foeBox(e); d = dist(b.x + b.w / 2, b.y + b.h / 2, hx, hy); if(d < best){ best = d; bx = b.x + b.w / 2; by = b.y + b.h / 2; } }
   if(best < 240) toll(hx, hy, Math.atan2(by - hy, bx - hx), 64, false, 0.8, 2);
 }
-function dustTick(){ var i; for(i = tolls.length - 1; i >= 0; i--) if(++tolls[i].t > tolls[i].max) tolls.splice(i, 1); hammerHum(); motesTick(); swarmsTick(); shardsTick(); grainsTick(); freedTick(); }
+function dustTick(){ var i; for(i = tolls.length - 1; i >= 0; i--) if(++tolls[i].t > tolls[i].max) tolls.splice(i, 1); hammerHum(); motesTick(); swarmsTick(); shardsTick(); grainsTick(); freedTick(); flownTick(); }
 function drawDust(t){ drawSwarms(t); drawMotes(); drawTolls(); }

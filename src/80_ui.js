@@ -40,7 +40,8 @@ function drawHUD(t){
   var ne = Object.keys(G.elixirs).length;
   for(i = 0; i < 5; i++){ ctx.beginPath(); ctx.arc(sx - i * 14, 58, 4.5, 0, 6.283); ctx.fillStyle = i < ne ? '#e8203c' : 'rgba(20,12,30,0.7)'; ctx.fill(); ctx.strokeStyle = i < ne ? '#ffb0b8' : 'rgba(150,130,180,0.5)'; ctx.lineWidth = 1.2; ctx.stroke(); }
   if(G.tunedN){ txt('FREED', sx - 44, 82, 9, 'rgba(255,224,170,0.7)', 'right', '', 2); txt((G.freedShown || 0) + ' / ' + G.tunedN, sx + 6, 83, 13, G.freedPulse > 0 ? '#ffffff' : '#ffe6b0', 'right', 'bold'); if(G.freedPulse > 0){ glowAt('gold', sx - 14, 78, 70, 0.5 * G.freedPulse / 60); G.freedPulse--; } }
-  if(!touchOn) txt('M  map', VIEW_W - 24, 100, 10, 'rgba(180,200,220,0.5)', 'right', '', 1);
+  if(G.birdTot){ txt('BIRDS', sx - 44, 99, 9, 'rgba(225,205,255,0.7)', 'right', '', 2); txt((G.birdsShown || 0) + ' / ' + G.birdTot, sx + 6, 100, 13, G.birdsPulse > 0 ? '#ffffff' : '#e6d8ff', 'right', 'bold'); if(G.birdsPulse > 0){ glowAt('violet', sx - 14, 95, 70, 0.5 * G.birdsPulse / 60); G.birdsPulse--; } }
+  if(!touchOn) txt('M  map', VIEW_W - 24, G.birdTot ? 117 : 100, 10, 'rgba(180,200,220,0.5)', 'right', '', 1);
   ctx.restore();
   if(G.showFps) txt(Math.round(G.fps) + ' fps', touchOn ? VIEW_W / 2 + 20 : VIEW_W - 24, VIEW_H - 12, 10, 'rgba(180,200,220,0.45)', 'right');
   // boss bar
@@ -173,7 +174,7 @@ function drawWin(t){
   ctx.fillStyle = 'rgba(2,4,12,' + 0.86 * a + ')'; ctx.fillRect(0, 0, VIEW_W, VIEW_H); ctx.globalAlpha = a;
   txt('THE CHOIR STIRS', VIEW_W / 2, 104, 40, '#f2fbff', 'center', '', 10);
   txt('The Sovereign is silent. Beyond the Sanctum, a single note answers yours.', VIEW_W / 2, 138, 14, 'rgba(225,232,245,0.9)', 'center', 'italic');
-  var rows = [['Time', fmtTime(G.time)], ['People freed', G.freedN + ' / ' + G.tunedN], ['Cavern shards', G.shardCount + ' / ' + L.shards.length], ['Crimson elixirs', Object.keys(G.elixirs).length + ' / 5'], ['Wounds taken', G.hits + ''], ['Times fallen', G.deaths + '']];
+  var rows = [['Time', fmtTime(G.time)], ['People freed', G.freedN + ' / ' + G.tunedN], ['Birds set free', G.birdsN + ' / ' + G.birdTot], ['Cavern shards', G.shardCount + ' / ' + L.shards.length], ['Crimson elixirs', Object.keys(G.elixirs).length + ' / 5'], ['Wounds taken', G.hits + ''], ['Times fallen', G.deaths + '']];
   for(var i = 0; i < rows.length; i++){ var show = G.winT > 100 + i * 24 ? 1 : 0; ctx.globalAlpha = a * show; txt(rows[i][0], VIEW_W / 2 - 20, 190 + i * 31, 17, 'rgba(210,225,245,0.9)', 'right'); txt(rows[i][1], VIEW_W / 2 + 20, 190 + i * 31, 19, i === 1 ? '#ffe6b0' : '#aef6ff', 'left', 'bold'); }
   if(G.winT > 240){ ctx.globalAlpha = Math.min(1, (G.winT - 240) / 40); var rk = rankOf(); glowAt('gold', VIEW_W / 2, 410, 220, 0.5); txt('RANK', VIEW_W / 2, 384, 12, 'rgba(255,244,216,0.8)', 'center', '', 6); txt(rk, VIEW_W / 2, 440, 60, '#fff4d8', 'center', 'bold'); }
   if(G.winT > 300){ ctx.globalAlpha = 0.6 + 0.4 * Math.sin(t * 3); txt(touchOn ? 'Tap: keep exploring        Begin anew: the gear, top right' : 'R: descend again        Enter: keep exploring', VIEW_W / 2, 500, 13, '#eef8ff', 'center', '', 2); }
@@ -187,7 +188,7 @@ function render(t, dt, al){
   ctx.setTransform(RS, 0, 0, RS, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
   drawBackground(t, dt);
   ctx.save(); ctx.translate(-RX, -RY);
-  ctx.globalAlpha = 0.62; drawDecor(t, 0); ctx.globalAlpha = 1; drawTerrain(t); drawDecor(t, 1); drawDrips(t); drawGates(t); drawItems(t); drawFreed(t); drawEnemies(t); drawShards(); drawBoss(t); drawGhosts(); drawHero(t, al); drawMorrow(t); drawProjectiles(t); drawParticles(); drawDust(t); drawDecor(t, 2); if(G.boxes) drawBoxes();
+  ctx.globalAlpha = 0.62; drawDecor(t, 0); ctx.globalAlpha = 1; drawTerrain(t); drawDecor(t, 1); drawDrips(t); drawGates(t); drawItems(t); drawFreed(t); drawEnemies(t); drawFlown(t); drawShards(); drawBoss(t); drawGhosts(); drawHero(t, al); drawMorrow(t); drawProjectiles(t); drawParticles(); drawDust(t); drawDecor(t, 2); if(G.boxes) drawBoxes();
   ctx.restore();
   drawLeaves(t, dt, false); drawSpores(t); drawLight(); drawForeground(); drawLeaves(t, dt, true);
   if(G.flash > 0){ ctx.fillStyle = 'rgba(255,255,255,' + (G.flash * 0.7).toFixed(3) + ')'; ctx.fillRect(0, 0, VIEW_W, VIEW_H); }
@@ -235,7 +236,7 @@ function frame(now){
   render(G.t, dt, playing && G.hitstop <= 0 ? clamp(acc * 60, 0, 1) : 1);
 }
 function boot(){
-  resize(); loadArt(); loadSprites(); loadFoes();
+  resize(); loadArt(); loadSprites(); loadFoes(); loadBirds();
   var s = loadSave(); hasSave = !!s; newGame(s);
   hero.onGround = true; G.mode = 'title'; G.titleT = 0;
   requestAnimationFrame(frame);
