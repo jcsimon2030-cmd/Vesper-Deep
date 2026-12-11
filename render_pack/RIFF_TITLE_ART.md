@@ -7,7 +7,7 @@ One painting replaces it. It goes where the old one is, on the right side of the
 ## The painting
 
 - **1024 x 1536 (portrait, 2:3), no text, no logo, no frame or border.** Paint the background in; it is not a cut-out.
-- **Vesper as he is in the game now, from your Sheet 01 and the owner's design sheet** (the owner attaches the design sheet; it is not in the repository):
+- **Vesper as he is in the game now, from your Sheet 01 and the owner's design sheet** (the owner attaches the design sheet; it is not in the repository). Fix the design sheet's back view first (`RIFF_DESIGN_SHEET_CAPE.md`) and paint from the corrected sheet:
   - the white faceted mask with glowing amber eyes, as on Sheet 01, sitting straight on the collar with no neck showing;
   - the huge red mane;
   - the short indigo mantle with the bronze clasp of three cyan gems;

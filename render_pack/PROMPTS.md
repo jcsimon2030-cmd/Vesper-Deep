@@ -445,3 +445,19 @@ Behind them: a dark crystal cave in deep blues and teals, broken old bell towers
 
 Layout, from the attached guide: his mask, gauntlets and the hammer head inside the clear box; his figure toward the right of the picture; the edges dark and quiet, nothing bright in the fade zones.
 ```
+
+# The design sheet: his cape from behind
+
+Fix the back view on Vesper's design sheet. Notes: `RIFF_DESIGN_SHEET_CAPE.md`.
+
+## Attach the design sheet ("VESPER DEEP — DESIGN REFERENCE")
+
+```
+DESIGN SHEET FIX: VESPER FROM BEHIND, WITH HIS CAPE. Repaint the attached design sheet: same style, scale, pose, colours, title and labels.
+
+Change the rear view so it shows his whole cloak. The short indigo mantle sits over his shoulders, the mane falling over it. The long cape hangs from under the mantle down his back to the backs of his calves, in the same indigo as the front view with the teal rim along its edges: a slight flare, a few soft vertical folds, the hem lifting a little to one side. His arms and gauntlets stay outside it on either side. The gem clasp does not show from behind. Label it "REAR".
+
+Keep the old body-only back view as a small inset in a free corner, labelled "REAR — CAPE OFF".
+
+FRONT and HAMMER stay exactly as they are.
+```
