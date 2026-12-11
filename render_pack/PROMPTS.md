@@ -115,6 +115,21 @@ Repaint Sheets 2 and 3 with the head from your Sheet 1 in every frame: the mask 
 Change nothing else. Every pose, hand and foot stays exactly where it is in your current Sheets 2 and 3, at the same size and in the same place in each cell. Same layout, transparent background, no hammer.
 ```
 
+## Sheets 1, 2 and 3, third pass: the arms and fists
+
+The second pass is in the game. What is left: in all three sheets his arms came out as soft wrapped sleeves and his fists as rounded glossy gloves, so he has lost the cybernetic look of the design sheet. Attach `riff_arms_and_fists.png` and your Vesper design sheet.
+
+```
+SHEETS 1, 2 AND 3, THIRD PASS: ARMS AND FISTS ONLY. The head is right now in all three sheets; keep it exactly as it is.
+
+In all three sheets his arms came out as soft wrapped sleeves and his fists as rounded, glossy gloves (circled in the attached picture). On your design sheet they are machines. Repaint them that way in all 28 frames:
+- His near arm (his right, the one that carries the hammer): a hard ivory shoulder plate, a round dark joint at the elbow, and a heavy dark bracer with a gold band at the wrist.
+- His far arm (his left): segmented ivory plates over dark joints, a round joint at the shoulder and at the elbow, and a bronze cable running down the forearm into the bracer.
+- Both fists: faceted ruby crystal gauntlets. Flat cut planes, hard straight edges, a bright highlight on a few facets, like a cut gem built into a fist. No soft round knuckles, no glossy rubber.
+
+Change nothing else. Every fist stays where it is now, at the same size, closed the same way, ruby red, with the gold band at the wrist. Every pose, foot and the body stay exactly where they are, at the same size and in the same place in each cell. Same layout, 1536 x 1024, transparent background, no hammer, no long cape.
+```
+
 ## If a Vesper sheet comes back wrong
 
 Paste the line that fits:
@@ -133,6 +148,9 @@ You put every foot on the ground. Redo the sheet with each foot at the height it
 ```
 ```
 The arms look like cloth. Redo the sheet with hard ceramic and metal arms and visible joints, as on your design sheet.
+```
+```
+The fists came out as rounded gloves. Redo the sheet with faceted ruby crystal gauntlets: flat cut planes and hard edges, as on your design sheet. Keep every fist where it is, closed the same way, with the gold band at the wrist. Change nothing else.
 ```
 ```
 The background isn't transparent. Give me the same image again as a PNG with a fully transparent background. If you can't, use flat pure green (#00FF00) with no shadows.
