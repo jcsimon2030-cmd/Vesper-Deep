@@ -24,14 +24,16 @@ function birdFrame(e){
   if(b === 'patrol'){
     if(e.dying) return 6;
     if(st === 'tell') return 5;
-    if(st === 'dive') return t < 50 ? 6 : 7;
+    if(st === 'dive') return t < 21 ? 6 : 7;
+    if(st === 'landOpen') return 7;
     if(st === 'stagger' || (st === 'rise' && t < 12)) return 7;
     return birdBeat(e, st === 'rise' ? 5 : 6) | 0;
   }
   if(e.dying) return 3;
   if(st === 'hang') return e.grab > 0 ? 7 : 0;
   if(st === 'tell') return t < 10 ? 0 : t < 22 ? 1 : 2;
-  if(st === 'dive') return t < 18 ? 3 : t < 48 ? 4 : 5;
+  if(st === 'dive') return t < 18 ? 3 : t < 30 ? 4 : 5;
+  if(st === 'landOpen') return 5;
   if(st === 'stagger') return 5;
   if(st === 'rise') return e.near ? 7 : (((t / 7) | 0) % 2 ? 6 : 5);
   return 0;
@@ -73,9 +75,11 @@ function drawBird(e, cx, cy, t){
   if(st === 'stagger' && !e.dying) o.rot = Math.sin(e.t * 0.35) * 0.22;
   drawBirdImg(e.bird, i, cx, cy + dy, fx, o);
   if(e.dying) return;
+  birdAimTell(e);
   if(e.bird === 'elite'){
+    var muzzle = shotMuzzle(e); enemyAimLine(e,muzzle[0],muzzle[1],330);
     // the chest crystal: banked low while it flies, drawing in while it winds up, and spent the instant it fires
-    var ch = st === 'charge' ? e.t / 54 : 0, sp = st === 'cool' ? Math.max(0, 1 - e.t / 12) : 0;
+    var ch = st === 'charge' ? e.t / ENEMY_MOVES.volley.tell : 0, sp = st === 'cool' ? Math.max(0, 1 - e.t / 12) : 0;
     glowAt('teal', cx, cy, 46 + ch * 130 + sp * 90, 0.28 + ch * 0.55 + sp * 0.5);
     if(ch > 0.6 && e.t % 4 === 0) part(cx + rnd(-40, 40), cy + rnd(-30, 30), 0, 0, 10, 2.2, '#bfffee', 'glow', 0);
     if(ch > 0) addLight(cx, cy, 140 * ch, 0.6);
@@ -142,7 +146,7 @@ function patrolBeat(e){
 // the elite holds its place in the air, rising on each downstroke; it holds still to aim, and sags when its grip is broken
 function eliteHover(e, dx, alive){
   var st = e.state, tx = e.hx + Math.sin(e.anim * 0.7 + e.ph) * 20, ty = e.hy + Math.cos((birdBeat(e, 8) - 1) * 1.5708) * 3;
-  if(st === 'charge' || st === 'cool') ty = e.hy - 4; else if(st === 'stagger') ty = e.hy + 24;
+  if(st === 'charge') ty = e.hy - 4; else if(st === 'cool' || st === 'stagger') { var below=tileAt(L,Math.floor((e.x+e.w/2)/T),Math.floor((e.hy+e.h+48)/T)); if(!isSolidV(L,below) && below!==SPIKE)ty=e.hy+(st==='cool'?36:24); }
   e.x = lerp(e.x, tx, 0.06) + (e.kvx || 0); e.kvx = (e.kvx || 0) * 0.85; e.y = lerp(e.y, ty, 0.1);
   if(alive && st !== 'stagger' && st !== 'charge') e.dir = dx > 0 ? 1 : -1;
 }
