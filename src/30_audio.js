@@ -83,9 +83,15 @@ var SFX = {
   glint: function(a){ if(a){ tone(1480, 0.1, 'square', 0.03, 1397); tone(2093, 0.16, 'sine', 0.04, 0, 0.05, true); tone(110, 0.2, 'sawtooth', 0.045, 78); } else { tone(2093, 0.09, 'sine', 0.045, 2637); tone(3136, 0.14, 'sine', 0.028, 0, 0.05, true); } },
   slip: function(){ noise(0.22, 0.09, 1200, 'bandpass', 5200, 0, 1.6); tone(1175, 0.2, 'sine', 0.05, 1760, 0.02, true); },
   pass: function(){ noise(0.16, 0.055, 2600, 'bandpass', 900, 0, 2); tone(880, 0.12, 'sine', 0.018, 1320, 0, true); },
-  // Morrow: her voice (a: which of her few notes), the dive that breaks a wind-up, and the light she throws on what is hidden
+  // Morrow: her voice (a: which of her few notes), the blow that breaks a wind-up, her answer when she is sent, the stoop, the shelter going up and taking a blow,
+  // her no when the seed is spent, and the light she lets go on what is hidden
   chirp: function(a){ var n = a || 0; tone(2300 + n * 210, 0.07, 'sine', 0.032, 3300 + n * 210, 0, true); tone(2900 + n * 120, 0.09, 'sine', 0.026, 4100, 0.09, true); },
   morrow: function(){ for(var i = 0; i < 4; i++) tone(3300 - i * 260, 0.05, 'triangle', 0.038, 0, i * 0.035, true); noise(0.12, 0.08, 3000, 'bandpass', 800, 0.1, 2); tone(196, 0.14, 'sine', 0.07, 98, 0.12); },
+  mcall: function(){ tone(2100, 0.06, 'sine', 0.034, 3000, 0, true); tone(2800, 0.08, 'sine', 0.03, 3900, 0.06, true); noise(0.16, 0.04, 1400, 'bandpass', 5200, 0.02, 1.4); },
+  mdive: function(){ noise(0.2, 0.07, 5200, 'bandpass', 900, 0, 1.6); tone(1800, 0.16, 'triangle', 0.028, 700, 0, true); },
+  mshield: function(){ bellTone(784, 0.07, 1.4); bellTone(1174.7, 0.05, 1.2, 0.06); noise(0.3, 0.03, 900, 'bandpass', 4200, 0, 1.2); },
+  mguard: function(){ bellTone(523.3, 0.16, 1.6); bellTone(784, 0.1, 1.3, 0.03); tone(90, 0.3, 'sine', 0.22, 45); noise(0.16, 0.12, 2400, 'bandpass', 500, 0, 1.4); tone(2600, 0.07, 'sine', 0.03, 1500, 0.1, true); },
+  mnope: function(){ tone(1500, 0.07, 'sine', 0.03, 1150, 0, true); tone(1150, 0.1, 'sine', 0.028, 900, 0.09, true); },
   reveal: function(){ [0, 2, 4, 5, 7].forEach(function(sc, i){ tone(SCALE[sc] * 4, 0.55, 'sine', 0.032, 0, i * 0.07, true); }); noise(0.5, 0.025, 6000, 'highpass', 0, 0, 0.5); },
   drip: function(v){ tone(1300 + Math.random() * 700, 0.07, 'sine', 0.012 + (v || 0) * 0.02, 600); },
   focus: function(){ tone(196, 0.9, 'sine', 0.05, 392); },

@@ -17,11 +17,12 @@ Build it (below), then open `dist/Vesper_Deep.html` in a browser. The whole game
 | Dash (goes through the lesser Tuned, and their blows) | Shift / L | DASH |
 | Ward: raise it as a blow lands to turn it; hold it to stop light blows | E / I | GUARD |
 | Speak to someone, rest at a waystone | Down | Stick down |
+| Morrow: at a foe she strikes, otherwise she fetches; with Up, reveal; with Down, shelter | G / O | MORROW |
 | Heal | F / H | HEAL |
 | Burst | V / Q | BURST |
 | Map, pause, mute | M, Esc, N | Corner buttons |
 
-A gamepad works too.
+A gamepad works too (A jump, X strike, Y slam, B dash, LT ward, RT Morrow, RB heal, LB burst).
 
 ### Fighting
 
@@ -35,7 +36,14 @@ A gamepad works too.
 
 Three people the dust never took keep a camp where the game starts. **Nell** mends him for nothing and relines the cape for shards (a fourth facet, then a ward that grows back sooner). **Orren** draws whole halls onto the map from the inscriptions that have been read. **Rue** marks the cracked floors, then sells what she has found under them.
 
-**Morrow**, a small bird with an amber seed at her chest, is on the ground in front of him when the game begins and comes up to his shoulder within a few seconds (in a game saved before she existed, she does the same wherever he is). An amber M in the corner shows when her seed is ready. She breaks one enemy wind-up with the seed's light (then needs nine seconds), turns that light on shards and inscriptions he has walked past, settles when he stands still, beside a Tender if one is near and calm, and leaves in a hurry when the dust takes it. On a phone, the gear in the corner opens the control settings (opacity, size, floating stick or fixed pad).
+**Morrow**, a small bird with an amber seed at her chest, is in the air in front of him when the game begins and comes to him within a few seconds (in a game saved before she existed, she does the same wherever he is). From then on she flies above his shoulder and a little behind, and does four things when he asks:
+
+- **Interrupt** (the Morrow button, with something hostile in reach): she throws the seed's light in its face, which breaks a wind-up at once, then stoops on it and shakes its grip.
+- **Reach** (the same button, with nothing hostile near): she fetches the shards he can see and cannot get to, a whole string of them if they hang together, and knocks down any shot in her way.
+- **Reveal** (with Up): she climbs and lets the light go in a ring; shards, unread inscriptions, elixirs and cracked floors near by are marked for ten seconds, with arrowheads at the edge of the screen for the ones out of view.
+- **Shelter** (with Down): she spreads her wings over him and takes the next blow herself, then tumbles off and needs seven seconds. If nothing strikes within about three seconds she goes back to his shoulder.
+
+The seed needs a while after each (five seconds after an Interrupt, about three after the others). An amber M in the corner shows when it is ready, with a bar under it while it is not, and the seed on her chest dims and brightens with it. She does none of this by herself; when something winds up she calls it out. On a phone, the gear in the corner opens the control settings (opacity, size, floating stick or fixed pad).
 
 ## Build
 
@@ -57,7 +65,8 @@ python3 tools/build.py --debug && python3 tools/build.py
 node tools/dusttest.js      # the dust: hits, purge, the armor coming off, people freed, saving
 node tools/shedaudit.js     # frees every armored enemy where it stands: nobody goes down, no plate reaches the ground, all of it comes apart in the air
 node tools/parrytest.js     # the ward, grip, glints, the dash through enemies, the boss turned out of its dive
-node tools/camptest.js      # Morrow (join, follow, perch, interrupt, reveal) and the three in the camp, and that it is all saved
+node tools/camptest.js      # Morrow (join, station, interrupt, reach, reveal, shelter) and the three in the camp, and that it is all saved
+node tools/morrowfilm.js d  # strips of frames of her flight and of each thing she does, into directory d (morrowfilm_join.py d joins them)
 node tools/audiotest.js     # renders 90 seconds of the score and effects offline and checks levels (no clipping, no silence)
 node tools/touchtest.js     # touch controls
 node tools/renametest.js    # saves made under the game's old name carry over
@@ -95,7 +104,9 @@ The atlases in `art/` are cut from original paintings and from sprite sheets gen
 
 Each armored enemy has three atlases: `fr_*` (in armor), `free_*` (the same person without it, cut by `tools/free_frames.py` so every frame lines up with its armored twin) and `shed_*` (the armor alone, in plates, cut by `tools/armor_pieces.py` from the difference between the two). The armor is dust too, packed into shape. When the dust dies the enemy stays on their feet: the plates let go from the top down over half a second, slip off, and come apart grain by grain in the air before they reach the ground, while the person who was underneath turns to whoever freed them and walks off. Nobody falls and nothing lands.
 
-Morrow (`art/morrow.*`) and the three in the camp (`art/npcs.*`) are cut straight from the concept paintings (`tools/morrow_cut.py`, `morrow_sheet.py`, `npc_cut.py`, `npc_sheet.py`). They are single painted poses: the three breathe, and Morrow's wings are two separate pieces that turn about the shoulders. None of them has a drawn animation cycle yet.
+Morrow (`art/morrow.*`) and the three in the camp (`art/npcs.*`) are cut straight from the concept paintings (`tools/morrow_cut.py`, `morrow_sheet.py`, `npc_cut.py`, `npc_sheet.py`). They are single painted poses: the three breathe, and Morrow is moved in pieces (a body, two wings that beat about the shoulders, a tail that trails, and a stooping pose that is turned along the way she flies). None of them has a drawn animation cycle yet.
+
+The great hammer (`art/hammer.webp`) is cut from the hero's design reference sheet by `tools/hammer_sheet.py <sheet image>`, which lays it out the way the game swings it: pommel up, head down, the middle of the head at 52% of the width and 80% of the height. The hero's own frames predate that sheet and still show his earlier look.
 
 ## Sound
 

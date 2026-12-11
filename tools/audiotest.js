@@ -11,7 +11,7 @@ const { chromium } = require('playwright'); const fs = require('fs'); const wav 
     window.__man=true; g.step(5);
     const off=new OfflineAudioContext(2, SR*T, SR); AU.ctx=null; AU.muted=false; AU.mus.next=0; AU.mus.step=0; AU.mus.I=0; AU.mus.duck=-1; AU.clock=0; g.audioInit(off);
     if(AU.ctx!==off) return { err:'offline context was not taken' };
-    const calm=['step','step','jump','step','land','swing','step','dash','step','jump2','drip','chirp','step','shard'], fight=['swing','hit','toll','swing','hit','toll','glint','parry','break','swing','hit','riposte','purge','dash','pass','guard','block','swing','hit','toll','unlatch','plate','plate','sift','freed','morrow','slip','hurt','gbreak'],
+    const calm=['step','step','jump','step','land','swing','step','dash','step','jump2','drip','chirp','step','shard','mcall','mdive','shard','shard','reveal','mnope'], fight=['swing','hit','toll','swing','hit','toll','glint','parry','break','swing','hit','riposte','purge','dash','pass','guard','block','swing','hit','toll','unlatch','plate','plate','sift','freed','mcall','mdive','morrow','slip','mshield','mguard','hurt','gbreak'],
       bossfx=['roar','swing','hit','toll','slam','wave','shatter','swing','hit','glint','parry','break','shoot','reflect','hit','toll','dash','burst','hit','riposte','crack'];
     let used={}, n=0, voices=0; const boss=g.boss, hero=g.hero, G=g.G; G.mode='play';
     for(let f=0; f<T*60; f++){ const t=f/60; AU.clock=t;

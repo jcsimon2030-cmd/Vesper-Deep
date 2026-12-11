@@ -59,6 +59,10 @@ const { chromium } = require('playwright'); const out = process.argv[2] || __dir
   await T('touchEnd');
   await T('touchStart', [[2, D.x, D.y, 12]]); await T('touchMove', [[2, F.x, F.y, 12]]); ok('sliding from dash onto heal does not heal', (await H()).indexOf('focus') < 0, await H()); await T('touchEnd');
   // forgiving touch ring
+  // the eighth button: Morrow
+  { const M = g.call, near = ['heavy', 'guard', 'burst', 'attack', 'dash', 'focus', 'jump'].map(n => [n, Math.hypot(g[n].x - M.x, g[n].y - M.y) - (g[n].r + M.r) * 1.2]).sort((a, b) => a[1] - b[1])[0];
+    await T('touchStart', [[2, M.x, M.y]]); ok('the MORROW button sends her, and only her', (await H()) === 'call', await H()); await T('touchEnd'); ok('and lets go', (await H()) === '', await H());
+    ok('its touch ring overlaps no other button\'s', near[1] >= 0, JSON.stringify(near)); }
   await T('touchStart', [[2, J.x - 40, J.y, 2]]); ok('5 px outside the jump ring still jumps (touch ring is 20% larger)', (await H()) === 'jump', await H()); await T('touchEnd');
   await T('touchStart', [[2, J.x + 20, J.y + 46, 2]]); ok('well outside the ring does nothing', (await H()) === '', await H()); await T('touchEnd');
   await T('touchStart', [[2, J.x, J.y]]); await T('touchCancel'); ok('a cancelled touch releases', (await H()) === '' && (await S()).nptr === 0, await H());

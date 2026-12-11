@@ -121,6 +121,7 @@ function hurtHero(dmg, fromX, noKnock, src){
     // a heavy blow breaks the ward outright, but the ward eats half of it
     dmg = 1; wardBreak(gx, gy);
   }
+  if(!noKnock && morrowGuard(fromX)) return 'shelter';
   h.guardT = 0;
   h.hp -= dmg; G.hits++; h.invuln = 80; h.flash = 10; h.atk = null; h.plunge = false; h.focusT = 0; h.root = 0;
   if(!noKnock){ h.knockVX = (h.x + h.w / 2 < fromX ? -1 : 1) * 7; h.vy = -6.5; h.lock = 12; h.dashT = 0; }

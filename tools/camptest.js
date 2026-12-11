@@ -1,5 +1,5 @@
 // Checks Morrow and the three in the camp on the debug build: node tools/camptest.js
-// She waits, joins and is remembered; breaks one wind-up and then needs a while; shows him something he has not found; settles when he does.
+// She waits, joins and is remembered, and flies above his shoulder; asked, she breaks a wind-up, fetches shards, marks what is hidden or takes a blow.
 // Nell mends and relines the cape for shards; Orren draws the halls from the stones that have been read; Rue marks the seams, then sells her finds.
 const { chromium } = require('playwright');
 (async()=>{
@@ -12,24 +12,51 @@ const { chromium } = require('playwright');
   const down=()=>E(()=>{ const g=window.__g; g.act('down',true); g.step(2); g.act('down',false); g.step(24); return g.G.lore&&g.G.lore.text; });
   await boot(true);
   // ---- Morrow ----
-  let s=await E(()=>{ const g=window.__g,m=g.morrow; return { mode:m.mode, met:g.G.morrow, on:g.floor(m.x,m.y+3), in:g.solid(Math.floor(m.x/g.T),Math.floor((m.y-6)/g.T)) }; });
-  ok(s.mode==='wait'&&!s.met&&s.on&&!s.in,'she is there on solid footing as the game begins',s);
-  s=await E(()=>{ const g=window.__g,h=g.hero,m=g.morrow; const d0=Math.round(Math.abs(m.x-h.x-h.w/2)); g.step(170); return { d0, mode:m.mode, met:g.G.morrow, banner:g.G.banner&&g.G.banner.title, d:Math.round(Math.hypot(m.x-h.x-h.w/2,m.y-h.y)) }; });
-  ok(s.d0<90&&s.met===1&&s.mode==='follow'&&s.banner==='Morrow','she is a few steps in front of him at the start and comes up to his shoulder within three seconds, by name',s);
-  s=await E(()=>{ const g=window.__g,h=g.hero,m=g.morrow; g.enemies.forEach(o=>{ o.x-=9000; if(o.hx!=null) o.hx-=9000; }); g.act('right',true); g.step(90); g.act('right',false); g.step(50); return { d:Math.round(Math.hypot(m.x-h.x-h.w/2,m.y-h.y-h.h/2)), above:m.y<h.y, wall:g.solid(Math.floor(m.x/g.T),Math.floor(m.y/g.T)) }; });
-  ok(s.d<110&&s.above&&!s.wall,'she keeps to his shoulder, above the hammer, out of the rock',s);
-  s=await E(()=>{ const g=window.__g,h=g.hero,m=g.morrow; m.rev=0; let seenLand=false,perch=0; for(let i=0;i<700&&perch<=120;i++){ g.step(1); if(m.mode==='land') seenLand=true; if(m.mode==='perch') perch++; } return { seenLand, perch, on:g.floor(m.x,m.y+3), side:(m.x-h.x-h.w/2)*h.face>0 }; });
-  ok(s.seenLand&&s.perch>100&&s.on,'when he stands a while she comes down and settles beside him',s);
-  s=await E(()=>{ const g=window.__g,m=g.morrow; g.act('left',true); g.step(12); g.act('left',false); g.step(20); return m.mode; });
-  ok(s==='follow','and is up again when he moves',s);
-  // Interrupt
-  s=await E(()=>{ const g=window.__g,h=g.hero,m=g.morrow; const e=g.enemies.find(o=>o.type==='slime'&&o.tall&&!o.big); e.x=h.x+h.w/2+150-e.w/2; e.y=h.y+h.h-e.h; e.vx=0; e.vy=0; e.dir=-1; e.state='tell'; e.t=0; h.invuln=1e9; window.__e=e; m.cd=0; const g0=e.grip||0; g.step(3); const r={ t:e.t, cd:m.cd, mode:m.mode, grip:(e.grip||0)-g0 }; return r; });
-  ok(s.t<0&&s.cd>500&&s.mode==='dive'&&s.grip>=1,'a wind-up in front of him: she breaks it, and it costs the thing some of its grip',s);
-  s=await E(()=>{ const g=window.__g,e=window.__e,m=g.morrow; e.state='tell'; e.t=0; g.step(3); return { t:e.t, cd:m.cd }; });
-  ok(s.t>0&&s.cd>0,'the next one, straight after, she can do nothing about',s);
+  const call=(k)=>E(k=>{ const g=window.__g; if(k) g.act(k,true); g.act('call',true); g.step(1); g.act('call',false); if(k) g.act(k,false); },k||null);
+  const rest=()=>E(()=>{ const g=window.__g,m=g.morrow; for(let i=0;i<200&&m.mode!=='follow';i++) g.step(1); m.cd=0; g.step(40); m.cd=0; return m.mode; });
+  let s=await E(()=>{ const g=window.__g,m=g.morrow,h=g.hero; return { mode:m.mode, met:g.G.morrow, air:!g.floor(m.x,m.y+3), in:g.solid(Math.floor(m.x/g.T),Math.floor(m.y/g.T)), d:Math.round(Math.abs(m.x-h.x-h.w/2)) }; });
+  ok(s.mode==='wait'&&!s.met&&s.air&&!s.in&&s.d<100,'she is in the air a few steps in front of him as the game begins',s);
+  s=await E(()=>{ const g=window.__g,h=g.hero,m=g.morrow; g.step(170); return { mode:m.mode, met:g.G.morrow, banner:g.G.banner&&g.G.banner.title }; });
+  ok(s.met===1&&s.mode==='follow'&&s.banner==='Morrow','she comes to him within three seconds, by name',s);
+  s=await E(()=>{ const g=window.__g,h=g.hero,m=g.morrow; g.enemies.forEach(o=>{ o.x-=9000; if(o.hx!=null) o.hx-=9000; }); g.act('left',true); g.step(60); g.act('left',false); g.step(90);
+    return { behind:Math.round((m.x-h.x-h.w/2)*h.face), up:Math.round(h.y-m.y), wall:g.solid(Math.floor(m.x/g.T),Math.floor(m.y/g.T)) }; });
+  ok(s.behind<=-8&&s.behind>=-60&&s.up>=60&&s.up<=120&&!s.wall,'on station she is above his shoulder and a little behind, out of the rock',s);
+  s=await E(()=>{ const g=window.__g,h=g.hero,m=g.morrow; let low=1e9, modes={}; for(let i=0;i<420;i++){ g.step(1); modes[m.mode]=1; low=Math.min(low,h.y-m.y); } return { modes:Object.keys(modes).join(), low:Math.round(low) }; });
+  ok(s.modes==='follow'&&s.low>=60,'however long he stands she stays on the wing there',s);
+  s=await E(()=>{ const g=window.__g,h=g.hero,m=g.morrow; g.act('right',true); let far=0; for(let i=0;i<120;i++){ g.step(1); far=Math.max(far,Math.hypot(m.x-h.x-h.w/2,m.y-h.y)); } g.act('right',false); g.step(60); return { far:Math.round(far), behind:Math.round((m.x-h.x-h.w/2)*h.face) }; });
+  ok(s.far<190&&s.behind<0,'and keeps up when he runs',s);
+  // Interrupt: only when asked
+  await E(()=>{ const g=window.__g,h=g.hero; h.x=430-h.w/2; h.vx=0; h.face=1; g.step(80); });   // an open stretch of the camp floor, facing along it
+  const tender=(dx)=>E(dx=>{ const g=window.__g,h=g.hero; const e=window.__e||g.enemies.find(o=>o.type==='slime'&&o.tall&&!o.big); e.x=h.x+h.w/2+h.face*dx-e.w/2; e.y=h.y+h.h-e.h; e.vx=0; e.vy=0; e.kvx=0; e.dir=-h.face; if(e.hx!=null) e.hx=e.x; e.state='tell'; e.t=1; e.grip=0; h.invuln=1e9; window.__e=e; },dx);
+  await rest(); await tender(170);
+  s=await E(()=>{ const g=window.__g,e=window.__e,m=g.morrow; g.step(5); return { t:e.t, mode:m.mode, cd:m.cd }; });
+  ok(s.t>0&&s.mode==='follow'&&s.cd===0,'something winds up in front of him: left to herself she does nothing about it',s);
+  await tender(170); await call();
+  s=await E(()=>{ const g=window.__g,e=window.__e,m=g.morrow; const r={ t:e.t, mode:m.mode, cd:m.cd }; let hit=0; for(let i=0;i<60;i++){ g.step(1); if(!hit&&(e.grip||0)>0) hit=i+1; } r.grip=e.grip||0; r.hit=hit; r.after=m.mode; return r; });
+  ok(s.t<0&&s.mode==='strike'&&s.cd>=290&&s.grip>=2&&s.hit>0&&s.hit<40&&s.after==='follow','asked, she breaks the wind-up at once, stoops on it, shakes its grip and comes back',s);
+  await tender(170); await call();
+  s=await E(()=>{ const g=window.__g,e=window.__e,m=g.morrow; return { t:e.t, mode:m.mode, cd:m.cd, flash:g.G.mrwFlash }; });
+  ok(s.t>0&&s.mode==='follow'&&s.cd>0&&s.flash>0,'asked again straight after, the seed is spent and she can do nothing',s);
+  await E(()=>{ const e=window.__e; e.x-=9000; if(e.hx!=null) e.hx-=9000; e.state='patrol'; window.__g.hero.invuln=0; });
+  // Reach: with nothing hostile near, the same button sends her for the shards he can see
+  await rest();
+  s=await E(()=>{ const g=window.__g,h=g.hero,S=g.L.shards; [[150,-70],[190,-96],[232,-112]].forEach((o,i)=>{ S[i][0]=h.x+h.w/2+h.face*o[0]; S[i][1]=h.y+o[1]; g.G.gotShard[i]=0; });
+    g.shots.push({ x:h.x+h.w/2+h.face*170, y:h.y-84, vx:0, vy:0, r:9, owner:null, refl:false, life:400, kind:'bolt' }); return { n:g.G.shardCount, clear:!g.solid(Math.floor(S[2][0]/g.T),Math.floor(S[2][1]/g.T)) }; });
+  const n0=s.n, clearSky=s.clear; await call();
+  s=await E(()=>{ const g=window.__g,m=g.morrow; const r={ mode:m.mode }; let t=0; for(;t<200&&m.mode!=='follow';t++) g.step(1); r.t=t; r.n=g.G.shardCount; r.shots=g.shots.length; r.got=[0,1,2].map(i=>g.G.gotShard[i]).join(''); r.hx=Math.round(g.hero.vx); return r; });
+  ok(clearSky&&s.mode==='reach'&&s.n===n0+3&&s.got==='111'&&s.shots===0&&s.t<160,'she fetches a string of shards he could see and not reach, and knocks down a shot on her way',s);
   // Reveal
-  s=await E(()=>{ const g=window.__g,h=g.hero,m=g.morrow; window.__e.x-=9000; h.invuln=0; m.cd=0; m.rev=399; m.still=0; g.step(40); const t=m.tgt; return { mode:m.mode, beam:m.beam, shard:t?t[2]:null, got:t&&t[2]!=null?g.G.gotShard[t[2]]:null, d:t?Math.round(Math.hypot(t[0]-h.x,t[1]-h.y)):null }; });
-  ok(s.mode==='reveal'&&s.beam>0.5&&s.got!==1&&s.d>=100&&s.d<=600,'with nothing going on she turns the light on something he has not found',s);
+  await rest(); await call('up');
+  s=await E(()=>{ const g=window.__g,m=g.morrow,h=g.hero; const r={ mode:m.mode }; let top=0; for(let i=0;i<30;i++){ g.step(1); top=Math.max(top,h.y-m.y); } r.top=Math.round(top); r.marks=m.marks.length; r.kinds=[...new Set(m.marks.map(k=>k.k))].sort().join(''); r.t=m.markT; r.cd=m.cd; g.step(60); r.after=m.mode; return r; });
+  ok(s.mode==='reveal'&&s.top>95&&s.marks>0&&s.t>500&&s.cd>150&&s.after==='follow','with Up she climbs and lets the light go: what is hidden near by is marked for a while',s);
+  // Shelter
+  await rest(); await call('down');
+  s=await E(()=>{ const g=window.__g,m=g.morrow,h=g.hero; g.step(14); const r={ mode:m.mode, over:Math.round(Math.abs(m.x-h.x-h.w/2)), up:Math.round(h.y-m.y) }; h.invuln=0; const hp=h.hp; r.res=g.hurtHero(1,h.x+h.w/2+h.face*60,false,null); r.kept=h.hp===hp; r.then=m.mode; r.cd=m.cd;
+    h.invuln=0; r.res2=g.hurtHero(1,h.x+h.w/2+h.face*60,false,null); r.lost=hp-h.hp; h.hp=h.maxHp; h.invuln=0; h.lock=0; h.knockVX=0; for(let i=0;i<120&&m.mode!=='follow';i++) g.step(1); r.back=m.mode; return r; });
+  ok(s.mode==='shelter'&&s.over<30&&s.up>40&&s.up<80&&s.res==='shelter'&&s.kept&&s.then==='daze'&&s.cd>=400&&s.res2===true&&s.lost===1&&s.back==='follow','with Down she spreads her wings over him and takes the next blow herself; the one after that is his',s);
+  await rest(); await call('down');
+  s=await E(()=>{ const g=window.__g,m=g.morrow; let t=0; for(;t<400&&m.mode==='shelter';t++) g.step(1); return { t, mode:m.mode, cd:m.cd }; });
+  ok(s.t>150&&s.t<230&&s.mode==='follow'&&s.cd>0&&s.cd<=150,'a shelter nothing strikes lapses after about three seconds, and costs her less',s);
   // ---- the camp ----
   let n=await stand('nell',-70); ok(n==='Nell, the Mender','Nell speaks when he comes up to her',n);
   await E(()=>{ const g=window.__g; g.hero.hp=2; g.hero.ward=1; g.G.shardCount=10; g.G.spent=0; }); let t=await down();

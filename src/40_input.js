@@ -2,7 +2,7 @@
 var held = {}, pressed = {}, padPrev = {}, touchOn = false, anyKey = false;
 var KEYS = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down',
   Space: 'jump', KeyZ: 'jump', KeyX: 'attack', KeyJ: 'attack', KeyC: 'heavy', KeyK: 'heavy', ShiftLeft: 'dash', ShiftRight: 'dash', KeyL: 'dash',
-  KeyE: 'guard', KeyI: 'guard', KeyF: 'focus', KeyH: 'focus', KeyV: 'burst', KeyQ: 'burst', KeyM: 'map', Tab: 'map', KeyP: 'pause', Escape: 'pause', KeyN: 'mute', Enter: 'confirm', KeyR: 'restart', Backquote: 'fps' };
+  KeyE: 'guard', KeyI: 'guard', KeyF: 'focus', KeyH: 'focus', KeyV: 'burst', KeyQ: 'burst', KeyG: 'call', KeyO: 'call', KeyM: 'map', Tab: 'map', KeyP: 'pause', Escape: 'pause', KeyN: 'mute', Enter: 'confirm', KeyR: 'restart', Backquote: 'fps' };
 function act(name, down){
   if(down){ if(!held[name]) pressed[name] = true; held[name] = true; anyKey = true; audioInit(); }
   else held[name] = false;
@@ -17,7 +17,7 @@ window.addEventListener('keydown', function(e){
 window.addEventListener('keyup', function(e){ var a = KEYS[e.code]; if(!a) return; act(a, false); if(e.code === 'ArrowUp') act('jumpAlt', false); });
 window.addEventListener('blur', function(){ held = {}; });
 cv.addEventListener('mousedown', function(){ audioInit(); anyKey = true; pressed.confirm = true; });
-var PADMAP = [[0, 'jump'], [2, 'attack'], [3, 'heavy'], [1, 'dash'], [5, 'focus'], [6, 'guard'], [4, 'burst'], [7, 'dash'], [8, 'map'], [9, 'pause'], [12, 'up'], [13, 'down'], [14, 'left'], [15, 'right']];
+var PADMAP = [[0, 'jump'], [2, 'attack'], [3, 'heavy'], [1, 'dash'], [5, 'focus'], [6, 'guard'], [4, 'burst'], [7, 'call'], [8, 'map'], [9, 'pause'], [12, 'up'], [13, 'down'], [14, 'left'], [15, 'right']];
 var padHeld = {};
 function pollPad(){
   var pads = navigator.getGamepads ? navigator.getGamepads() : [], gp = null;

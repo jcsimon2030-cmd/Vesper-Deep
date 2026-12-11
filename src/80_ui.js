@@ -31,7 +31,7 @@ function drawHUD(t){
   // ability sigils
   var ax = 30, ay = 88;
   function sig(label, on, col){ ctx.globalAlpha = on ? 1 : 0.35; ctx.strokeStyle = col; ctx.lineWidth = 1.4; ctx.strokeRect(ax - 8, ay - 8, 16, 16); txt(label, ax, ay + 4, 10, col, 'center', 'bold'); ctx.globalAlpha = 1; ax += 24; }
-  sig('D', h.dashCD <= 0 && (h.onGround || h.airDash), '#c9d8ff'); if(h.veil) sig('V', true, '#d9b0ff'); sig('B', h.res >= 2, '#9ff3ff'); sig('F', h.res >= 3 && h.hp < h.maxHp, '#ff9ab0'); if(G.morrow && morrow && morrow.mode !== 'off') sig('M', morrow.cd <= 0, '#ffd27a');
+  sig('D', h.dashCD <= 0 && (h.onGround || h.airDash), '#c9d8ff'); if(h.veil) sig('V', true, '#d9b0ff'); sig('B', h.res >= 2, '#9ff3ff'); sig('F', h.res >= 3 && h.hp < h.maxHp, '#ff9ab0'); if(G.morrow && morrow && morrow.mode !== 'off'){ var mr = morrow.cd <= 0, mx = ax; sig('M', mr, G.mrwFlash > 0 && G.mrwFlash % 8 < 4 ? '#ff6a7e' : '#ffd27a'); if(!mr){ ctx.fillStyle = 'rgba(255,210,122,0.85)'; ctx.fillRect(mx - 8, ay + 10, 16 * (1 - morrow.cd / morrow.cdMax), 2); } }
   // shards, elixirs
   var sx = VIEW_W - 30;
   ctx.save(); ctx.translate(0, hudDrop);
@@ -74,7 +74,7 @@ function drawHUD(t){
     for(i = 0; i < lines.length; i++) txt(lines[i], VIEW_W / 2, py + 28 + nm + i * 21, 15, '#e6f2ff', 'center', nm ? '' : 'italic');
     if(G.lore.hint){ var hl = wrap(touchWords(G.lore.hint), 590, 11.5); txt(hl[0] + (hl[1] ? ' ' + hl[1] : ''), VIEW_W / 2, py + ph - 12, hl[1] ? 10.5 : 11.5, 'rgba(160,235,255,0.9)', 'center'); }
   } else if(G.prompt && G.mode === 'play') txt(touchWords(G.prompt), VIEW_W / 2, VIEW_H - 34, 13, 'rgba(200,240,255,0.85)', 'center', '', 1);
-  if(G.toast){ var ta = Math.min(1, G.toast.t / 14) * Math.min(1, (G.toast.dur - G.toast.t) / 30); ctx.globalAlpha = ta; txt(G.toast.text, VIEW_W / 2, 176, 14, '#ffeecb', 'center', 'italic'); ctx.globalAlpha = 1; }
+  if(G.toast){ var ta = Math.min(1, G.toast.t / 14) * Math.min(1, (G.toast.dur - G.toast.t) / 30); ctx.globalAlpha = ta; txt(touchWords(G.toast.text), VIEW_W / 2, 176, 14, '#ffeecb', 'center', 'italic'); ctx.globalAlpha = 1; }
 }
 var MAPCOL = { hollow: '#2f6a58', span: '#2a5f7c', shaft: '#4a4f96', vault: '#6a66a8', reliq: '#7a50b0', walk: '#4a7a3c', sanctum: '#5a3a86' };
 var mapCv = null;
@@ -114,17 +114,17 @@ function drawMap(t){
   txt('Shards ' + G.shardCount + ' / ' + L.shards.length + '     Elixirs ' + Object.keys(G.elixirs).length + ' / 5     M or Tab to close', VIEW_W / 2, VIEW_H - 16, 11, 'rgba(170,190,210,0.7)', 'center', '', 1);
 }
 function fmtTime(s){ var m = Math.floor(s / 60), ss = Math.floor(s % 60); return m + ':' + (ss < 10 ? '0' : '') + ss; }
-var CONTROLS = [['Move', 'A D  /  Arrows'], ['Jump  (hold to rise, again in the air, kick off walls)', 'Space  Z  Up'], ['Strike  (aim with Up, or Down in the air)', 'X  J'], ['Heavy slam', 'C  K'], ['Dash  (goes through the lesser Tuned, and their blows)', 'Shift  L'], ['Ward  (raised as a blow lands, it turns it; held, it stops light ones)', 'hold E  I'], ['Focus: mend a vessel (3 resonance)', 'hold F  H'], ['Shatter burst (2 resonance)', 'V  Q'], ['Rest at a waystone, speak to someone', 'Down'], ['Map', 'M  Tab'], ['Pause    Sound', 'P  Esc    N']];
-var TCONTROLS = [['Move', 'left thumb, anywhere on the left'], ['Aim up or down, drop through, rest at a waystone, speak', 'push the stick steeply up or down'], ['Jump  (hold to rise, again in the air, kick off walls)', 'JUMP'], ['Strike, three in a chain', 'STRIKE'], ['Heavy slam', 'SLAM'], ['Dash  (goes through the lesser Tuned, and their blows)', 'DASH'], ['Ward  (raised as a blow lands, it turns it; held, it stops light ones)', 'hold GUARD'], ['Focus: mend a vessel (3 resonance)', 'hold HEAL'], ['Shatter burst (2 resonance)', 'BURST'], ['Size, opacity, fixed pad', 'the gear, top right']];
+var CONTROLS = [['Move', 'A D  /  Arrows'], ['Jump  (hold to rise, again in the air, kick off walls)', 'Space  Z  Up'], ['Strike  (aim with Up, or Down in the air)', 'X  J'], ['Heavy slam', 'C  K'], ['Dash  (goes through the lesser Tuned, and their blows)', 'Shift  L'], ['Ward  (raised as a blow lands, it turns it; held, it stops light ones)', 'hold E  I'], ['Focus: mend a vessel (3 resonance)', 'hold F  H'], ['Shatter burst (2 resonance)', 'V  Q'], ['Morrow  (strikes a foe, or fetches.  Up: reveal.  Down: shelter)', 'G  O   + Up / Down'], ['Rest at a waystone, speak to someone', 'Down'], ['Map', 'M  Tab'], ['Pause    Sound', 'P  Esc    N']];
+var TCONTROLS = [['Move', 'left thumb, anywhere on the left'], ['Aim up or down, drop through, rest at a waystone, speak', 'push the stick steeply up or down'], ['Jump  (hold to rise, again in the air, kick off walls)', 'JUMP'], ['Strike, three in a chain', 'STRIKE'], ['Heavy slam', 'SLAM'], ['Dash  (goes through the lesser Tuned, and their blows)', 'DASH'], ['Ward  (raised as a blow lands, it turns it; held, it stops light ones)', 'hold GUARD'], ['Focus: mend a vessel (3 resonance)', 'hold HEAL'], ['Shatter burst (2 resonance)', 'BURST'], ['Morrow  (strikes a foe, or fetches.  Up: reveal.  Down: shelter)', 'MORROW, with the stick'], ['Size, opacity, fixed pad', 'the gear, top right']];
 function drawControls(y0){
   var C = touchOn ? TCONTROLS : CONTROLS;
-  for(var i = 0; i < C.length; i++){ txt(C[i][0], VIEW_W / 2 - 16, y0 + i * 21, 13, 'rgba(215,228,245,0.9)', 'right'); txt(C[i][1], VIEW_W / 2 + 16, y0 + i * 21, 13, '#aef6ff', 'left', 'bold'); }
+  for(var i = 0; i < C.length; i++){ txt(C[i][0], VIEW_W / 2 - 16, y0 + i * 19.5, 12.5, 'rgba(215,228,245,0.9)', 'right'); txt(C[i][1], VIEW_W / 2 + 16, y0 + i * 19.5, 12.5, '#aef6ff', 'left', 'bold'); }
 }
 // the same hints, worded for thumbs
 function touchWords(s){
   if(!touchOn || !s) return s;
   return s.replace('Move with A D or the arrows', 'Move with the left thumb').replace('Space leaps', 'JUMP leaps').replace('X strikes', 'STRIKE swings').replace('Hold up or', 'Push the stick up or')
-    .replace('C raises the hammer', 'SLAM raises the hammer').replace('Shift dashes', 'DASH darts').replace('the heavy slam (C)', 'the heavy SLAM').replace('Down: rest', 'Pull the stick down: rest').replace(/^Down: /, 'Pull the stick down: ');
+    .replace('C raises the hammer', 'SLAM raises the hammer').replace('Shift dashes', 'DASH darts').replace('the heavy slam (C)', 'the heavy SLAM').replace('Down: rest', 'Pull the stick down: rest').replace(/^Down: /, 'Pull the stick down: ').replace('G sends Morrow out. Up + G: Reveal. Down + G: Shelter.', 'MORROW sends her out. Stick up + MORROW: Reveal. Stick down + MORROW: Shelter.');
 }
 var hasSave = false, eraseArm = 0;
 function drawTitle(t){
@@ -159,7 +159,7 @@ function drawPause(){
   txt('PAUSED', VIEW_W / 2, 92, 30, '#eef8ff', 'center', '', 10);
   drawControls(150);
   if(touchOn){ txt('Tap the pause button to return', VIEW_W / 2, 440, 14, '#fff4d8', 'center', '', 3); if(eraseArm > 0) txt('Tap Begin anew again to erase everything', VIEW_W / 2, 470, 11, '#ff9ab0', 'center'); return; }
-  txt('Gamepad:  A jump   X strike   Y slam   B / RT dash   LT ward   RB focus   LB burst   Back map', VIEW_W / 2, 386, 11.5, 'rgba(190,205,225,0.8)', 'center');
+  txt('Gamepad:  A jump   X strike   Y slam   B dash   LT ward   RT Morrow   RB focus   LB burst   Back map', VIEW_W / 2, 386, 11.5, 'rgba(190,205,225,0.8)', 'center');
   txt('P or Esc to return', VIEW_W / 2, 440, 14, '#fff4d8', 'center', '', 3);
   txt(eraseArm > 0 ? 'Press R again to erase everything and begin anew' : 'R: abandon this descent and begin anew        `: frame counter', VIEW_W / 2, 470, 11, eraseArm > 0 ? '#ff9ab0' : 'rgba(170,190,210,0.7)', 'center');
 }

@@ -6,9 +6,9 @@ carryOver(TKEY, 'hollow-choir-touch');   // defined in 50_game.js; settings save
 try{ var tsv = JSON.parse(localStorage.getItem(TKEY) || 'null'); if(tsv) for(var tk in TS) if(typeof tsv[tk] === typeof TS[tk]) TS[tk] = tsv[tk]; }catch(e){}
 // name, label, ring diameter, centre in from the right edge, centre up from the bottom edge, rolls: a thumb sliding across the three big ones presses whichever it covers
 var TBTN = [['jump', 'JUMP', 70, 74, 66, 1], ['attack', 'STRIKE', 60, 152, 50, 1], ['dash', 'DASH', 54, 58, 150, 1], ['focus', 'HEAL', 48, 50, 238, 0],
-            ['heavy', 'SLAM', 46, 150, 128, 0], ['guard', 'GUARD', 46, 236, 50, 0], ['burst', 'BURST', 46, 140, 208, 0]];
+            ['heavy', 'SLAM', 46, 150, 128, 0], ['guard', 'GUARD', 46, 236, 50, 0], ['burst', 'BURST', 46, 140, 208, 0], ['call', 'MORROW', 54, 238, 130, 0]];
 var TICON = { jump: 'M5 13l7-7 7 7M5 20l7-7 7 7', attack: 'M3.5 9.5l6-6 5 5-6 6zM11.5 11.5l9 9', dash: 'M4 6l7 6-7 6M12 6l7 6-7 6', focus: 'M12 5v14M5 12h14',
-  heavy: 'M12 3v11M6.5 9.5L12 15l5.5-5.5M4 20.5h16', guard: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z', burst: 'M12 2v6M12 16v6M2 12h6M16 12h6M5 5l4 4M15 15l4 4M19 5l-4 4M9 15l-4 4',
+  heavy: 'M12 3v11M6.5 9.5L12 15l5.5-5.5M4 20.5h16', guard: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z', burst: 'M12 2v6M12 16v6M2 12h6M16 12h6M5 5l4 4M15 15l4 4M19 5l-4 4M9 15l-4 4', call: 'M3 8c4-3 7-2 9 3 2-5 5-6 9-3-2 1-4 3-5 6l-4 6-4-6c-1-3-3-5-5-6zM12 11v5',
   map: 'M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14', pause: 'M8 5v14M16 5v14', gear: 'M12 8.6a3.4 3.4 0 100 6.8 3.4 3.4 0 000-6.8zM12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1' };
 var tWrap = document.getElementById('touch'), tEl = {}, tGeo = {}, tPtr = {}, tDown = {}, tBuilt = false, tPanel = null, tPanelPaused = false;
 var stick = { id: null, bx: 0, by: 0, dir: 0, trail: [], el: null, nub: null, zone: null };
