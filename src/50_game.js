@@ -47,7 +47,7 @@ function newGame(save){
     for(var k in (save.gates || {})) if(L.gates[k]){ setGate(L, k, true); L.gates[k].perm = true; }
     if(save.ex && save.ex.length === explored.length) explored.set(save.ex);
     G.sealOpen = !!(save.gates && save.gates.seal);
-    if(G.bossDead){ setGate(L, 'seal', true); setGate(L, 'exit', true); }
+    if(G.bossDead){ sovCreditBirds(); setGate(L, 'seal', true); setGate(L, 'exit', true); }
   }
   h.resMax = 6 + Object.keys(G.elixirs).length; h.ward = wardMax();
   items = L.ents.filter(function(e){ return ['npc', 'lore', 'way', 'elixir', 'relic', 'bell', 'tone', 'mural', 'lever', 'bulb', 'exit'].indexOf(e.type) >= 0; });
@@ -65,7 +65,7 @@ function placeAtWay(id){
   hero.x = w.px + 40 - PW / 2; hero.y = w.py - PH; hero.vx = hero.vy = 0; hero.ox = hero.x; hero.oy = hero.y; hero.safeX = hero.x; hero.safeY = hero.y; hero.cape = null; hero.onGround = true;
 }
 function spawnEnemies(){
-  enemies = []; shots = []; waves = []; rocks = []; dustReset(); flown = []; G.cfight = false; setGate(L, 'cseal', true); G.tunedN = 0; G.freedShown = G.freedN; G.freedPulse = 0; G.birdTot = 0; G.birdsShown = G.birdsN; G.birdsPulse = 0;
+  enemies = []; shots = []; waves = []; rocks = []; dustReset(); flown = []; G.cfight = false; setGate(L, 'cseal', true); G.tunedN = 0; G.freedShown = G.freedN; G.freedPulse = 0; G.birdTot = SOV_CAGES.length; G.birdsShown = G.birdsN; G.birdsPulse = 0;
   L.ents.forEach(function(e){
     var o = null;
     if(e.type === 'slime'){ var b = e.big, room = true; for(var hc = -1; hc <= 1; hc++) for(var hr = 1; hr <= 2; hr++) if(solidAt(L, Math.floor(e.px / T) + hc, Math.floor((e.py - 4) / T) - hr)) room = false;

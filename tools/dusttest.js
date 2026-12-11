@@ -81,7 +81,7 @@ const { chromium } = require('playwright'); const out = process.argv[2] || __dir
   const before=await E(()=>{ const g=window.__g; return { tot:g.G.tunedN }; });
   await E(()=>{ window.__g.respawn(); }); await step(5);
   const after=await E(()=>{ const g=window.__g; return { painted:g.enemies.filter(e=>g.painted(e)).length, tot:g.G.tunedN, n:g.G.freedN, birds:g.enemies.filter(e=>e.bird).length, btot:g.G.birdTot, bn:g.G.birdsN, fl:g.flown.length, dust:g.dust.motes.length+g.dust.swarms.length+g.dust.freed.length+g.dust.shards.length+g.dust.grains.length }; });
-  ok(after.tot===before.tot,'total unchanged'); ok(after.painted===after.tot-5,'the five freed stay freed, the one caught mid-shed too ('+after.painted+' of '+after.tot+')'); ok(after.bn===2&&after.btot===8&&after.birds===6,'the two birds let go stay gone, the other six come back ('+after.birds+' of '+after.btot+')'); ok(after.dust===0&&after.fl===0,'dust cleared on respawn');
+  ok(after.tot===before.tot,'total unchanged'); ok(after.painted===after.tot-5,'the five freed stay freed, the one caught mid-shed too ('+after.painted+' of '+after.tot+')'); ok(after.bn===2&&after.btot===11&&after.birds===6,'two rescued stay gone; six armored birds return and three are held in the Sanctum ('+after.birds+' of '+after.btot+')'); ok(after.dust===0&&after.fl===0,'dust cleared on respawn');
   // 9. reload and continue
   await E(()=>{ window.__man=false; }); await p.reload(); await p.waitForTimeout(1800); await p.keyboard.press('Enter'); await p.waitForTimeout(1200);
   const re=await E(()=>{ const g=window.__g; return { n:g.G.freedN, shown:g.G.freedShown, painted:g.enemies.filter(e=>g.painted(e)).length, tot:g.G.tunedN, bn:g.G.birdsN, bs:g.G.birdsShown, birds:g.enemies.filter(e=>e.bird).length }; });

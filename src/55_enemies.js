@@ -59,8 +59,8 @@ function hitEnemy(e, dmg, kind, fromX){
   if(e.type === 'cantor' && (e.inv || e.state === 'wait')) return 'none';
   var ecx = e.type === 'boss' ? e.x : e.x + e.w / 2, ecy = e.type === 'boss' ? e.y : e.y + e.h / 2;
   if(e.type === 'boss'){
-    if(e.inv || e.state === 'sleep' || e.state === 'intro' || e.state === 'dying') return 'none';
-    if(e.state === 'stuck' || e.state === 'grounded') dmg = Math.ceil(dmg * 1.5);
+    if(e.inv || e.state === 'sleep' || e.state === 'intro' || e.state === 'dying' || e.state === 'rescue' || (e.phase === 1 && e.hp <= e.maxHp / 2)) return 'none';
+    if(e.state === 'stuck' || e.state === 'grounded' || e.state === 'rakeRest' || (e.state === 'pillarRest' && e.t >= 24)) dmg = Math.ceil(dmg * 1.5);
     if(e.state === 'fell') dmg = dmg * 2;
   }
   if(e.type === 'sentinel' && e.guard && e.state !== 'stagger'){
@@ -71,6 +71,7 @@ function hitEnemy(e, dmg, kind, fromX){
   // open: the note goes clean through
   var rip = e.type !== 'boss' && e.state === 'stagger' && !e.rip && kind !== 'bolt';
   if(rip){ e.rip = true; dmg = e.type === 'sentinel' || e.type === 'cantor' ? dmg + 3 : Math.max(dmg, e.hp); }
+  if(e.type === 'boss' && e.phase === 1) dmg = Math.min(dmg, e.hp - e.maxHp / 2);
   e.hp -= dmg; e.flash = 9; e.hitT = 14;
   var kdir = ecx < fromX ? -1 : 1; e.kdir = kdir;
   // struck: knocked back and out of whatever it was doing, for long enough to read
@@ -276,7 +277,7 @@ function shatterRock(r, byHero){
 function shotsTick(){
   var h = hero, i, s;
   for(i = shots.length - 1; i >= 0; i--){
-    s = shots[i]; s.x += s.vx; s.y += s.vy; s.life--;
+    s = shots[i]; if(!s) continue; s.x += s.vx; s.y += s.vy; s.life--;
     if(G.frame % 3 === 0) part(s.x, s.y, 0, 0, 14, s.r * 0.7, s.refl ? '#ffb0c0' : '#c890ff', 'glow', 0);
     var gone = s.dead || s.life <= 0 || solidAt(L, Math.floor(s.x / T), Math.floor(s.y / T));
     var hb = heroHurt();
@@ -285,7 +286,12 @@ function shotsTick(){
       else if(hr) gone = true; }
     if(!gone && s.refl){
       for(var j = 0; j < enemies.length; j++){ var e = enemies[j], fb = foeBox(e); if(!e.dead && !e.dying && s.x > fb.x - s.r && s.x < fb.x + fb.w + s.r && s.y > fb.y - s.r && s.y < fb.y + fb.h + s.r){ var g0 = e.guard; e.guard = false; hitEnemy(e, 3, 'bolt', s.x - s.vx); if(!e.dead && e.type === 'sentinel') e.guard = g0; addRes(0.5); gone = true; break; } }
-      if(!gone && boss && G.fight && !boss.dead){ var bb = bossBox(); if(s.x > bb.x && s.x < bb.x + bb.w && s.y > bb.y && s.y < bb.y + bb.h){ hitEnemy(boss, 2, 'bolt', s.x - s.vx); addRes(0.4); gone = true; } }
+      if(!gone && boss && G.fight && !boss.dead){ var bb = bossBox(); if(s.x > bb.x && s.x < bb.x + bb.w && s.y > bb.y && s.y < bb.y + bb.h){ var turnedLance = s.kind === 'sovereignLance';
+        if(hitEnemy(boss, turnedLance ? 4 : 2, 'bolt', s.x - s.vx) === 'hit'){
+          addRes(0.4);
+          if(turnedLance && boss.hp > 0 && boss.state === 'lanceRest'){ boss.sovReturn=true;bossFell(); }
+        }
+        gone = true; } }
     }
     if(gone){ burst(s.x, s.y, 8, '#d9b0ff', 4, 'spark', 18, 3); shots.splice(i, 1); }
   }
@@ -317,9 +323,11 @@ function bossFly(tx, ty, sp){
   boss.x += (tx - boss.x) / d * sp; boss.y += (ty - boss.y) / d * sp; boss.dir = tx > boss.x ? 1 : -1; return false;
 }
 function bossNext(){
-  var b = boss, list = b.phase === 1 ? ['dive', 'shock', 'stal'] : ['dive', 'barr', 'slam', 'stal', 'slam'];
+  var b = boss, list = b.phase === 1 ? ['dive', 'rake', 'shock', 'stal'] : ['pillar', 'dive', 'lance', 'slam', 'barr', 'stal'];
   var a = list[b.pat % list.length]; b.pat++; b.t = 0; b.second = false;
-  b.state = a === 'dive' ? 'diveMove' : a === 'shock' ? 'shockMove' : a === 'stal' ? 'stalMove' : a === 'barr' ? 'barrMove' : 'slamTrack';
+  b.sovMark=null; b.sovBox=null; b.sovAim=null; b.sovBoxes=null;
+  b.state={ dive:'diveMove', shock:'shockMove', stal:'stalMove', barr:'barrMove', slam:'slamTrack',
+    rake:'rakeMove', pillar:'pillarMove', lance:'lanceMove' }[a];
 }
 function bossWaves(x, big){
   sfx('wave'); shake(big ? 12 : 8, 0, 1); dust(x, FLOOR_Y, 14, 0); burst(x, FLOOR_Y - 6, 16, '#7a6cb0', 7, 'rock', 46, 8, 0.45);
@@ -341,8 +349,10 @@ function bossTick(){
   if(b.flash > 0) b.flash--; b.t++; b.wing += 0.16 + (b.state.indexOf('dive') === 0 ? 0.1 : 0);
   b.shown = lerp(b.shown, b.hp, 0.12); b.glow = lerp(b.glow, /Tell$/.test(b.state) ? 1 : 0, 0.15);
   if(b.state === 'sleep'){ b.x = ARENA.cx; b.y = ARENA.y0 + 3 * T + 20; return; }
+  if(b.state === 'rescue'){ sovRescueTick(b); return; }
   if(h.dead && b.state !== 'dying'){ if(bossFly(ARENA.cx, HOV, 3)){} return; }
-  if(b.phase === 1 && b.hp <= b.maxHp / 2 && b.state !== 'dying' && b.state !== 'rage'){ b.phase = 2; b.state = 'rage'; b.t = 0; b.inv = true; b.pat = 0; shots = []; }
+  if(b.phase === 1 && b.hp <= b.maxHp / 2 && b.state !== 'dying' && b.state !== 'rage'){ b.phase = 2; b.state = 'rage'; b.t = 0; b.inv = true; b.pat = 0; b.tx=0; b.side=0; b.second=false; shots = []; waves=[]; rocks=[]; }
+  if(sovMoveTick(b,hx)){ if(b.grip > 0 && ++b.gripT > 150) b.grip=Math.max(0,b.grip-0.02); return; }
   switch(b.state){
     case 'intro':
       if(b.t === 1) banner('The Obsidian Sovereign', 'Mind of the lattice. Keeper of the Tuned.', 260);
@@ -402,20 +412,23 @@ function bossTick(){
     case 'wait': if(b.t >= b.waitFor){ b.state = 'hover'; b.t = 0; } else bossFly(clamp(hx + (b.x < hx ? -200 : 200), X0, X1), HOV, 2.4); break;
     case 'rage':
       bossFly(ARENA.cx, HOV, 4);
-      if(b.t === 20){ sfx('roar'); shake(14, 0, 0); G.flash = 0.6; ring(b.x, b.y, 260, 'rgba(180,130,255,0.9)', 40); banner('The Sovereign wakes in full', '', 160); if(dist(hx, heroCY(), b.x, b.y) < 260){ h.knockVX = (hx < b.x ? -1 : 1) * 10; } }
+      if(b.t === 20){ sfx('roar'); shake(14, 0, 0); G.flash = 0.6; ring(b.x, b.y, 260, 'rgba(180,130,255,0.9)', 40); banner('The Obsidian Sovereign molts', 'The inner shell wakes', 124); }
+      if(b.t===36||b.t===56||b.t===76){
+        var sig = b.t===56?-1:1;
+        burst(b.x+sig*68,b.y-18,17,'#d5a7fc',7,'shard',52,7);
+        sfx('shatter');shake(5,sig,0);
+      }
       if(b.t % 6 === 0) burst(b.x + rnd(-50, 50), b.y + rnd(-30, 30), 3, '#b48cff', 5, 'shard', 30, 5);
       if(b.t >= 100){ b.inv = false; b.state = 'hover'; b.t = 0; } break;
     case 'dying':
       b.y = Math.min(FLOOR_Y - b.h / 2, b.y + 1.4);
       if(b.t % 8 === 0){ burst(b.x + rnd(-60, 60), b.y + rnd(-40, 40), 10, '#b48cff', 7, 'shard', 50, 6); sfx('shatter'); shake(6, 0, 0); }
-      if(b.t >= 170){
-        b.dead = true; G.bossDead = true; G.fight = false; G.flash = 1; sfx('slam'); sfx('solve'); shake(16, 0, 0);
-        burst(b.x, b.y, 80, '#d9c0ff', 11, 'shard', 90, 8); ring(b.x, b.y, 300, 'rgba(255,255,255,0.9)', 50);
-        setGate(L, 'seal', true); setGate(L, 'exit', true); banner('The Sovereign is silent', 'The Sanctum exit stands open', 420); hero.hp = hero.maxHp; writeSave();
+      if(b.t >= 110){
+        b.state='rescue';b.t=0;b.inv=true;
+        G.flash=0.66;sfx('slam');shake(13,0,1);
+        burst(b.x,b.y,68,'#d9c0ff',10,'shard',80,7);ring(b.x,b.y,285,'rgba(242,222,255,.88)',44);
       } break;
   }
   if(b.grip > 0 && ++b.gripT > 150) b.grip = Math.max(0, b.grip - 0.02);
-  if(!h.dead && b.state !== 'dying' && b.state !== 'intro' && b.state !== 'stuck' && b.state !== 'grounded' && b.state !== 'fell' && b.state !== 'rage' && overlap(bossCore(), heroHurt())){
-    hurtHero(b.state === 'dive' || b.state === 'slamFall' ? 2 : 1, b.x, false, b);
-  }
+  if(!h.dead && (b.state==='dive'||b.state==='slamFall') && overlap(bossCore(),heroHurt())) hurtHero(2,b.x,false,b);
 }

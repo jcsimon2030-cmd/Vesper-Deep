@@ -135,13 +135,14 @@ function drawSpitter(e, cx, top, t){
 }
 
 function drawBoss(t){
-  var b = boss; if(!b || b.dead || (b.state === 'sleep' && !G.fight && Math.abs(b.x - RX - VIEW_W / 2) > 800)) return;
+  var b = boss; if(!b || b.dead || b.state==='rescue' || (b.state === 'sleep' && !G.fight && Math.abs(b.x - RX - VIEW_W / 2) > 800)) return;
   var st = b.state, tell = b.glow, p2 = b.phase === 2, grounded = st === 'grounded' || st === 'stuck' || st === 'fell' || st === 'shockTell', sleep = st === 'sleep';
   var flap = sleep ? -0.9 : (grounded ? 0.5 + Math.sin(t * 2) * 0.04 : Math.sin(b.wing) * 0.5), dive = st === 'dive' || st === 'slamFall';
   if(dive) flap = -0.7;
   ctx.save(); ctx.translate(b.x, b.y); if(sleep) ctx.scale(1, -1);
   if(st === 'dying'){ ctx.translate(rnd(-3, 3), rnd(-3, 3)); ctx.globalAlpha = 1 - b.t / 220; }
   var eye = p2 ? '#ff4a6a' : '#c9a0ff';
+  if(!drawSovereignBody(b,t)){
   // The Sovereign: the lattice's governing mind, wearing the largest shell it could build. Blade vanes for wings, a halo of cut crystal, roots and cables where legs would be.
   var edge = p2 ? 'rgba(255,120,150,0.85)' : 'rgba(180,140,255,0.8)', dark = '#141024', mid = '#2a2248', pale = p2 ? '#c9b0b8' : '#b9b4cc';
   var white = tell > 0.5 || st === 'dive';
@@ -187,6 +188,7 @@ function drawBoss(t){
   poly([-10, -50, 10, -50, 9, -40, 0, -34, -9, -40], '#0b0914', 1.3);
   ctx.fillStyle = white ? '#ffffff' : eye; poly([-8, -47, 0, -44, 8, -47, 7, -43, 0, -40, -7, -43], ctx.fillStyle, 0);
   poly([-13, -52, -20, -66, -9, -58], p2 ? '#ff7a96' : '#b48cff', 1.4); poly([13, -52, 20, -66, 9, -58], p2 ? '#ff7a96' : '#b48cff', 1.4);
+  }
   ctx.restore();
   glowAt(p2 ? 'red' : 'violet', b.x, b.y + 10, 150 + pulse * 40 + tell * 160, 0.35 + tell * 0.45);
   glowAt(p2 ? 'red' : 'violet', b.x, b.y - 30 * (sleep ? -1 : 1), 70, 0.9);
