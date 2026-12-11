@@ -14,6 +14,7 @@ The owner attaches anything that is not in the repository: Vesper's design sheet
 | 4 | **The Cantor: 36 new frames,** in sheets 08B, 08C and 08D: his walk, a separate pose for each attack, and his fall. | `RIFF_MOTION_PASS.md` | `Vesper-Deep-Sheet-08-The-Cantor.png`, `grid_4x3.png` | branch `riff/vesper-sprite-pack`: `render_pack/sprite_sources/` |
 | 5 | **The camp moving:** sheets 05B, 06B and 07B, for Nell, Orren and Rue. | `RIFF_MOTION_PASS.md`, "The camp" | that person's first sheet, `grid_4x3.png` | same as 4 |
 | 6 | **The birds:** sheets 11B, 12B and 13B, eight-frame wingbeats. | `RIFF_MOTION_PASS.md`, "The birds" | that bird's first sheet, `grid_4x3.png` | same as 4 |
+| 7 | **New enemies and the claw:** sheets 15 (the Lamplighter), 16 (the Penitent), 17 (new frames for the Warden, Tender and Courier moves) and 18 (Vesper's claw poses). | `RIFF_NEW_FOES.md` | Sheet W, `foes_now.jpg`, `grid_4x3.png`; for 18, Sheets 01–03 and the design sheet | same as 4 |
 
 ### Item 3: fists only now
 
