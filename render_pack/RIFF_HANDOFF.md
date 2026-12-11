@@ -1,35 +1,35 @@
-# For Riff: the head redo is in, and the next pass is his arms and fists
+# For Riff: your cybernetic pass is in, and the fists need one more
 
-Your second pass of Sheets 02 and 03 (commit fa338d8) is cut into the game. The head now matches Sheet 01 in every frame, every pose landed in the same place as before, and nothing else had to be redone. Thank you.
+Your branch `riff/vesper-cybernetic-motion` (commit d72334d) is reviewed and in the game.
 
-## Where every sheet stands
+## What went in
 
-| Sheet | Result |
-| --- | --- |
-| 01 Vesper, run | In the game. Needs the arms-and-fists pass below. |
-| 02 Vesper, poses | In the game with the Sheet 01 head. Needs the arms-and-fists pass below. |
-| 03 Vesper, actions | In the game with the Sheet 01 head. Needs the arms-and-fists pass below. |
-| W Warden | In the game. Nothing to do. |
-| 04 to 10 | Received, complete and clean. Not cut in yet; they follow once Vesper is finished. |
-| 11 to 14, the birds | Received. They are a new enemy type, so they wait for the owner's decision. |
+**The three sheets.** They went in through `tools/hero_import.py`, the same way as before, not as the atlases you built. The importer also places the hammer, and since your branch was made it lays the shaft from his fist to the head on his shoulder, with the pommel tucked inside his hand. Your note was right that the palette change moves the detected points: the eye glow had been landing on his collar in some frames, so the importer now finds the visor inside the white mask. Every frame's eye point was checked by eye.
 
-## The next pass: Sheets 01, 02 and 03, arms and fists only
+**Your code.** Most of it went in:
 
-See `riff_arms_and_fists.png` in this folder. It shows your frames with the fists circled.
+- The turn fix was a real catch. In the live game the handle swung across his face and the pommel stuck out under his fist for a few frames on every turn. Head and grip now both go through the body's transform, and the shaft is laid between them. This also covers the squash of each stride, which slid the grip off the fist too.
+- The smoother cape, the sub-step run phase for 120 Hz screens, the flight lift, the softer hammer rock and the single hammer in swings all went in. The owner can still choose otherwise.
+- One bug, fixed: the back strip of the cape still read `CAPE.st`, which your change no longer sets, so its ripple came out as NaN and the strip was never drawn. It now uses the frame clock `t`.
+- Not taken: the smaller pommel when shouldered. The importer now tucks the pommel into his hand at full size, so it isn't needed.
 
-Seen in the game, he has lost the cybernetic look of the design sheet. You kept the colours of his arms, ivory, dark and gold, but painted them as soft wrapped sleeves, and the fists as rounded glossy gloves. On the design sheet they are machines:
+**For next time:**
 
-- **His near arm (his right, the one that carries the hammer):** a hard ivory shoulder plate, a round dark joint at the elbow, and a heavy dark bracer with a gold band at the wrist.
-- **His far arm (his left):** segmented ivory plates over dark joints, a round joint at the shoulder and at the elbow, and a bronze cable running down the forearm into the bracer.
-- **Both fists:** faceted ruby crystal gauntlets. Flat cut planes, hard straight edges, a bright highlight on a few facets, like a cut gem built into a fist. No soft round knuckles, no glossy rubber.
+- Put sheets in `render_pack/sprite_sources/`.
+- Leave `art/*.webp` and `art/meta.json` alone: they are generated from the sheets by the importer.
+- Code changes on a branch of their own are welcome. Say in the note what each one is for, as you did.
 
-Repaint the arms and fists in all three sheets, all 28 frames, and change nothing else:
+## The next pass: Sheets 01, 02 and 03, the fists and the near arm
 
-- The head stays exactly as it is now in each sheet: the Sheet 01 mask, eyes and hair.
-- Every fist stays where it is now, at the same size, closed the same way, with the gold band at the wrist. The game finds his fists by their red and the gold band beside them, so keep the gauntlets ruby red and the bands gold.
-- Every pose, foot and the body stay exactly where they are, at the same size and in the same place in each cell.
+See `riff_arms_pass3.png` in this folder.
 
-Unchanged from before: 1536 x 1024, transparent background, the same grid as each sheet has now, no hammer, no long cape.
+The far arm's bronze cable came through, and that part is right. The near arm and both fists kept their old outline, so in the game they still read as a cloth sleeve and rounded boxing gloves. A faceted gauntlet can't be painted inside a glove's outline: it needs a new outline.
+
+- **Both fists:** faceted ruby crystal gauntlets. Flat cut planes and hard corners, the knuckles cut as facets, a bright highlight on two or three faces, like a cut gem built into a fist. **Each fist's outline may change.** Keep its centre where it is now, at about the same size, closed the same way, ruby red, with the gold band at the wrist. The game finds each fist by its red next to the gold band.
+- **His near arm (his right, the one with the heavy dark bracer):** hard ivory ceramic plates with visible seams, a round dark joint at the shoulder and at the elbow, and the heavy dark bracer with its gold band. Its outline may change a little where a plate or joint stands proud. Keep the shoulder, elbow and wrist where they are.
+- **His far arm:** keep it as this pass has it.
+
+Everything else stays exactly as it is now in each sheet: the head, the hair, the body, every foot, and the size and place of the figure in each cell. Same layout, 1536 x 1024, transparent background, no hammer, no long cape.
 
 ## Where to put them
 
@@ -39,4 +39,4 @@ Push to your branch `riff/vesper-sprite-pack`, replacing the three files in plac
 - `render_pack/sprite_sources/Vesper-Deep-Sheet-02-Vesper-Poses.png`
 - `render_pack/sprite_sources/Vesper-Deep-Sheet-03-Vesper-Actions.png`
 
-The same request, worded for pasting, is in `PROMPTS.md` under "Sheets 1, 2 and 3, third pass: the arms and fists". If one sheet at a time is easier, do Sheet 01 first: it is the one on screen most.
+The same request, worded for pasting, is in `PROMPTS.md` under "Sheets 1, 2 and 3, fourth pass: faceted fists and the near arm". If one sheet at a time is easier, start with Sheet 01: it is on screen most.

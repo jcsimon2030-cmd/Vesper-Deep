@@ -1,34 +1,18 @@
-# Cybernetic Vesper: motion review
+# Cybernetic Vesper: motion handoff
 
-This is a review branch, not a release. It layers the new cybernetic turnaround onto the registered hero sprites. The white mask, body geometry and alpha silhouettes are kept; the asymmetrical machine arms and ruby knuckles are repainted. The source PNGs in this directory remain 1536 × 1024 with the original 12/8/8 cell layouts. In-game equipment is still separate.
+Draft review only. Built on current main `68df9f1`, preserving Claude's latest imported cybernetic faces, arms, fists, and eyes. The three 1536 × 1024 source PNGs in this folder are original paint references; the renderer separates the hand layers from the current game atlases at load time. No new source paint or gameplay mechanics.
 
-## The apparent third arm
+## Two hands on the hammer while running
 
-The old shoulder-carry path projected a red, fist-sized pommel beyond Vesper's right hand. It also computed the hammer's attachment using a different facing scale from the painted fist during turns. The shouldered pommel is tucked at the grip and reduced only in that pose; the shaft goes through the transformed hand in each facing, and the combat hammer stays full-size. The new default is one visible weapon silhouette rather than stacked weapon afterimages; the existing swing arc still shows the hit.
+This supersedes the free-arm pump. The front painted fist remains the primary grip. The second fist is positioned on the same straight shaft, 50 atlas pixels toward the hammer head, and its elbow bends to reach it. The brace rocks gently with the stride instead of the arms swinging independently. Both grip points share the same transform during turns and squash. The carried shaft remains 27% longer and the ruby cap stays hidden in carry. The cape stays behind the arms. The existing twelve painted steps and their planted contacts are unchanged; the brace has smooth in-between motion.
 
-## Motion
+## The first hammer swing
 
-The run keeps 12 authored frames and its 24-tick cycle at full speed. The visual substep, softer carry response and cape interpolation keep the upper body from snapping between frames. Only the two airborne frames in each half-stride get extra lift (up to 1.6px); the contacts and collider do not move. Swing angle interpolation affects the drawing only. Existing crate/level behavior, attack timings, hitboxes and controls are not retimed. Keep the existing pose anchors and gact grip/fist coordinates when reimporting these paint-only revisions; the palette changed, so re-detecting fists from RGB can change the calculated centers.
+The first light hit is the existing crystal jab, with the hammer shouldered. The first actual hammer sweep previously drew a weapon pivot outside the painted fists. The sweep now uses the same centre, facing, and interpolated angle for the paired painted gauntlets and the weapon, with the fingers drawn over the shaft. No second hammer or afterimage is added. The overhead poses and attack reach, timings, collision and damage are not retimed.
 
 ## Verified
 
-- Built standalone release and debug HTML.
-- A 260-tick input replay in Chromium matched the original simulation and hitboxes, including movement, jump, combo, slam, health and ward state. No page errors.
-- Captured and reviewed game-renderer frames for right run, left run, punch/sweep/finisher and heavy slam. The split-screen preview is on a neutral background for readability. It is not footage from the user's Fold or a live deployment.
-- The all-sprite reel shows 144 source frames across 15 sheets. This branch does not wire in any additional NPCs, bosses, bird rescue behavior, or grapple mechanics.
-
-## Follow-up: the three-arm silhouette
-
-Based on Claude's main `0e0a341` hand-fit grip anchors, with Riff's recolored cells preserved. The painted body has exactly two gauntlets. Earlier revisions still let the hammer's ruby pommel show beside the front gauntlet, especially near the start of the run. The lower split cape also crowded the rear arm.
-
-- Shoulder carry crops out the ruby cap altogether and terminates the plain handle at the tracked fist, including mirrored/squeezed turns. The hammer head and collar keep their full scale; the full weapon remains visible in combat.
-- Running uses one trailing piece of cloth behind the far arm. It cannot cross forward at a turn. The cape remains long in slower poses.
-- Kept the cybernetic mask, ruby fists, all 28 frames, broad hammer, and eased run and combat motion. No changes to hitboxes, attacks, movement, or enemy logic.
-
-Verified all 12 poses in both directions, 144 carry renders without cap pixels, and one hammer in the sweep. A 260-tick scripted game replay matched current main for position, velocity, HP, wards, attack stages, enemy state, and discrete poses. Release and debug builds passed. Browser only, not the Android build.
-
-## Follow-up: running stride and hammer reach
-
-- The free cybernetic arm is split from the same painted run atlas at load time. Its shoulder, elbow and forearm counter-swing with the legs. The forearm comes forward at hip height, not straight back into the cape. The render-only arm interpolation does not alter the original twelve body/contact poses, mask, or foot placement.
-- In shoulder carry, the straight haft's head-to-hand span is 27% longer before pose transforms. The run's shallower carry angle puts the head farther back and the shaft through the gripping hand, with no exposed ruby cap. Full attack geometry, attack reach, timings and hammer head size are unchanged.
-- Verified 192 carry draws in both directions: one articulated arm, one painted hammer hand, and no pommel pixels. A 260-tick Chromium replay matched the prior build's simulation, attack phases and pose selection exactly. Built and reviewed the preview; this is not an installed Android build.
+- Chromium replay: 260 controlled game ticks, with positions, movement, health, wards, attack stages and authored body poses equal to the previous draft. No page errors.
+- 192 carry samples in both directions, sampled twice per simulation tick: the support fist stayed on the visible shaft and no carry drew pommel pixels.
+- 104 first-sweep samples in both directions, sampled twice per tick: exactly one weapon whose anchor and rotation matched the two-fist overlay.
+- Standalone release and debug builds. The comparison is from the game renderer, not Fold footage. No merge or native package at this stage.
