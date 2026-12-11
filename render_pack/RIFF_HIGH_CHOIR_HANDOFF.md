@@ -54,6 +54,11 @@ The **High Choir** is a self-contained orbital data center. Its first arena look
 
 Fight the concept: after Vesper lands the same kind of hit twice, show a frame building one finite, readable counter. Alternate tactics and punish the rebuild. No actual AI needs to run in the game and no invisible input reading. For the real ending, break the upgrade loop and release the captured voices; send warm-lit rescue capsules home. That's the bigger echo of the three little birds flying out of the Sovereign's cages.
 
+## Implementation notes for later
+
+- **First clue:** Edit the inscription beside the Nave waystone in place. Keep its tile `(10, 50)`, saved ID `lore@10,50`, and movement hint. Orren counts every normal lore stone and points to the nearest unread one. If the clue needs a new prop, leave it out of both systems. In a pinned logic check, reading the original first stone showed 1 of 15 and left Span locked. Adding an extra normal stone and marking it read showed 2 of 16 and unlocked Span. When this becomes playable, check that reading the clue alone still leaves Span locked and that an old save still recognizes the first stone.
+- **Fake victory:** Give `THE DEEP IS QUIET` its own banner and saveable launch transition. The existing win screen is a real end-of-level state and offers a way to erase the save and restart. Leave that state alone. On the new path, quitting or reloading before or after liftoff should resume without replaying the ground fight or showing any restart control as part of the fake-out.
+
 ## References and scope
 
 - [Simulated cavern](story/high_choir_simulated_cavern.jpg) and [orbital reveal](story/high_choir_orbital_reveal.jpg): the same boss room before and after the disguise drops. The rectangular nested frames are its silhouette. Keep them distinct from the Sovereign's wings.
