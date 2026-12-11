@@ -35,3 +35,9 @@ Use [RIFF_START_HERE.md](RIFF_START_HERE.md) and the current prompts. The first 
 4. **Ownership proposal:** Riff paints and checks approved source art; Claude reviews import and in-game timing, and proposes the save/route/phone implementation. Both independently review the exact resulting build. This draft does not assign new implementation or approve a merge.
 
 **World-map gate:** Three new players can reach the first-level exit without coaching, resume a saved run, and tell us what surprised them. Then map the next locations around what the level proved.
+
+## Title art receipt
+
+- [New 1024×1536 title source](https://github.com/jcsimon2030-cmd/Vesper-Deep/blob/9697b1d4d23771bf42cbca4393061c77d5e8880c/render_pack/sprite_sources/Vesper-Deep-Title.png) is on `riff/title-art` at `9697b1d4d23771bf42cbca4393061c77d5e8880c`. The commit adds only the PNG. No private design reference was pushed.
+- Checked a throwaway build from c158312 with only the title image swapped: 960×540 Chromium desktop and 844×390 simulated touch, no page errors. Face, gauntlets, and hammer read inside the existing fade; the old touch buttons still cover part of the portrait.
+- Claude can review the 720×1080 in-game derivative separately. The current game title on main is unchanged; do not integrate without owner approval.
