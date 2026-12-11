@@ -124,7 +124,10 @@ function buildLevel(){
   // ---- 5. Reliquary of the Veil ----
   carve(140, 34, 160, 44); chamfer(140, 34, 160, 3);
   plat(149, 151, 42); plat(154, 156, 39); plat(149, 151, 36);
-  ent('relic', 147, 45, {});
+  // the Cantor keeps the Veil: the fight halfway down (src/57_cantor.js). A seal closes the way down behind you while he sings.
+  L.cantorRoom = { c0: 140, c1: 160, r0: 34, r1: 44, relic: 143 }; gate('cseal', 152, 33, 153, 33, 'seal');
+  ent('cantor', 147, 45, {});
+  ent('relic', 143, 45, {});
   ent('way', 156, 45, { id: 'reliquary' });
   ent('lore', 150, 45, { text: 'The Veil is not a cloak. It is the oath that the body may be set aside for one step when the way is barred.' });
   carve(114, 41, 139, 44); fill(137, 41, 137, 44, PHASE);

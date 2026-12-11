@@ -34,7 +34,13 @@ const { chromium } = require('playwright');
   console.log('hymn gate open', await p.evaluate(()=>window.__g.L.gates.sq.open));
   await p.screenshot({path:__dirname+'/p_vault.png'});
   // relic
-  await tp(146.6,45); await p.waitForTimeout(3200); await log('relic');
+  // the Cantor keeps the Veil: drop into his room, see the fight start and the relic held, then let him go through the real kill path
+  await tp(152.6,45,'window.__g.hero.invuln=99999'); await p.waitForTimeout(2500); console.log('cantor', JSON.stringify(await p.evaluate(()=>{const g=window.__g,e=g.enemies.find(o=>o.type==="cantor"); return {fight:g.G.cfight, st:e.state, seal:g.L.gates.cseal.open};})));
+  await tp(143.6,45); await p.waitForTimeout(800); console.log('veil while he sings', await p.evaluate(()=>window.__g.hero.veil));
+  await p.waitForTimeout(4000); const cs=new Set(); for(let i=0;i<24;i++){ cs.add(await p.evaluate(()=>window.__g.enemies.find(o=>o.type==="cantor").state)); await p.waitForTimeout(400); } console.log('cantor states seen', [...cs].join(','));
+  await p.evaluate(()=>{const g=window.__g,e=g.enemies.find(o=>o.type==="cantor"); e.inv=false; g.gripBreak(e,true); g.hitEnemy(e,99,'heavy',g.hero.x);}); await p.waitForTimeout(3500);
+  console.log('cantor after', JSON.stringify(await p.evaluate(()=>{const g=window.__g,e=g.enemies.find(o=>o.type==="cantor"); return {fight:g.G.cfight, st:e.state, seal:g.L.gates.cseal.open, freed:g.G.freedN};})));
+  await tp(143.6,45); await p.waitForTimeout(3200); await log('relic');
   await p.screenshot({path:__dirname+'/p_reliq.png'});
   // veil dash through lattice at col 137 going west
   await tp(138.3,45,'window.__g.hero.face=-1'); await p.waitForTimeout(300); await p.keyboard.down('KeyA'); await p.keyboard.press('ShiftLeft'); await p.waitForTimeout(500); await p.keyboard.up('KeyA'); await log('after veil dash (from 138.3)');

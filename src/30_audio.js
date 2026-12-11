@@ -110,6 +110,8 @@ var SFX = {
   relic: function(){ [0, 3, 5, 7].forEach(function(s, i){ bellTone(SCALE[s] * 1, 0.16, 3); }); tone(110, 2.5, 'sine', 0.12, 220, 0, true); },
   rest: function(){ [0, 4, 7].forEach(function(s, i){ tone(SCALE[s], 1.4, 'sine', 0.08, 0, i * 0.2, true); }); },
   death: function(){ tone(196, 1.6, 'sawtooth', 0.16, 49); noise(1.2, 0.2, 1200, 'lowpass', 80); },
+  // the Cantor's voice: an old man's held note, a little under itself, the bell humming an octave up
+  hymn: function(i){ var f = [196, 233.1, 174.6, 261.6][i || 0]; tone(f, 1.2, 'triangle', 0.1, f * 0.985); tone(f * 1.005, 1.1, 'sawtooth', 0.025, f * 0.99); bellTone(f * 2, 0.08, 1.6); },
   toll: function(big){ bellTone(big ? 392 : 587.3, big ? 0.15 : 0.09, big ? 1.5 : 0.9); tone(big ? 784 : 1174.7, 0.12, 'triangle', 0.035, 0, 0, true); },
   purge: function(){ noise(0.5, 0.15, 5200, 'bandpass', 1400, 0, 2.2); for(var i = 0; i < 7; i++) tone(2600 - i * 240 + Math.random() * 120, 0.06, 'square', 0.026, 0, i * 0.045); bellTone(293.7, 0.14, 2.4); },
   snap: function(){ tone(1900 + Math.random() * 600, 0.05, 'square', 0.03, 600); noise(0.03, 0.05, 5200, 'highpass'); },
@@ -178,17 +180,17 @@ function musAnswer(tones){
 function musWant(){
   var w = 0, i, e, d, hx, hy;
   if(G.mode !== 'play' || hero.dead) return 0;
-  if(G.fight) return 1;
+  if(G.fight || G.cfight) return 1;
   hx = heroCX(); hy = heroCY();
   for(i = 0; i < enemies.length; i++){ e = enemies[i]; if(e.dead || e.dying || e.mite || e.state === 'patrol' || e.state === 'idle' || e.state === 'hang') continue; d = dist(e.x + e.w / 2, e.y + e.h / 2, hx, hy); if(d < 560) w = Math.max(w, d < 320 ? 1 : 0.6); }
   if(hero.invuln > 40) w = 1;
   return w;
 }
 function musStep(s, at){
-  var M = AU.mus, cs = s % 16, ci = (s >> 4) & 3, I = M.I, bs = G.fight && G.mode !== 'title' && boss && !boss.dead, R, ch, tones, i, n, d, arp;
+  var M = AU.mus, cs = s % 16, ci = (s >> 4) & 3, I = M.I, bs = (G.fight && G.mode !== 'title' && boss && !boss.dead) || (G.cfight && G.mode !== 'title'), R, ch, tones, i, n, d, arp;
   if(cs === 0){
     // a new chord: the key and the pace follow the region from here
-    R = bs ? { key: -2, bpm: boss.phase === 2 ? 118 : 104, prog: 4, th: 0 } : (MUS_REG[G.mode !== 'title' && G.region ? G.region.id : 'hollow'] || MUS_REG.hollow);
+    R = bs ? (G.cfight ? { key: 3, bpm: (cantorFoe() || {}).phase === 2 ? 112 : 96, prog: 4, th: 0 } : { key: -2, bpm: boss.phase === 2 ? 118 : 104, prog: 4, th: 0 }) : (MUS_REG[G.mode !== 'title' && G.region ? G.region.id : 'hollow'] || MUS_REG.hollow);
     M.key = R.key; M.bpm = R.bpm; M.prog = R.prog; M.th = R.th; M.k = 0;
   }
   d = 60 / M.bpm / 2; ch = MUS_PROG[M.prog][ci]; tones = [ch[0], ch[0] + (ch[1] ? 4 : 3), ch[0] + 7];

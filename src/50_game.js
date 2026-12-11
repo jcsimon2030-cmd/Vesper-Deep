@@ -32,7 +32,7 @@ function newGame(save){
   L = buildLevel();
   enemies = []; shots = []; parts = []; waves = []; rocks = []; ghosts = [];
   G.gotShard = new Uint8Array(L.shards.length); G.freed = {}; G.freedN = 0; G.birds = {}; G.birdsN = 0; G.elixirs = {}; G.cracks = []; G.loreSeen = {}; G.way = 'hollow'; G.morrow = 0; G.spent = 0; G.cape = 0; G.maps = {}; G.rue = 0; G.finds = {}; G.met = {};
-  G.time = 0; G.hits = 0; G.deaths = 0; G.bossDead = false; G.fight = false; G.sealOpen = false; G.won = false; G.shardCount = 0; G.freeze = 0; G.seq = 0;
+  G.time = 0; G.hits = 0; G.deaths = 0; G.bossDead = false; G.fight = false; G.cfight = false; G.sealOpen = false; G.won = false; G.shardCount = 0; G.freeze = 0; G.seq = 0;
   explored = new Uint8Array(Math.ceil(L.W / 4) * Math.ceil(L.H / 4));
   hero = makeHero(L.spawn.px, L.spawn.py);
   var h = hero;
@@ -65,11 +65,12 @@ function placeAtWay(id){
   hero.x = w.px + 40 - PW / 2; hero.y = w.py - PH; hero.vx = hero.vy = 0; hero.ox = hero.x; hero.oy = hero.y; hero.safeX = hero.x; hero.safeY = hero.y; hero.cape = null; hero.onGround = true;
 }
 function spawnEnemies(){
-  enemies = []; shots = []; waves = []; rocks = []; dustReset(); flown = []; G.tunedN = 0; G.freedShown = G.freedN; G.freedPulse = 0; G.birdTot = 0; G.birdsShown = G.birdsN; G.birdsPulse = 0;
+  enemies = []; shots = []; waves = []; rocks = []; dustReset(); flown = []; G.cfight = false; setGate(L, 'cseal', true); G.tunedN = 0; G.freedShown = G.freedN; G.freedPulse = 0; G.birdTot = 0; G.birdsShown = G.birdsN; G.birdsPulse = 0;
   L.ents.forEach(function(e){
     var o = null;
     if(e.type === 'slime'){ var b = e.big, room = true; for(var hc = -1; hc <= 1; hc++) for(var hr = 1; hr <= 2; hr++) if(solidAt(L, Math.floor(e.px / T) + hc, Math.floor((e.py - 4) / T) - hr)) room = false;
       o = { type: 'slime', w: room ? (b ? 40 : 36) : (b ? 50 : 34), h: room ? (b ? 120 : 104) : (b ? 36 : 26), hp: b ? 5 : 3, big: !!b, tall: room, state: 'patrol', dir: h2(e.c, e.r, 2) > 0.5 ? 1 : -1 }; o.x = e.px - o.w / 2; o.y = e.py - o.h; }
+    if(e.type === 'cantor') o = cantorMake(e);
     if(e.type === 'shrieker'){ o = { type: 'shrieker', w: 34, h: 24, hp: 2, state: 'hang', cool: 0 }; o.x = e.px - 17; o.y = e.py + 2; o.hx = o.x; o.hy = o.y; birdPlace(o, e); }
     if(e.type === 'sentinel'){ o = { type: 'sentinel', w: 76, h: 110, hp: 7, state: 'idle', dir: -1, guard: true }; o.x = e.px - 38; o.y = e.py - 110; }
     if(e.type === 'spitter'){ o = { type: 'spitter', w: 34, h: 30, hp: 2, state: 'idle', cool: 40, dir: 1 }; o.x = e.px - 17; o.y = e.py;
@@ -77,7 +78,9 @@ function spawnEnemies(){
       if(!o.ground) birdPlace(o, e); }
     if(!o) return;
     // the ones with someone in them are counted, and the ones already let go do not come back
-    o.sid = e.c + '_' + e.r; if(painted(o)){ G.tunedN++; if(G.freed[o.sid]) return; }
+    o.sid = e.c + '_' + e.r; if(o.type === 'cantor') L.cantorSid = o.sid;
+    // the Cantor, once let go, stays where he lay
+    if(painted(o)){ G.tunedN++; if(G.freed[o.sid]){ if(o.type !== 'cantor') return; o.dying = true; o.state = 'rest'; } }
     if(o.bird){ G.birdTot++; if(G.birds[o.sid]) return; }
     // never start inside the rock: a figure too tall for its alcove stoops to fit
     while(o.h > 40 && (o.type !== 'spitter' || o.ground) && boxInSolid(L, o)){ o.h -= 6; o.y += 6; o.stoop = (o.stoop || 0) + 6; }
@@ -111,7 +114,7 @@ function hurtHero(dmg, fromX, noKnock, src){
       // parry: a ward raised at the last moment turns the blow back, and breaks the grip of the dust in whatever threw it
       h.invuln = 30; hitstop(9); shake(6, h.face, 0); addRes(1); sfx('parry'); G.flash = Math.max(G.flash, 0.3); G.parries = (G.parries || 0) + 1; h.ward = Math.min(wardMax(), h.ward + 1); h.wardT = 0; h.parryT = 16;
       ring(gx, gy, 70, 'rgba(255,236,190,0.95)', 20); ring(gx, gy, 34, 'rgba(255,255,255,0.95)', 12); burst(gx, gy, 16, '#ffe9b0', 6, 'spark', 22, 3); part(gx, gy, 0, 0, 10, 70, '#fff6dc', 'star', 0);
-      if(src === boss) bossParried(); else if(src && !src.dead && !src.dying && src.type) gripBreak(src, true);
+      if(src === boss) bossParried(); else if(src && src.type === 'cantor') cantorParried(src); else if(src && !src.dead && !src.dying && src.type) gripBreak(src, true);
       toastOnce('parry', 'Turned. Its grip is broken: strike now, and one clean note lets it go.');
       return 'parry';
     }
@@ -420,17 +423,17 @@ function itemsTick(){
     e = items[i]; if(e.hitT > 0) e.hitT--;
     var near = Math.abs(e.px - cx) < 46 && Math.abs(e.py - 30 - cy) < 60;
     if(e.type === 'npc'){ if(npcTick(e)) talk = true; continue; }
-    if(e.type === 'lore' && !talk && Math.abs(e.px - cx) < 70 && Math.abs(e.py - 30 - cy) < 70){ G.lore = e; G.loreSeen[e.uid] = 1; }
+    if(e.type === 'lore' && !talk && !G.cfight && Math.abs(e.px - cx) < 70 && Math.abs(e.py - 30 - cy) < 70){ G.lore = e; G.loreSeen[e.uid] = 1; }
     else if(e.type === 'way'){
       if(near && G.way !== e.id){ G.way = e.id; writeSave(); }
-      if(near && h.onGround){ G.prompt = 'Down: rest at the waystone'; if(take('down') || (held.down && h.idleT > 6 && !e.rested)){ e.rested = true; h.hp = h.maxHp; G.way = e.id; spawnEnemies(); writeSave(); sfx('rest'); e.hitT = 60; toast('Rested. The cavern stirs again.'); ring(e.px, e.py - 40, 100, 'rgba(160,240,255,0.8)', 40); } }
+      if(near && h.onGround && !G.cfight){ G.prompt = 'Down: rest at the waystone'; if(take('down') || (held.down && h.idleT > 6 && !e.rested)){ e.rested = true; h.hp = h.maxHp; G.way = e.id; spawnEnemies(); writeSave(); sfx('rest'); e.hitT = 60; toast('Rested. The cavern stirs again.'); ring(e.px, e.py - 40, 100, 'rgba(160,240,255,0.8)', 40); } }
       else e.rested = false;
     }
     else if(e.type === 'elixir' && !e.got && near){
       e.got = true; G.elixirs[e.id] = 1; h.resMax = 6 + Object.keys(G.elixirs).length; h.res = h.resMax; sfx('heal'); sfx('relic');
       burst(e.px, e.py - 30, 24, '#ff5a6e', 6, 'glow', 50, 5, -0.02); banner('Crimson Elixir', 'Resonance deepens  ' + Object.keys(G.elixirs).length + ' of 5'); writeSave();
     }
-    else if(e.type === 'relic' && !e.got && near && h.onGround){
+    else if(e.type === 'relic' && !e.got && near && h.onGround && cantorDone()){
       e.got = true; h.veil = true; G.freeze = 150; sfx('relic'); G.flash = 1; shake(6, 0, 0);
       burst(e.px, e.py - 50, 50, '#d9b0ff', 8, 'glow', 80, 6, -0.02); banner('The Veil', 'Dash through veilglass. The barred ways are open to you.', 420); writeSave();
     }
@@ -480,6 +483,8 @@ function cameraTick(){
   var bt = G.fight ? null : birdCamTop(); if(bt != null) ty = Math.min(ty, Math.max(bt, h.y + h.h + 50 - VIEW_H));
   var x0 = 0, x1 = L.pxW - VIEW_W, y0 = 0, y1 = L.pxH - VIEW_H;
   if(G.fight){ x0 = ARENA.x0 - 40; x1 = ARENA.x1 + 40 - VIEW_W; y0 = y1 = FLOOR_Y + 62 - VIEW_H; }
+  // the Cantor's room is framed the same way whenever she is in it: in the fight, after it, and coming back
+  else if(G.cfight || (L.cantorRoom && (function(R){ return heroCX() > R.x0 && heroCX() < R.x1 && heroCY() > R.y0 && heroCY() < R.floor; })(cantorRoom()))){ var CR = cantorRoom(); x0 = CR.x0 - 24; x1 = Math.max(x0, CR.x1 + 24 - VIEW_W); y0 = CR.y0 - 40; y1 = CR.floor + 100 - VIEW_H; }
   tx = clamp(tx, x0, x1); ty = clamp(ty, y0, y1);
   cam.x = lerp(cam.x, tx, 0.12); cam.y = lerp(cam.y, ty, h.onGround ? 0.1 : 0.14);
   if(Math.abs(cam.x - tx) > 700 || Math.abs(cam.y - ty) > 500){ cam.x = tx; cam.y = ty; cam.px = tx; cam.py = ty; }

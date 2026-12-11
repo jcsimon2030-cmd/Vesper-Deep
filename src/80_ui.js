@@ -44,6 +44,7 @@ function drawHUD(t){
   if(!touchOn) txt('M  map', VIEW_W - 24, G.birdTot ? 117 : 100, 10, 'rgba(180,200,220,0.5)', 'right', '', 1);
   ctx.restore();
   if(G.showFps) txt(Math.round(G.fps) + ' fps', touchOn ? VIEW_W / 2 + 20 : VIEW_W - 24, VIEW_H - 12, 10, 'rgba(180,200,220,0.45)', 'right');
+  drawCantorBar();
   // boss bar
   if(G.fight && boss && boss.state !== 'sleep'){
     var bw = 520, bx = (VIEW_W - bw) / 2, by = VIEW_H - 44, fr = clamp(boss.shown / boss.maxHp, 0, 1);
@@ -69,7 +70,7 @@ function drawHUD(t){
   }
   // lore
   if(G.lore && G.mode === 'play'){
-    var nm = G.lore.name ? 20 : 0, lines = wrap(G.lore.text, 560, 15), ph = 30 + nm + lines.length * 21 + (G.lore.hint ? 26 : 0), py = VIEW_H - ph - (G.fight ? 70 : 26);
+    var nm = G.lore.name ? 20 : 0, lines = wrap(G.lore.text, 560, 15), ph = 30 + nm + lines.length * 21 + (G.lore.hint ? 26 : 0), py = VIEW_H - ph - (G.fight || G.cfight ? 70 : 26);
     ctx.fillStyle = 'rgba(5,8,18,0.82)'; ctx.fillRect(VIEW_W / 2 - 310, py, 620, ph); ctx.strokeStyle = 'rgba(150,230,255,0.45)'; ctx.lineWidth = 1; ctx.strokeRect(VIEW_W / 2 - 310.5, py + 0.5, 620, ph);
     if(nm) txt(G.lore.name.toUpperCase(), VIEW_W / 2, py + 22, 11, '#ffd9a0', 'center', 'bold', 3);
     for(i = 0; i < lines.length; i++) txt(lines[i], VIEW_W / 2, py + 28 + nm + i * 21, 15, '#e6f2ff', 'center', nm ? '' : 'italic');
@@ -236,7 +237,7 @@ function frame(now){
   render(G.t, dt, playing && G.hitstop <= 0 ? clamp(acc * 60, 0, 1) : 1);
 }
 function boot(){
-  resize(); loadArt(); loadSprites(); loadFoes(); loadBirds();
+  resize(); loadArt(); loadSprites(); loadFoes(); loadBirds(); loadCantor();
   var s = loadSave(); hasSave = !!s; newGame(s);
   hero.onGround = true; G.mode = 'title'; G.titleT = 0;
   requestAnimationFrame(frame);

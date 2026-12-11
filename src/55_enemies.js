@@ -2,6 +2,7 @@
 // The body that can be struck. The painted Tuned take it from the drawing on screen (the solid of the body in that frame, measured when the sheets are cut);
 // the birds are struck where their drawing is (src/77_birds.js), less the thin ends of the feathers.
 function foeBox(e){
+  if(e.type === 'cantor') return cantorBox(e);
   if(e.fi != null && e.fn && FOE[e.fn]){
     var F = FR[e.fn].f[e.fi], fk = e.fhh / FR[e.fn].hh, fcx = e.x + e.w / 2 + (e.fdx || 0), fby = e.y + e.h, fx0 = F[8] * fk, fx1 = F[10] * fk, fh = Math.max(24, -F[9] * fk);
     return { x: e.ffx > 0 ? fcx + fx0 : fcx - fx1, y: fby - fh, w: fx1 - fx0, h: fh };
@@ -17,6 +18,7 @@ function foeBox(e){
 function foeCore(e){ var b = e.type === 'shrieker' ? foeBox(e) : e, ix = Math.min(9, b.w * 0.2), iy = Math.min(12, b.h * 0.14); return { x: b.x + ix, y: b.y + iy, w: b.w - ix * 2, h: b.h - iy }; }
 // What its blow covers on the frames it lands (null between blows).
 function foeStrike(e){
+  if(e.type === 'cantor') return cantorStrike(e);
   var cx = e.x + e.w / 2;
   if(e.type === 'slime' && e.tall && e.state === 'lunge' && e.t >= 1 && e.t <= 11) { var rw = e.big ? 100 : 86; return e.dir > 0 ? { x: cx + 2, y: e.y + e.h * 0.08, w: rw, h: e.h * 0.86 } : { x: cx - 2 - rw, y: e.y + e.h * 0.08, w: rw, h: e.h * 0.86 }; }
   if(e.type === 'sentinel' && e.state === 'strike' && e.t >= 2 && e.t <= 8) return e.dir > 0 ? { x: cx + 8, y: e.y - 8, w: 100, h: e.h + 8 } : { x: cx - 108, y: e.y - 8, w: 100, h: e.h + 8 };
@@ -24,11 +26,12 @@ function foeStrike(e){
 }
 // ---------- grip: how hard the dust is holding on. Blows shake it, a turned blow (a parry) breaks it outright; with its grip broken the thing stands open,
 // and the next note goes clean through: the lesser ones are let go by it, a Warden takes it like three. ----------
-function lowTier(e){ return e.type !== 'sentinel' && e.type !== 'boss'; }
-function gripMax(e){ return e.type === 'boss' ? 10 : e.type === 'sentinel' ? 6 : e.mite ? 0 : e.big ? 5 : (e.type === 'slime' && e.tall ? 4 : 3); }
+function lowTier(e){ return e.type !== 'sentinel' && e.type !== 'boss' && e.type !== 'cantor'; }
+function gripMax(e){ return e.type === 'boss' ? 10 : e.type === 'cantor' ? 10 : e.type === 'sentinel' ? 6 : e.mite ? 0 : e.big ? 5 : (e.type === 'slime' && e.tall ? 4 : 3); }
 function gripAdd(e, v){
   if(e.dead || e.dying || !gripMax(e) || e.state === 'stagger') return;
   if(e.type === 'boss'){ if(e.inv || /^(sleep|intro|dying|rage|fell|stuck|grounded)$/.test(e.state)) return; e.grip = (e.grip || 0) + v * 0.5; e.gripT = 0; if(e.grip >= gripMax(e)) bossFell(); return; }
+  if(e.type === 'cantor'){ if(e.inv || /^(wait|intro|rage|die|rest)$/.test(e.state)) return; v *= 0.5; }
   e.grip = (e.grip || 0) + v; e.gripT = 0; if(e.grip >= gripMax(e)) gripBreak(e, false);
 }
 function gripBreak(e, parry){
@@ -48,11 +51,12 @@ function slipped(e){
   sfx('slip'); addRes(0.5); gripAdd(e, 2); G.slips = (G.slips || 0) + 1; part(heroCX(), heroCY(), 0, 0, 10, 50, '#c9d8ff', 'star', 0);
   toastOnce('slip', 'Through it. A dash taken through a blow wrong-foots whatever threw it.');
 }
-function painted(e){ return (e.type === 'slime' && e.tall) || (e.type === 'spitter' && e.ground) || e.type === 'sentinel'; }
+function painted(e){ return (e.type === 'slime' && e.tall) || (e.type === 'spitter' && e.ground) || e.type === 'sentinel' || e.type === 'cantor'; }
 // everything but the little mites goes down before it breaks: the walkers fold, the birds drop out of the air
 function falls(e){ return painted(e) || e.type === 'shrieker' || e.type === 'spitter'; }
 function hitEnemy(e, dmg, kind, fromX){
   if(e.dead || e.dying) return 'none';
+  if(e.type === 'cantor' && (e.inv || e.state === 'wait')) return 'none';
   var ecx = e.type === 'boss' ? e.x : e.x + e.w / 2, ecy = e.type === 'boss' ? e.y : e.y + e.h / 2;
   if(e.type === 'boss'){
     if(e.inv || e.state === 'sleep' || e.state === 'intro' || e.state === 'dying') return 'none';
@@ -66,7 +70,7 @@ function hitEnemy(e, dmg, kind, fromX){
   }
   // open: the note goes clean through
   var rip = e.type !== 'boss' && e.state === 'stagger' && !e.rip && kind !== 'bolt';
-  if(rip){ e.rip = true; dmg = e.type === 'sentinel' ? dmg + 3 : Math.max(dmg, e.hp); }
+  if(rip){ e.rip = true; dmg = e.type === 'sentinel' || e.type === 'cantor' ? dmg + 3 : Math.max(dmg, e.hp); }
   e.hp -= dmg; e.flash = 9; e.hitT = 14;
   var kdir = ecx < fromX ? -1 : 1; e.kdir = kdir;
   // struck: knocked back and out of whatever it was doing, for long enough to read
@@ -75,6 +79,7 @@ function hitEnemy(e, dmg, kind, fromX){
   if(e.type === 'shrieker' && !open){ e.state = 'rise'; e.t = 0; e.kvx = kdir * 5; e.cool = 70; }
   if(e.type === 'spitter' && !open){ e.state = e.ground ? 'hurt' : 'cool'; e.t = 0; e.cool = 60; }
   if(e.type === 'sentinel' && kind === 'heavy') e.kvx = kdir * 3;
+  if(e.type === 'cantor') cantorHurt(e, open, kind);
   // nothing is broken: the note goes in where the hammer met the shell and the dust is driven out of the far side
   var cp = dustHit(e, kind, dmg, fromX);
   burst(cp[0], cp[1], 4, '#fff1c8', 4, 'spark', 12, 3);
@@ -87,6 +92,7 @@ function hitEnemy(e, dmg, kind, fromX){
 }
 function killEnemy(e, atOnce){
   if(e.type === 'boss'){ e.state = 'dying'; e.t = 0; e.hp = 0; shots = []; rocks = []; waves = []; sfx('roar'); return; }
+  if(e.type === 'cantor'){ cantorDie(e); return; }
   // the Tuned with someone still in them do not break at all: they go down, the dust pours out of them and dies, and they get up
   if(painted(e)){ e.dying = true; e.state = 'die'; e.t = 0; e.vx = 0; e.kvx = (e.kdir || 0) * 4; e.guard = false; e.hp = 0; sfx('purge'); hitstop(6); addRes(0.25); dustPurge(e);
     if(e.sid && !G.freed[e.sid]){ G.freed[e.sid] = 1; G.freedN++; writeSave(); } return; }
@@ -121,6 +127,7 @@ function enemiesTick(){
   for(var i = enemies.length - 1; i >= 0; i--){
     var e = enemies[i];
     if(e.dead){ enemies.splice(i, 1); continue; }
+    if(e.type === 'cantor'){ cantorTick(e); continue; }
     var ecx = e.x + e.w / 2, ecy = e.y + e.h / 2, dx = hx - ecx, dy = hy - ecy, ad = Math.abs(dx), mv;
     if(e.dying){
       // let go: a painted one is rocked back a step and stays on its feet while the dust is driven out of it; the others fold up and break where they land
@@ -284,7 +291,7 @@ function shotsTick(){
   }
   for(i = waves.length - 1; i >= 0; i--){
     var w = waves[i]; w.x += w.dir * w.sp; w.life--;
-    if(G.frame % 2 === 0) part(w.x, w.y - rnd(0, w.h), -w.dir * rnd(0, 1), -rnd(0.5, 2), 18, 4, w.mine ? '#ff9ab0' : '#b48cff', 'spark', 0.1);
+    if(G.frame % 2 === 0) part(w.x, w.y - rnd(0, w.h), -w.dir * rnd(0, 1), -rnd(0.5, 2), 18, 4, w.mine ? '#ff9ab0' : w.cantor ? '#c8fff0' : '#b48cff', 'spark', 0.1);
     var dead = w.life <= 0 || solidAt(L, Math.floor(w.x / T), Math.floor((w.y - 10) / T));
     if(!dead && !w.mine && Math.abs(heroCX() - w.x) < 22 && h.y + h.h > w.y - w.h && h.y + h.h <= w.y + 6) hurtHero(1, w.x);
     if(dead) waves.splice(i, 1);

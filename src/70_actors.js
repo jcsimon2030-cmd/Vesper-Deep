@@ -234,6 +234,7 @@ function drawEnemies(t){
   for(var i = 0; i < enemies.length; i++){
     var e = enemies[i], cx = e.x + e.w / 2, by = e.y + e.h;
     if(cx < RX - 120 || cx > RX + VIEW_W + 120 || by < RY - 120 || e.y > RY + VIEW_H + 120) continue;
+    if(e.type === 'cantor'){ drawCantor(e, t); drawCantorRing(e); drawDustOn(e, t); drawGrip(e, cx, t); continue; }
     var bird = e.bird && BIRDA, ks = bird ? 1 : e.type === 'slime' ? (e.tall && FOE.tender ? 1 : e.mite ? 1.2 : 1.4) : e.type === 'shrieker' ? 1.45 : e.type === 'sentinel' ? (FOE.warden ? 1 : 1.0) : (e.ground && FOE.courier ? 1 : 1.3), py = bird ? e.y + e.h / 2 : e.type === 'spitter' ? e.y : (e.type === 'shrieker' ? e.y + e.h / 2 : by), fl = e.flash > 0 ? 1 : 0;
     ctx.save(); ctx.translate(cx + (fl ? rnd(-2.5, 2.5) : 0), py); ctx.scale(ks * (1 + fl * 0.08), ks * (1 - fl * 0.06)); ctx.translate(-cx, -py);
     if(e.dying && !painted(e)){ var dcy = e.y + e.h / 2; ctx.translate(cx, dcy); ctx.rotate((e.kdir || 1) * (e.bird === 'elite' ? Math.min(e.t, 40) * 0.012 : Math.min(e.t, 44) * 0.11)); ctx.translate(-cx, -dcy); ctx.globalAlpha = 0.9; }
@@ -422,9 +423,13 @@ function drawItems(t){
       case 'relic':
         poly([x - 22, y, x - 16, y - 10, x + 16, y - 10, x + 22, y], '#30264e', 2); poly([x - 12, y - 10, x - 9, y - 30, x + 9, y - 30, x + 12, y - 10], '#46387a', 2);
         if(!e.got){
+          // while the Cantor holds the note the Veil is held in it: dim, and bound in his teal
+          var held = !cantorDone(), ga0 = ctx.globalAlpha; if(held) ctx.globalAlpha = ga0 * 0.4;
           var ry = y - 62 + Math.sin(t * 1.8) * 5; glowAt('violet', x, ry, 190, 0.7); addLight(x, ry, 260, 1);
           ctx.save(); ctx.translate(x, ry); ctx.rotate(t * 0.6); ctx.strokeStyle = '#e8d8ff'; ctx.lineWidth = 2; ctx.strokeRect(-13, -13, 26, 26); ctx.rotate(-t * 1.2); ctx.strokeStyle = '#b48cff'; ctx.strokeRect(-9, -9, 18, 18); ctx.restore();
           poly([x, ry - 9, x + 6, ry, x, ry + 9, x - 6, ry], '#f6f0ff', 1.4);
+          ctx.globalAlpha = ga0;
+          if(held){ ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = 'rgba(140,250,225,' + (0.45 + 0.2 * Math.sin(t * 3)) + ')'; ctx.lineWidth = 2; for(var hk = 0; hk < 3; hk++){ ctx.beginPath(); ctx.ellipse(x, ry, 24 + hk * 3, 8, hk * 1.05 + t * 0.4, 0, 6.283); ctx.stroke(); } ctx.restore(); }
         } break;
       case 'bell':
         var big = e.heavy, col = big ? ['#ffe9a8', '#c8902c'] : [shadeColor(TONE_COL[e.tone === 2 ? 0 : 2], 0.5), TONE_COL[e.tone === 2 ? 0 : 2]], bh = big ? 84 : 62;
@@ -483,8 +488,9 @@ function drawProjectiles(t){
   }
   for(i = 0; i < waves.length; i++){
     var w = waves[i], hh = w.h * Math.min(1, w.life / 8);
+    if(w.cantor){ drawCantorWave(w); continue; }
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
-    var gr = ctx.createLinearGradient(0, w.y - hh, 0, w.y); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(1, w.mine ? 'rgba(255,110,140,0.9)' : 'rgba(180,130,255,0.95)');
+    var gr = ctx.createLinearGradient(0, w.y - hh, 0, w.y); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(1, w.mine ? 'rgba(255,110,140,0.9)' : w.cantor ? 'rgba(130,245,220,0.95)' : 'rgba(180,130,255,0.95)');
     ctx.fillStyle = gr; ctx.beginPath(); ctx.moveTo(w.x - w.dir * 26, w.y); ctx.quadraticCurveTo(w.x + w.dir * 4, w.y - hh * 0.5, w.x + w.dir * 8, w.y - hh); ctx.quadraticCurveTo(w.x + w.dir * 16, w.y - hh * 0.4, w.x + w.dir * 14, w.y); ctx.closePath(); ctx.fill(); ctx.restore();
     if(!w.mine) addLight(w.x, w.y - 20, 100, 0.6);
   }
