@@ -189,7 +189,7 @@ function render(t, dt, al){
   ctx.setTransform(RS, 0, 0, RS, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
   drawBackground(t, dt);
   ctx.save(); ctx.translate(-RX, -RY);
-  ctx.globalAlpha = 0.62; drawDecor(t, 0); ctx.globalAlpha = 1; drawTerrain(t); drawDecor(t, 1); drawDrips(t); drawGates(t); drawItems(t); drawFreed(t); drawEnemies(t); drawFlown(t); drawShards(); drawBoss(t); drawGhosts(); drawHero(t, al); drawMorrow(t); drawProjectiles(t); drawParticles(); drawDust(t); drawDecor(t, 2); if(G.boxes) drawBoxes();
+  ctx.globalAlpha = 0.62; drawDecor(t, 0); ctx.globalAlpha = 1; drawTerrain(t); drawDecor(t, 1); drawDrips(t); drawGates(t); drawItems(t); drawFreed(t); drawEnemies(t); drawFlown(t); drawShards(); drawSovCages(t); drawBoss(t); drawSovAttacks(t); drawGhosts(); drawHero(t, al); drawMorrow(t); drawProjectiles(t); drawParticles(); drawDust(t); drawDecor(t, 2); if(G.boxes) drawBoxes();
   ctx.restore();
   drawLeaves(t, dt, false); drawSpores(t); drawLight(); drawForeground(); drawLeaves(t, dt, true);
   if(G.flash > 0){ ctx.fillStyle = 'rgba(255,255,255,' + (G.flash * 0.7).toFixed(3) + ')'; ctx.fillRect(0, 0, VIEW_W, VIEW_H); }
