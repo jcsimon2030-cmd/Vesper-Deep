@@ -1,10 +1,87 @@
 // ---------- painted sprites: hero key frames, hammer, the two cave creatures, title art ----------
 var META = @@META@@, ATL = {}, FLASHC = {}, GHOSTC = {}, HAMMER = { img: null }, TITLEART = null, LOGO = null, HERO_SC = 96 / 260;
 function silhouetteOf(src, color){ var c = mk(src.width, src.height), g = c.getContext('2d'); g.drawImage(src, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = color; g.fillRect(0, 0, c.width, c.height); return c; }
+// Keep the painted mask, feet, torso and hammer hand. Separate only the spare
+// arm so it can counter-swing at render time rather than trail like a wing.
+var RUN_LIMB = null;
+var RUN_ARM_CUTS = [
+  [[104,118,112,117,116,126,112,144,110,161,101,165,89,173,74,175,68,151,84,130], 109,123],
+  [[106,119,115,117,119,125,115,151,119,173,108,182,76,182,77,150,90,133], 111,123],
+  [[104,119,113,117,116,123,114,147,117,172,110,180,76,180,75,150,88,134], 109,123],
+  [[103,119,112,114,117,122,114,138,108,152,109,170,101,177,67,177,66,149,82,132], 109,121],
+  [[111,111,114,120,112,130,100,135,96,149,86,158,56,157,55,131,65,118,90,113], 109,117],
+  [[97,109,109,111,110,121,90,122,87,146,76,153,47,153,45,127,56,115,80,112], 105,116],
+  [[99,109,111,111,109,121,89,124,90,140,77,154,43,151,43,124,54,115,70,112], 106,116],
+  [[96,106,111,110,106,118,90,121,84,139,79,151,40,154,39,123,52,110,70,108], 104,115],
+  [[98,106,112,110,110,118,94,121,94,144,80,156,43,157,42,126,53,112,74,108], 106,114],
+  [[110,112,117,122,115,132,102,138,104,150,95,163,62,163,61,136,79,119,97,115], 111,119],
+  [[108,115,116,114,119,123,115,140,111,153,100,169,67,165,65,141,87,123], 112,120],
+  [[111,117,120,117,122,125,116,141,110,158,103,171,89,160,78,157,72,157,68,143,81,130,98,123], 114,123]
+];
+function runArmPath(g, poly){
+  g.beginPath(); g.moveTo(poly[0], poly[1]);
+  for(var i = 2; i < poly.length; i += 2) g.lineTo(poly[i], poly[i + 1]);
+  g.closePath();
+}
+function splitRunArm(src, m){
+  if(m.w !== 254 || m.h !== 256 || m.n !== RUN_ARM_CUTS.length) return src;
+  var arm = mk(52, 66), ag = arm.getContext('2d');
+  // Forearm, gold wrist and the ruby fist reuse the actual painted art.
+  ag.translate(-72, -121);
+  runArmPath(ag, [109,122,117,126,114,139,109,149,117,157,118,171,111,180,87,183,77,175,77,154,84,142,98,131]); ag.clip();
+  ag.drawImage(src, -m.w, 0);
+  var atlas = mk(src.width, src.height), g = atlas.getContext('2d');
+  g.drawImage(src, 0, 0); g.globalCompositeOperation = 'destination-out';
+  RUN_ARM_CUTS.forEach(function(p, i){ for(var row = 0; row < 2; row++){
+    g.save(); g.translate(i * m.w, row * m.h); runArmPath(g, p[0]); g.fill(); g.restore();
+  } });
+  // The first pose overlaps his boot. Cut the leftover ruby pixels without
+  // eating into the neutral boot silhouette underneath that overlap.
+  for(var row = 0; row < 2; row++){
+    var cy = row * m.h + 157, edge = g.getImageData(76, cy, 40, 26), px = edge.data;
+    for(var b = 0; b < px.length; b += 4) if(px[b] > 55 && px[b] > 1.55 * px[b + 1] && px[b] > 1.19 * px[b + 2]) px[b + 3] = 0;
+    g.putImageData(edge, 76, cy);
+  }
+  RUN_LIMB = { art: arm, flash: silhouetteOf(arm, '#ffffff') };
+  return atlas;
+}
+function runArmPoints(phase){
+  var n = RUN_ARM_CUTS.length, k = ((phase / 6.2832 % 1 + 1) % 1) * n, j = Math.floor(k), a = RUN_ARM_CUTS[j], b = RUN_ARM_CUTS[(j + 1) % n], f = k - j;
+  var x = lerp(a[1], b[1], f), y = lerp(a[2], b[2], f);
+  // The free arm advances with the opposite leg; its wrist stays in front of
+  // the elbow. The elbow flexes more on the forward drive and opens on return.
+  var s = Math.cos(phase + 0.30), upper = 1.61 - s * 0.56, fore = 0.41 - s * 0.27;
+  return { x:x, y:y, ex:x + Math.cos(upper) * 41, ey:y + Math.sin(upper) * 41, fore:fore, upper:upper };
+}
+function runPlate(x, y, w, h, r){
+  ctx.beginPath(); ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r); ctx.lineTo(x + w, y + h - r);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h); ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r); ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y); ctx.closePath();
+}
+function drawRunArm(p, hx, fy, fxs, sx, sy, rot, flash, upperArm){
+  if(!p) return;
+  var m = META.grun;
+  ctx.save(); ctx.translate(hx, fy); ctx.rotate(rot); ctx.scale(fxs * sx * HERO_SC, sy * HERO_SC); ctx.translate(-m.ax, -m.ay);
+  if(upperArm){
+    ctx.translate(p.x, p.y); ctx.rotate(p.upper);
+    ctx.fillStyle = flash ? '#fff' : '#211b2a'; ctx.strokeStyle = flash ? '#fff' : '#16101e'; ctx.lineWidth = 2;
+    runPlate(-5,-10,53,20,8); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = flash ? '#fff' : '#a79274'; runPlate(4,-9,19,18,4); ctx.fill(); ctx.stroke();
+    if(!flash){ ctx.fillStyle='#d7bd90'; runPlate(5,-7,15,4,2); ctx.fill(); }
+    ctx.fillStyle = flash ? '#fff' : '#5b4b45'; ctx.beginPath(); ctx.arc(41,0,8.5,0,6.2832); ctx.fill(); ctx.stroke();
+  } else {
+    ctx.translate(p.ex, p.ey);
+    ctx.rotate(p.fore - Math.atan2(20,-13)); ctx.scale(1.04,1.04);
+    ctx.drawImage(flash ? RUN_LIMB.flash : RUN_LIMB.art, -(108-72), -(135-121));
+  }
+  ctx.restore();
+}
 function loadSprites(){
   [['grun', '@@ART:grun@@'], ['gpose', '@@ART:gpose@@'], ['gact', '@@ART:gact@@'], ['foes', '@@ART:foes@@']].forEach(function(d){
     var img = new Image();
-    img.onload = function(){ try{ var c = mk(img.naturalWidth, img.naturalHeight); c.getContext('2d').drawImage(img, 0, 0); FLASHC[d[0]] = silhouetteOf(c, '#ffffff'); if(d[0] === 'gact') GHOSTC.gact = silhouetteOf(c, '#b890ff'); ATL[d[0]] = c; }catch(e){} };
+    img.onload = function(){ try{ var c = mk(img.naturalWidth, img.naturalHeight); c.getContext('2d').drawImage(img, 0, 0); if(d[0] === 'grun') c = splitRunArm(c, META.grun); FLASHC[d[0]] = silhouetteOf(c, '#ffffff'); if(d[0] === 'gact') GHOSTC.gact = silhouetteOf(c, '#b890ff'); ATL[d[0]] = c; }catch(e){} };
     img.src = d[1];
   });
   var im = new Image(); im.onload = function(){ HAMMER.img = im; }; im.src = '@@ART:hammer@@';
@@ -316,16 +393,20 @@ function drawHero(t, al){
   var pp = !f.ham && cm.prop && cm.prop[f.i];
   if(pp){
     var carry = !!pp[6], rock = lerp(HV.prevHy == null ? HV.hy : HV.prevHy, HV.hy, dt);
-    var pa = pp[2] - (carry ? rock / (f.run ? 225 : 145) : 0);
+    var setAngle = f.run ? 0.59 : pp[2];
+    var pa = setAngle - (carry ? rock / (f.run ? 225 : 145) : 0);
+    // Lengthen the carry from the fist back, not beyond the gripping hand.
+    var carryReach = pp[3] * (carry ? 1.27 : 1);
     var pgx = pp[0] + Math.cos(pp[2]) * pp[3], pgy = pp[1] + Math.sin(pp[2]) * pp[3];
-    hmp = cellPt(cm, pgx - Math.cos(pa) * pp[3], pgy - Math.sin(pa) * pp[3], hx, fy, fxs, sx, sy, rot);
+    hmp = cellPt(cm, pgx - Math.cos(pa) * carryReach, pgy - Math.sin(pa) * carryReach, hx, fy, fxs, sx, sy, rot);
     var grip = cellPt(cm, pgx, pgy, hx, fy, fxs, sx, sy, rot);
     var gx = grip[0] - hmp[0], gy = grip[1] - hmp[1], reach = Math.hypot(gx, gy);
     hma = Math.atan2(gy, gx * fs);
     var propScale = reach / Math.max(1, pp[3]);
     // A pose without a visible grip (dash / wall slide) keeps the shaft behind the body only.
     var tucked = carry && pp[5] >= pp[4];
-    prop = { tail: carry ? reach : pp[4] * propScale, from: tucked ? reach : pp[5] * propScale, carry: carry };
+    var from = f.run ? reach * 0.72 : pp[5] * propScale;
+    prop = { tail: carry ? reach : pp[4] * propScale, from: tucked ? reach : from, carry: carry };
     if(prop.from > 0) drawPropHammer(hmp[0], hmp[1], hma, fs, prop.tail, 0, carry); hm = null;
   }
   if(hm){
@@ -333,8 +414,13 @@ function drawHero(t, al){
     else { var hdl = -HV.hy / 60, hb = HAMBACK / HERO_SC; hmp = cellPt(cm, hm[0] - Math.cos(hm[2] + hdl) * hb, hm[1] - Math.sin(hm[2] + hdl) * hb, hx, fy, fs, sx, sy, rot); hma = hm[2] + hdl + rot * fs;
       drawBigHammer(hmp[0], hmp[1], hma, fs, HAMBACK + 7); }
   }
+  var arm = f.run && RUN_LIMB ? runArmPoints(runP) : null;
+  drawRunArm(arm, hx, fy, fxs, sx, sy, rot, flash, true);
   drawCell(f.s, f.i, hx, fy, HERO_SC, fxs, { sx: sx, sy: sy, rot: rot, canvas: flash ? FLASHC[f.s] : undefined });
   if(prop){ if(prop.from < prop.tail) drawPropHammer(hmp[0], hmp[1], hma, fs, prop.tail, prop.from, prop.carry); drawCell(f.s, f.i, hx, fy, HERO_SC, fxs, { sx: sx, sy: sy, rot: rot, row: 1, canvas: flash ? FLASHC[f.s] : undefined }); }
+  // The near edge of the bent forearm can cross the hip; its shoulder
+  // attachment stays behind the painted mantle and the carried hammer hand.
+  drawRunArm(arm, hx, fy, fxs, sx, sy, rot, flash, false);
   if(f.ham){
     // One readable hammer silhouette. The drawn swing arc supplies the trail, not extra hammers.
     var swingRender = f.ham[2];

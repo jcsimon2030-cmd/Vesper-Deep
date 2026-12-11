@@ -26,3 +26,9 @@ Based on Claude's main `0e0a341` hand-fit grip anchors, with Riff's recolored ce
 - Kept the cybernetic mask, ruby fists, all 28 frames, broad hammer, and eased run and combat motion. No changes to hitboxes, attacks, movement, or enemy logic.
 
 Verified all 12 poses in both directions, 144 carry renders without cap pixels, and one hammer in the sweep. A 260-tick scripted game replay matched current main for position, velocity, HP, wards, attack stages, enemy state, and discrete poses. Release and debug builds passed. Browser only, not the Android build.
+
+## Follow-up: running stride and hammer reach
+
+- The free cybernetic arm is split from the same painted run atlas at load time. Its shoulder, elbow and forearm counter-swing with the legs. The forearm comes forward at hip height, not straight back into the cape. The render-only arm interpolation does not alter the original twelve body/contact poses, mask, or foot placement.
+- In shoulder carry, the straight haft's head-to-hand span is 27% longer before pose transforms. The run's shallower carry angle puts the head farther back and the shaft through the gripping hand, with no exposed ruby cap. Full attack geometry, attack reach, timings and hammer head size are unchanged.
+- Verified 192 carry draws in both directions: one articulated arm, one painted hammer hand, and no pommel pixels. A 260-tick Chromium replay matched the prior build's simulation, attack phases and pose selection exactly. Built and reviewed the preview; this is not an installed Android build.
