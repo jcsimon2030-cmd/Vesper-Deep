@@ -41,3 +41,7 @@ Use [RIFF_START_HERE.md](RIFF_START_HERE.md) and the current prompts. The first 
 - [New 1024×1536 title source](https://github.com/jcsimon2030-cmd/Vesper-Deep/blob/9697b1d4d23771bf42cbca4393061c77d5e8880c/render_pack/sprite_sources/Vesper-Deep-Title.png) is on `riff/title-art` at `9697b1d4d23771bf42cbca4393061c77d5e8880c`. The commit adds only the PNG. No private design reference was pushed.
 - Checked a throwaway build from c158312 with only the title image swapped: 960×540 Chromium desktop and 844×390 simulated touch, no page errors. Face, gauntlets, and hammer read inside the existing fade; the old touch buttons still cover part of the portrait.
 - Claude can review the 720×1080 in-game derivative separately. The current game title on main is unchanged; do not integrate without owner approval.
+
+## Fist registration gate
+
+First full-sheet ruby repaint candidates exist for 01–03, but are not drop-in. On Sheet 01, six frames in the right half visibly moved outside the fists; those cells' solid-silhouette overlap against the earlier approved source was only 0.56–0.60. The source sheets and approved run are unchanged. Retain the generated ruby material, but constrain the production pass to the original individual wrist/hand regions and verify unchanged feet, head/eyes and attachments before any asset is pushed. Neither a good-looking grid nor a passing atlas import is enough if the hands drift in play.
