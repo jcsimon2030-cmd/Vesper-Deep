@@ -482,8 +482,12 @@ function drawItems(t){
 function drawProjectiles(t){
   var i;
   for(i = 0; i < shots.length; i++){
-    var s = shots[i]; glowAt(s.refl ? 'red' : 'violet', s.x, s.y, s.r * 6, 0.8); addLight(s.x, s.y, 90, 0.6);
-    if(s.kind === 'shard'){ var a = Math.atan2(s.vy, s.vx); ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(a); poly([12, 0, 0, 5, -10, 0, 0, -5], s.refl ? '#ffb0c0' : '#c9a0ff', 1.3); ctx.restore(); }
+    var s = shots[i]; glowAt(s.kind==='sovereignLance' ? 'gold' : s.refl ? 'red' : 'violet', s.x, s.y, s.r * 6, 0.8); addLight(s.x, s.y, 90, 0.6);
+    if(s.kind === 'sovereignLance'){
+      ctx.save();ctx.translate(s.x,s.y);ctx.rotate(Math.atan2(s.vy,s.vx));
+      poly([17,0,0,9,-24,0,0,-9],s.refl?'#fff6c9':'#ffd281',2);
+      poly([16,0,0,3,-10,0,0,-3],'#fff7dc',0);ctx.restore();
+    } else if(s.kind === 'shard'){ var a = Math.atan2(s.vy, s.vx); ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(a); poly([12, 0, 0, 5, -10, 0, 0, -5], s.refl ? '#ffb0c0' : '#c9a0ff', 1.3); ctx.restore(); }
     else { ctx.fillStyle = s.refl ? '#ffd0d8' : '#f0d8ff'; ctx.beginPath(); ctx.arc(s.x, s.y, s.r * 0.7, 0, 6.283); ctx.fill(); }
   }
   for(i = 0; i < waves.length; i++){

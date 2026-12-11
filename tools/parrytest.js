@@ -37,10 +37,11 @@ const { chromium } = require('playwright'); const out = process.argv[2] || '';
   await E(()=>{ window.__e.x-=9000; }); await step(60); s=await st(); ok(s.guardT===0,'a broken ward cannot be raised'); await step(40); s=await st(); ok(s.ward>=1&&s.guardT>0,'it grows back a facet at a time ('+s.ward+')'); await hold('guard',false);
 
   // 3. a Warden's strike goes through a held ward, breaks it, and still lands for half
-  await fresh(); info=await place('warden',80,{state:'tell',t:0}); ok(info,'warden found'); await hold('guard',true); s=await until('strike',9,80); await hold('guard',false); s=await st();
+  await fresh(); info=await place('warden',80,{state:'tell',t:0,moveId:'slam'}); ok(info,'warden found'); await hold('guard',true); s=await until('strike',9,80); await hold('guard',false); s=await st();
   ok(s.hits===1&&s.ward===0&&s.gb>0,'a heavy blow breaks a held ward and lands ('+s.hits+' hit, ward '+s.ward+')'); const lost=await E(()=>window.__g.hero.maxHp-window.__g.hero.hp); ok(lost===1,'for half ('+lost+')');
   // 4. turned at the last moment instead: his shield is down and he kneels; the next note counts for three more
-  await fresh(); info=await place('warden',80,{state:'tell',t:0}); s=await until('tell',33); await hold('guard',true); s=await until('stagger',0,30); await hold('guard',false);
+  // (the slam winds up for 42 ticks since Riff's encounter pass: the ward goes up 3 ticks before it ends)
+  await fresh(); info=await place('warden',80,{state:'tell',t:0,moveId:'slam'}); s=await until('tell',39); await hold('guard',true); s=await until('stagger',0,30); await hold('guard',false);
   ok(s.es==='stagger'&&!s.guard&&s.hits===0,'his strike turned: shield down, kneeling ('+s.es+')'); const whp=s.ehp;
   await E(()=>{ const g=window.__g,h=g.hero,e=window.__e; h.x=e.x+e.w/2-84-h.w/2; h.face=1; h.knockVX=0; }); await hold('attack',true); await step(2); await hold('attack',false); await step(12); s=await st();
   ok(whp-s.ehp===4&&s.rip===1,'the note through an open Warden counts for four ('+(whp-s.ehp)+')');

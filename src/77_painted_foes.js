@@ -85,7 +85,7 @@ function tenderFrame(e, t, o){
     foeDeath(e, o);
     o.rot = -0.07 * (1 - clamp(e.t / 16, 0, 1)); return 10;
   }
-  if(st === 'tell'){ if(e.t > 20) o.dx = (e.t % 2 ? 1 : -1); return e.t < 9 ? 5 : 6; }
+  if(st === 'tell'){ if(e.t > 20) o.dx = (e.t % 2 ? 1 : -1); return e.t < (e.moveId === 'stomp' ? 22 : 9) ? 5 : 6; }
   if(st === 'lunge'){ o.rot = e.vy < 0 ? -0.05 : 0.05; o.dx = -e.dir * 20; return e.t < 4 ? 7 : 8; }
   if(st === 'recover'){ o.dx = e.t < 10 ? -e.dir * 20 : (e.t < 34 ? -e.dir * 10 : 0); return e.t < 10 ? 8 : (e.t < 34 ? 9 : 4); }
   if(st === 'stagger'){ o.rot = 0.035 * Math.sin(e.t * 0.19); return 9; }
@@ -98,7 +98,11 @@ function drawTender(e, cx, by, t){
   var d = e.dir < 0 ? -1 : 1, st = e.state, hh = e.big ? 132 : 114, k = hh / 114, o = { rot: 0, sx: 1, sy: 1, dx: 0, dy: 0, white: 0, dim: 1 }, i = tenderFrame(e, t, o), u, a, p;
   foePop(e, i, o, st === 'lunge' || st === 'tell' ? 0.05 : 0.025, 'tender', hh, d);
   if(e.stoop) o.sy = Math.min(o.sy, 1 - e.stoop / hh);
-  if(st === 'tell' && !e.dying){ u = clamp(e.t / 28, 0, 1); o.white = (0.14 + 0.14 * Math.sin(e.t * 0.9)) * u; }
+  if(st === 'tell' && !e.dying){
+    var stomp=e.moveId==='stomp';u=clamp(e.t/(stomp?ENEMY_MOVES.stomp.tell:ENEMY_MOVES.lunge.tell),0,1);
+    o.white=(0.14+0.14*Math.sin(e.t*0.9))*u;
+    if(stomp){ foeGroundTell(cx,by,-1,75,'rgba(255,102,134,',u); foeGroundTell(cx,by,1,75,'rgba(255,102,134,',u); }
+  }
   if(e.onGround !== false) foeShadow(cx, e.y + e.h, i === 11 ? 34 : (i === 7 || i === 8 ? 30 : 20));
   // the cut itself: a crescent along the path the blade takes between the three drawings
   if(st === 'lunge' && e.t <= 10 && !e.dying){
@@ -123,7 +127,8 @@ function drawTender(e, cx, by, t){
 function courierFrame(e, t, o){
   var st = e.state, bk = foeShove(e, e.dir < 0 ? -1 : 1), aim, u;
   if(e.dying){ foeDeath(e, o); if(e.t < 12){ o.rot = -0.05 * (1 - e.t / 12); return 8; } return 0; }
-  aim = clamp(Math.atan2(heroCY() - (e.y + e.h - 62), Math.max(60, Math.abs(heroCX() - (e.x + e.w / 2)))), -0.6, 0.6) * 0.4;
+  aim = clamp(Math.atan2((e.aimLocked ? e.aimY : heroCY()) - (e.y + e.h - 62), Math.max(60, Math.abs((e.aimLocked ? e.aimX : heroCX()) - (e.x + e.w / 2)))), -0.6, 0.6) * 0.4;
+  if(st === 'retreat'){o.rot=-0.045;return e.t % 12 < 6 ? 0 : 1;}
   if(st === 'charge'){
     if(e.t < 5) return 2; if(e.t < 13) return 3;
     o.rot = aim; if(e.t > 40) o.dx = (e.t % 2 ? 0.7 : -0.7); return 4;
@@ -141,6 +146,7 @@ function drawCourier(e, cx, by, t){
   if(ch > 0.55 && !e.dying) o.white = (ch - 0.55) * 0.9 * (0.6 + 0.4 * Math.sin(e.t * 1.2));
   foeShadow(cx, by, i === 11 ? 40 : 26); foeBody(e, 'courier', i, cx, by, hh, fx, o);
   m = foePoint('courier', i, cx, by, hh, fx, o);
+  var muzzle = shotMuzzle(e); enemyAimLine(e,muzzle[0],muzzle[1],340);
   if(!e.dying && m){
     if(st === 'charge' && i === 4){ glowAt('teal', m[0], m[1], 40 + ch * 110, 0.4 + ch * 0.6); ctx.fillStyle = '#eafff8'; ctx.beginPath(); ctx.arc(m[0], m[1], 2 + ch * 6, 0, 6.283); ctx.fill(); addLight(m[0], m[1], 130 * ch, 0.6); }
     else if(st === 'cool' && e.t < 8){ glowAt('white', m[0], m[1], 150 * (1 - e.t / 8), 0.9 * (1 - e.t / 8)); addLight(m[0], m[1], 160, 0.7 * (1 - e.t / 8)); }
@@ -158,7 +164,10 @@ function wardenFrame(e, t, o){
   var st = e.state, bk = foeShove(e, e.dir < 0 ? 1 : -1), u;
   if(e.dying){ foeDeath(e, o); o.rot = 0.04 * (1 - clamp(e.t / 14, 0, 1)); return 10; }
   if(st === 'stagger'){ if(e.t > 140) o.dx = (e.t % 4 < 2 ? 0.6 : -0.6); return 9; }
-  if(st === 'tell'){ if(e.t > 26) o.dx = (e.t % 2 ? 1 : -1); return e.t < 12 ? 5 : 6; }
+  if(st === 'tell'){
+    if(e.moveId === 'bash'){o.rot = 0.075;return e.t < 13 ? 5 : 1;}
+    if(e.t>26) o.dx = (e.t % 2 ? 1 : -1); return e.t < 13 ? 5 : 6;
+  }
   if(st === 'strike') return 7;
   if(st === 'recover') return e.t < 12 ? 7 : (e.t < 36 ? 8 : 0);
   if(e.hitT > 6){ o.rot = -0.03 * bk; return 10; }
@@ -177,12 +186,19 @@ function drawWardenArt(e, cx, by, t){
   foeShadow(cx, e.y + e.h, 44);
   foeBody(e, 'warden', i, cx, by, hh, fx, o);
   // the slam: a wedge of air driven down ahead of the stone
-  if(st === 'strike' && e.t < 9 && !e.dying){ ctx.save(); ctx.translate(cx, by); ctx.scale(d, 1); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.7 * (1 - e.t / 9); ctx.fillStyle = '#d8fff0'; ctx.beginPath(); ctx.moveTo(30, -120); ctx.quadraticCurveTo(110, -92, 102, 0); ctx.quadraticCurveTo(86, -52, 30, -74); ctx.closePath(); ctx.fill(); ctx.restore(); }
+  var lightBash=e.moveId==='bash', wmove=ENEMY_MOVES[e.moveId||'slam'];
+  if(tell&&!e.dying) foeGroundTell(cx + d*8,by,d,wmove.reach,lightBash?'rgba(255,222,156,':'rgba(255,102,134,',e.t/wmove.tell);
+  if(st==='strike'&&e.t>=wmove.first&&e.t<=wmove.last&&!e.dying){
+    ctx.save();ctx.translate(cx,by);ctx.scale(d,1);ctx.globalCompositeOperation='lighter';
+    ctx.globalAlpha=0.44;ctx.fillStyle=lightBash?'#ffe4a7':'#ff8ca5';
+    var reach=wmove.reach, h0=lightBash?66:82;
+    ctx.beginPath();ctx.moveTo(16,-h0);ctx.quadraticCurveTo(reach+10,-h0+6,reach+6,-2);ctx.quadraticCurveTo(reach-21,-25,19,-h0+18);ctx.closePath();ctx.fill();ctx.restore();
+  }
   if(e.guard && !kneel && !e.dying && i < 9){
     pu = 0.5 + 0.2 * Math.sin(t * 5 + e.ph); sc = foePoint('warden', i, cx, by, hh, fx, o, WARDEN_SHIELD[i][0], WARDEN_SHIELD[i][1]);
     ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = 'rgba(160,255,230,' + (0.35 + 0.3 * pu) + ')'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(sc[0] - d * 34, sc[1], 62, d > 0 ? -1.15 : 3.1416 - 1.15, d > 0 ? 1.15 : 3.1416 + 1.15); ctx.stroke(); ctx.restore(); glowAt('teal', sc[0], sc[1], 110, 0.3 + 0.1 * pu);
   }
-  if(tell && !e.dying) glowAt('gold', cx + d * 30, by - 60, 150, 0.45 + 0.25 * Math.sin(e.t * 0.7));
+  if(tell && !e.dying) glowAt(lightBash ? 'gold' : 'red', cx + d * 30, by - 60, 150, 0.45 + 0.25 * Math.sin(e.t * 0.7));
   core = foePoint('warden', i, cx, by, hh, fx, o);
   if(core && (!e.dying || e.t < 8)) glowAt('teal', core[0], core[1], 50, kneel ? 0.15 : 0.55);
   addLight(cx, by - 60, 150, 0.6 * o.dim); if(e.dying && e.t > 80) glowAt('gold', cx, by - 66, 170, 0.22 * clamp((e.t - 80) / 20, 0, 1));

@@ -3,6 +3,15 @@
 // under the water. The pictures are cut from the concept painting (tools/npc_cut.py, npc_sheet.py): one painted pose each, which breathes. =================
 var NPC = @@NPCS@@, NPCA = null;
 (function(){ var im = new Image(); im.onload = function(){ NPCA = im; }; im.src = '@@ART:npcs@@'; })();
+// Preserve each wayfarer's personality and ground anchor. These are display
+// proportions; quest trigger and interaction distances stay the same.
+var CAMP_SCALE = { nell:0.88, orren:0.82, rue:0.93 };
+function npcPins(who){
+  var from=NPC.n[who].p, k=CAMP_SCALE[who]||1, into={};
+  Object.keys(from).forEach(function(n){into[n]=[from[n][0]*k,from[n][1]*k];});
+  return into;
+}
+var CAMP_PINS = {nell:npcPins('nell'),orren:npcPins('orren'),rue:npcPins('rue')};
 var NPC_COST = { cape1: 15, cape2: 40, find: 10 };
 var NPC_MAPS = [['hollow', 0], ['span', 2], ['shaft', 4], ['walk', 6], ['vault', 8], ['reliq', 10], ['sanctum', 12]];
 var NPC_WHO = {
@@ -87,7 +96,7 @@ function npcAct(e){
 }
 // called for each of them from itemsTick; returns true if he is standing with this one
 function npcTick(e){
-  var h = hero, x = npcX(e), P = NPC.n[e.who].p, near, W = NPC_WHO[e.who], cost;
+  var h = hero, x = npcX(e), P = CAMP_PINS[e.who], near, W = NPC_WHO[e.who], cost;
   if(e.act > 0) e.act--; e.lt = (e.lt || 0) + 1;
   if(seen(x, e.py - 50, 80)){
     if(e.who === 'rue'){
@@ -113,11 +122,11 @@ function npcAhead(e){
   return false;
 }
 function drawNpc(e, t){
-  var d = NPC.n[e.who], c = d.c, k = 1 / NPC.sc, x = npcX(e), y = e.py, fx = e.flip ? -1 : 1, P = d.p, br = 1 + 0.011 * Math.sin(t * 1.6 + e.ph), near = e.near ? 1 : 0, a, i, g, hx = heroCX();
+  var d = NPC.n[e.who], c = d.c, scale = CAMP_SCALE[e.who] || 1, k = scale / NPC.sc, x = npcX(e), y = e.py, fx = e.flip ? -1 : 1, P = CAMP_PINS[e.who], br = 1 + 0.011 * Math.sin(t * 1.6 + e.ph), near = e.near ? 1 : 0, a, i, g, hx = heroCX();
   if(!NPCA) return;
   e.lean = (e.lean || 0) + ((near ? clamp((hx - x) / 60, -1, 1) * 0.022 : 0) - (e.lean || 0)) * 0.08;
   a = e.act > 0 ? Math.sin(Math.min(1, (e.act % 40) / 40) * Math.PI) * 0.02 : 0;
-  ctx.fillStyle = 'rgba(3,4,12,0.4)'; ctx.beginPath(); ctx.ellipse(x, y + 1, d.w * 0.42, 5, 0, 0, 6.283); ctx.fill();
+  ctx.fillStyle = 'rgba(3,4,12,0.4)'; ctx.beginPath(); ctx.ellipse(x, y + 1, d.w * scale * 0.42, 5, 0, 0, 6.283); ctx.fill();
   ctx.save(); ctx.translate(x, y); ctx.rotate(e.lean); ctx.scale(fx, br + a); ctx.drawImage(NPCA, c[0], c[1], c[2], c[3], -c[4] * k, -c[5] * k, c[2] * k, c[3] * k); ctx.restore();
   // the lit things on them
   if(e.who === 'nell'){ glowAt('gold', x + fx * P.lamp[0], y + P.lamp[1], 26 + 3 * Math.sin(t * 2.3), 0.5); addLight(x, y - 50, 130, 0.7); }
@@ -132,5 +141,5 @@ function drawNpc(e, t){
     }
   }
   // someone to speak to: a small mark over them until he is close enough to hear
-  a = Math.abs(hx - x); if(!near && a < 300 && G.mode === 'play'){ g = clamp((300 - a) / 80, 0, 1) * (0.55 + 0.25 * Math.sin(t * 3 + e.ph)); i = y - d.h - 14 + Math.sin(t * 2 + e.ph) * 2.5; ctx.fillStyle = 'rgba(255,224,160,' + g + ')'; ctx.beginPath(); ctx.moveTo(x, i - 5); ctx.lineTo(x + 4, i); ctx.lineTo(x, i + 5); ctx.lineTo(x - 4, i); ctx.closePath(); ctx.fill(); }
+  a = Math.abs(hx - x); if(!near && a < 300 && G.mode === 'play'){ g = clamp((300 - a) / 80, 0, 1) * (0.55 + 0.25 * Math.sin(t * 3 + e.ph)); i = y - d.h * scale - 14 + Math.sin(t * 2 + e.ph) * 2.5; ctx.fillStyle = 'rgba(255,224,160,' + g + ')'; ctx.beginPath(); ctx.moveTo(x, i - 5); ctx.lineTo(x + 4, i); ctx.lineTo(x, i + 5); ctx.lineTo(x - 4, i); ctx.closePath(); ctx.fill(); }
 }
