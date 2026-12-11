@@ -221,20 +221,21 @@ def main(sheet, pv=None):
         fr = o['fr']; h, w = fr.shape[:2]
         X, Y = i * CW + int(round(AX - o['fx'])), int(round(AY - o['fy']))
         atlas[Y:Y + h, X:X + w] = fr
-        # the second row: what closes over the shaft
-        _, ov = mannequin(o['q'], C, 1.0)
-        keep = np.zeros((CH, CW), bool)
-        keep[oy:oy + C['h'], ox:ox + C['w']] = ov
-        top = atlas[0:CH, i * CW:(i + 1) * CW].copy()
-        top[..., 3] = np.where(keep, top[..., 3], 0)
-        atlas[CH:CH * 2, i * CW:(i + 1) * CW] = top
         sk = o['sock']
         def P(v): return [round(v[0] + ox, 1), round(v[1] + oy, 1)]
-        eye = P(sk['eyes'])
-        eye = amber_eye(atlas[0:CH, i * CW:(i + 1) * CW], eye)
+        c = atlas[0:CH, i * CW:(i + 1) * CW]
+        eye = amber_eye(c, P(sk['eyes']))
+        # the hammer in his painted fist, lying on his painted shoulder; the second row is that fist (and his mask), which close over the shaft
+        grip = P(sk['grip'])
+        prop, keep, F, sh = on_shoulder(c, grip, eye, RUN_ANG)
+        if not F: print('    frame %d: no fist found where the hammer is held' % i)
+        top = c.copy()
+        top[..., 3] = np.where(keep, top[..., 3], 0)
+        atlas[CH:CH * 2, i * CW:(i + 1) * CW] = top
         meta['eyes'].append(eye); meta['cape'].append(P(sk['cape'])); meta['clasp'].append(P(sk['clasp']))
         meta['ham'].append(P(sk['ham'][:2]) + [sk['ham'][2], 0])
-        meta['prop'].append(shouldered(P(sk['ham'][:2]), P(sk['grip']), BACK))
+        meta['prop'].append(prop)
+        o['mk'] = dict(prop=prop, f=(F[0], F[1]) if F else None, sh=sh)
     Image.fromarray(atlas).save(ROOT + '/art/grun.webp', quality=90, method=6)
     allm = json.load(open(ROOT + '/art/meta.json'))
     allm['grun'] = meta
@@ -257,6 +258,13 @@ def main(sheet, pv=None):
             for key, col in (('eyes', (255, 255, 255)), ('cape', (190, 140, 255))):
                 p = meta[key][i]
                 cv2.circle(sh, (int(bx + p[0]), int(by + p[1])), 5, col, 1)
+            mk = o.get('mk')
+            if mk:
+                pp = mk['prop']; ux, uy = np.cos(pp[2]), np.sin(pp[2])
+                cv2.line(sh, (int(bx + pp[0]), int(by + pp[1])), (int(bx + pp[0] + ux * pp[4]), int(by + pp[1] + uy * pp[4])), (120, 230, 255), 2)
+                cv2.circle(sh, (int(bx + pp[0]), int(by + pp[1])), 10, (120, 230, 255), 2)
+                cv2.circle(sh, (int(bx + pp[0] + ux * pp[5]), int(by + pp[1] + uy * pp[5])), 4, (255, 120, 255), -1)
+                if mk['f']: cv2.circle(sh, (int(bx + mk['f'][0]), int(by + mk['f'][1])), 6, (255, 220, 60), 2)
         os.makedirs(pv, exist_ok=True)
         Image.fromarray(sh).save(pv + '/reg_run.png')
         Image.fromarray(atlas).save(pv + '/grun.png')
@@ -301,6 +309,40 @@ def fists(c, band=True):
             continue
         out.append((float(ce[q][0]), float(ce[q][1]), int(st[q][4]), mk > 0))
     return out
+
+
+CARRY_TAIL = 10                            # carried on the shoulder: how far past the middle of his fist the pommel reaches, game px (most of it hides in his hand)
+RUN_ANG = 0.80                             # the shaft's slope in the run, from the head down to his fist (radians below level)
+
+
+def on_shoulder(c, hint, eye, ang):
+    """A carried hammer as it lies in one painted frame: gripped in the fist nearest hint, the shaft at angle ang.
+    The shaft lies over him from where it meets his body behind (past the mane and the mask) to his fist.
+    Returns (prop, the parts that close over the shaft, the fist found or None, where the shaft meets him)."""
+    cands = fists(c)
+    near = sorted((float(np.hypot(q[0] - hint[0], q[1] - hint[1])), q) for q in cands)
+    F = near[0][1] if near and near[0][0] < 40 else None
+    if not F:
+        loose = sorted((float(np.hypot(q[0] - hint[0], q[1] - hint[1])), q) for q in fists(c, False))
+        F = loose[0][1] if loose and loose[0][0] < 30 else None
+    gp = (F[0], F[1]) if F else (float(hint[0]), float(hint[1]))
+    ux, uy = float(np.cos(ang)), float(np.sin(ang))                        # head to hand
+    hx, hy = gp[0] - ux * REACH, gp[1] - uy * REACH
+    hsv = cv2.cvtColor(c[..., :3], cv2.COLOR_RGB2HSV).astype(np.int32)
+    hair = (((hsv[..., 0] <= 8) | (hsv[..., 0] >= 170)) & (hsv[..., 1] > 140))
+    pale = (hsv[..., 1] < 46) & (hsv[..., 2] > 190)
+    solid = (c[..., 3] > 200) & ~hair & ~pale
+    front, at = REACH - SHOWN, None
+    for t in np.arange(40.0, REACH - 12, 2.0):                             # walking from the head toward the fist
+        x, y = int(hx + ux * t), int(hy + uy * t)
+        if 0 <= x < c.shape[1] and 0 <= y < c.shape[0] and solid[y, x]:
+            front, at = t - 4.0, (x, y); break
+    tail = REACH + CARRY_TAIL / SC
+    prop = [round(hx, 1), round(hy, 1), round(float(ang), 3), REACH, round(tail, 1), round(max(0.0, front), 1), 1]
+    keep = np.zeros(c.shape[:2], bool)
+    if F: keep |= cv2.dilate(F[3].astype(np.uint8), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7))) > 0
+    keep |= cv2.dilate(mask_of(c, eye).astype(np.uint8), np.ones((5, 5), np.uint8)) > 0
+    return prop, keep, F, at
 
 
 def mask_of(c, eye):
@@ -410,18 +452,16 @@ def main_set(kind, sheet, pv=None):
         if hm and not hm[3]:
             # carried on the shoulder, in the fist picked for this frame
             sp = S0['carry'][i]; pt = (AX + sp[0], AY + sp[1]); ang = sp[2]; tuck = len(sp) > 3
-            near = sorted((float(np.hypot(q[0] - pt[0], q[1] - pt[1])), q) for q in cands) if not tuck else []
-            F = near[0][1] if near and near[0][0] < 40 else None
-            if not F and not tuck:                                      # a fist whose wrist band is out of sight
-                loose = sorted((float(np.hypot(q[0] - pt[0], q[1] - pt[1])), q) for q in fists(c, False))
-                F = loose[0][1] if loose and loose[0][0] < 30 else None
-            if not F and not tuck: print('    frame %d: no fist found where the hammer is held' % i)
-            gp = (F[0], F[1]) if F else pt
-            ux, uy = float(np.cos(ang)), float(np.sin(ang))
-            tail = REACH + (10 if tuck else TAIL / SC)
-            prop = [round(gp[0] - ux * REACH, 1), round(gp[1] - uy * REACH, 1), ang, REACH, round(tail, 1), round(tail + 1 if tuck else REACH - SHOWN, 1), 1]
-            if F: keep |= cv2.dilate(F[3].astype(np.uint8), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (9, 9))) > 0
-            keep |= cv2.dilate(mask_of(c, eye).astype(np.uint8), np.ones((5, 5), np.uint8)) > 0
+            if tuck:
+                # no hand shows: the shaft's end stays hidden behind him
+                ux, uy = float(np.cos(ang)), float(np.sin(ang)); tail = REACH + 10
+                prop = [round(pt[0] - ux * REACH, 1), round(pt[1] - uy * REACH, 1), ang, REACH, round(tail, 1), round(tail + 1, 1), 1]
+                keep |= cv2.dilate(mask_of(c, eye).astype(np.uint8), np.ones((5, 5), np.uint8)) > 0
+            else:
+                prop, kp, F, shp = on_shoulder(c, pt, eye, ang)
+                keep |= kp
+                if not F: print('    frame %d: no fist found where the hammer is held' % i)
+                mk['sh'] = shp
         elif hm:
             # held in both hands: the shaft runs from the head through both fists
             Hc = P(hm[:2]); ux, uy = np.cos(hm[2]), np.sin(hm[2]); on = []
@@ -473,6 +513,7 @@ def main_set(kind, sheet, pv=None):
                 cv2.line(sh, (int(bx + hx), int(by + hy)), (int(bx + hx + ux * pp[4]), int(by + hy + uy * pp[4])), (120, 230, 255), 2)
                 cv2.circle(sh, (int(bx + hx), int(by + hy)), 16, (120, 230, 255), 2)
                 cv2.circle(sh, (int(bx + hx + ux * pp[3]), int(by + hy + uy * pp[3])), 6, (255, 220, 60), 2)
+                if pp[5] < pp[4]: cv2.circle(sh, (int(bx + hx + ux * pp[5]), int(by + hy + uy * pp[5])), 4, (255, 120, 255), -1)
             for q in mk['f']: cv2.circle(sh, (int(bx + q[0]), int(by + q[1])), 3, (60, 255, 120), -1)
             cv2.circle(sh, (int(bx + mk['eye'][0]), int(by + mk['eye'][1])), 5, (255, 255, 255), 1)
             cv2.circle(sh, (int(bx + mk['cape'][0]), int(by + mk['cape'][1])), 5, (190, 140, 255), 1)
