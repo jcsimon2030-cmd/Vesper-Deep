@@ -393,7 +393,7 @@ function heroTick(){
   if(ev.rebuff){ sfx('block'); toast('The veilglass throws him back'); }
   if(ev.land != null){ h.landT = 10; sfx('land', ev.land); dust(cx, feet, 4 + Math.round(ev.land * 8), 0); }
   if(h.wall && h.vy > 1){ h.wallT++; if(h.wallT % 5 === 0){ part(cx + h.wall * 14, h.y + 22, -h.wall * rnd(0.3, 1.2), rnd(-1, 0.5), 16, 2.5, '#ffe2b0', 'spark'); part(cx + h.wall * 14, h.y + 26, -h.wall * 0.4, 0.3, 24, 5, 'rgba(190,215,225,0.4)', 'dust', 0); } if(h.wallT % 14 === 1) sfx('wall'); } else h.wallT = 0;
-  if(h.onGround && Math.abs(h.vx) > 1.5){ var sp0 = Math.floor(h.runPhase / 3.1416); h.runPhase += Math.abs(h.vx) * 0.0491; if(Math.floor(h.runPhase / 3.1416) !== sp0){ sfx('step'); dust(cx + h.face * 10, feet, 2, -h.face); } }
+  if(h.onGround && Math.abs(h.vx) > 1.5){ var sp0 = Math.floor(h.runPhase / 3.1416); h.runPhase += Math.abs(h.vx) * RUN_RATE; if(Math.floor(h.runPhase / 3.1416) !== sp0){ sfx('step'); dust(cx + h.face * 10, feet, 2, -h.face); } }
   if(h.landT > 0) h.landT--;
   h.idleT = (h.onGround && Math.abs(h.vx) < 0.3 && !h.atk) ? h.idleT + 1 : 0;
   if(h.onGround && !h.onLedge && tileAt(L, Math.floor(cx / T), Math.floor((feet + 2) / T)) === ROCK && !touchesSpike(L, h) && !G.fight){ h.safeX = h.x; h.safeY = h.y; }

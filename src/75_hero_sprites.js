@@ -25,6 +25,16 @@ function drawBigHammer(px, py, ang, fs, mode){
   else ctx.drawImage(im, -0.52 * w, -0.8 * hh, w, hh);
   ctx.restore();
 }
+// the hammer carried in frames that have no shaft painted in: (px, py) is the centre of the head, ang runs from head to hands, tail how far the pommel is from the head.
+// from > 0 draws only what lies past that distance: the length of shaft that crosses in front of him, laid over the body
+var POMMEL = 0.16;
+function drawPropHammer(px, py, ang, fs, tail, from){
+  var im = HAMMER.img; if(!im) return; var W = im.naturalWidth, H = im.naturalHeight, hh = BIGHAM, w = hh * W / H, pm = POMMEL * hh, d0 = from > 0 ? from : -0.2 * hh, d1 = tail - pm + 0.5;
+  ctx.save(); ctx.translate(px, py); ctx.scale(fs, 1); ctx.rotate(ang + 1.5708);
+  if(d1 > d0) ctx.drawImage(im, 0, H * (0.8 - d1 / hh), W, H * (d1 - d0) / hh, -0.52 * w, -d1, w, d1 - d0);
+  ctx.drawImage(im, 0, 0, W, H * POMMEL, -0.52 * w, -tail, w, pm);
+  ctx.restore();
+}
 function spritesReady(){ return ATL.grun && ATL.gpose && ATL.gact; }
 // the great hammer swung free: (cx, cy) is where the hands hold it, rot 0 hangs the head straight down
 function drawHammerSprite(cx, cy, face, rot){
@@ -36,14 +46,14 @@ function drawCell(name, idx, cx, baseY, sc, fx, o){
   var m = META[name], src = o.canvas || ATL[name]; if(!src) return;
   ctx.save(); ctx.translate(cx, baseY); if(o.rot) ctx.rotate(o.rot); ctx.scale(fx * (o.sx || 1), o.sy || 1);
   if(o.alpha != null) ctx.globalAlpha *= o.alpha;
-  var x0 = idx * m.w;
-  if(!o.wamp){ ctx.drawImage(src, x0, 0, m.w, m.h, -m.ax * sc, -m.ay * sc, m.w * sc, m.h * sc); }
+  var x0 = idx * m.w, y0 = (o.row || 0) * m.h;
+  if(!o.wamp){ ctx.drawImage(src, x0, y0, m.w, m.h, -m.ax * sc, -m.ay * sc, m.w * sc, m.h * sc); }
   else {
     var N = 22, sw = m.w / N;
     for(var k = 0; k < N; k++){
       var mid = (k + 0.5) * sw, wgt = clamp((m.ax - 14 - mid) / (m.ax - 14), 0, 1); wgt = wgt * wgt;
       var dy = wgt ? Math.sin(o.wt - wgt * 3.4) * o.wamp * wgt : 0, dx = wgt ? Math.cos(o.wt * 0.7 - wgt * 2.2) * o.wamp * 0.5 * wgt : 0;
-      ctx.drawImage(src, x0 + k * sw, 0, sw, m.h, (k * sw - m.ax) * sc - dx - 0.3, -m.ay * sc + dy, sw * sc + 0.6, m.h * sc);
+      ctx.drawImage(src, x0 + k * sw, y0, sw, m.h, (k * sw - m.ax) * sc - dx - 0.3, -m.ay * sc + dy, sw * sc + 0.6, m.h * sc);
     }
   }
   ctx.restore();
@@ -51,7 +61,8 @@ function drawCell(name, idx, cx, baseY, sc, fx, o){
 // Which painted pose shows. Poses: gpose 0 stand, 1 wind-up, 2 overhead, 3 slam, 4 rise, 5 apex, 6 fall, 7 land;
 // gact 0 punch coil, 1 punch, 2 dash, 3 guard, 4 hurt, 5 wall slide, 6 skid, 7 two-handed swing; grun 0-7 the run cycle.
 // How the hammer is carried comes with each pose (META ham). ham = hammer swung free [grip dx, grip dy, rot], held where pose 7 grips it.
-var GRIP7 = null, RUN_POSES = 8, HAMBACK = 40, UPEND = -150;
+// The run comes with its sheet: how many frames (META.grun.n) and how many ticks one full cycle takes at full speed (META.grun.ticks), so the feet hold the ground.
+var GRIP7 = null, RUN_POSES = META.grun.n, RUN_RATE = META.grun.ticks ? 6.2832 / (META.grun.ticks * MOVE.run) : 0.0491, HAMBACK = 40, UPEND = -150;
 function heroFrame(h, t){
   var a = h.atk, run = h.onGround && (Math.abs(h.vx) > 0.6 || HV.turnT > 0);
   if(!GRIP7){ var gm = META.gact, gp = gm.grip['7']; GRIP7 = [(gp[0] - gm.ax) * HERO_SC, (gp[1] - gm.ay) * HERO_SC]; }
@@ -91,7 +102,7 @@ function heroFrame(h, t){
   if(h.landT > 4) return P(7);
   if(h.guardT > 0) return C(3, { guard: true });
   if(HV.skid > 0) return C(6);
-  if(run) return { s: 'grun', i: Math.floor((((h.runPhase / 6.2832) % 1 + 1) % 1) * RUN_POSES), run: true };
+  if(run) return { s: 'grun', i: Math.floor((((h.runPhase / 6.2832) % 1 + 1) % 1) * RUN_POSES + 1e-6) % RUN_POSES, run: true };
   return P(0, { idle: true });
 }
 // the ward's facets, over his head: shown while it is up, and while any of them is still growing back
@@ -225,7 +236,7 @@ function drawHero(t, al){
   var fy = feet + 1 + (f.oy || 0);
   if(G.frame !== HV.last2 && G.freeze <= 0){ HV.last2 = G.frame;
     // the hammer has weight: its head rides a damped spring, kicked by every footfall, take-off, landing and turn
-    if(f.run && f.i !== HV.rk){ HV.rk = f.i; if(f.i % 4 === 0) HV.kick += 1.9; }
+    if(f.run && f.i !== HV.rk){ HV.rk = f.i; if(f.i % (RUN_POSES / 2) === 0) HV.kick += 1.9; }
     var htg = h.onGround ? (f.idle ? Math.sin(tq * 2.3 - 0.9) * 1.1 : 0) : clamp(-h.vy * 0.9, -7, 8);
     HV.hv += HV.kick - (HV.hy - htg) * 0.2; HV.kick = 0; HV.hv *= 0.8; HV.hy = clamp(HV.hy + HV.hv, -12, 14); }
   hx += fs * (f.ox || 0);
@@ -256,13 +267,22 @@ function drawHero(t, al){
   } else if(CAPE.a){ CAPE.a.ok = false; CAPE.b.ok = false; CAPE.sa = null; }
   // the hammer he carries. Shouldered: the painted staff runs from his fist to his neck, and from there the great head rides out behind, rocking on its spring.
   // Over the hands (wind-up, overhead, slam): the head is laid on after the body.
-  var hm = f.ham ? null : cm.ham && cm.ham[f.i], hmp = null, hma = 0;
+  var hm = f.ham ? null : cm.ham && cm.ham[f.i], hmp = null, hma = 0, prop = null;
+  // a frame with no shaft painted in (META prop): the whole hammer is laid in, turning in his fist. Its head and the shaft behind him go under the body;
+  // the length that crosses his chest goes over it, and the fist, forearm and mask (the atlas's second row) close over that.
+  if(hm && cm.prop && !hm[3] && cm.grip && cm.grip[f.i]){
+    var pg = cm.grip[f.i], pl = Math.sqrt((pg[0] - hm[0]) * (pg[0] - hm[0]) + (pg[1] - hm[1]) * (pg[1] - hm[1])), pa = hm[2] - HV.hy / 110, pb = (cm.back || 122) + pl;
+    hmp = cellPt(cm, pg[0] - Math.cos(pa) * pb, pg[1] - Math.sin(pa) * pb, hx, fy, fs, sx, sy, rot); hma = pa + rot * fs;
+    prop = { tail: pb * HERO_SC + (cm.tail || 24), from: (cm.back || 122) * HERO_SC + 2 };
+    if(!flash) drawPropHammer(hmp[0], hmp[1], hma, fs, prop.tail, 0); hm = null;
+  }
   if(hm){
     if(hm[3]){ hmp = cellPt(cm, hm[0], hm[1], hx, fy, fs, sx, sy, rot); hma = hm[2] + rot * fs; }
     else { var hdl = -HV.hy / 60, hb = HAMBACK / HERO_SC; hmp = cellPt(cm, hm[0] - Math.cos(hm[2] + hdl) * hb, hm[1] - Math.sin(hm[2] + hdl) * hb, hx, fy, fs, sx, sy, rot); hma = hm[2] + hdl + rot * fs;
       drawBigHammer(hmp[0], hmp[1], hma, fs, HAMBACK + 7); }
   }
   drawCell(f.s, f.i, hx, fy, HERO_SC, fxs, { sx: sx, sy: sy, rot: rot, canvas: flash ? FLASHC[f.s] : undefined });
+  if(prop && !flash){ drawPropHammer(hmp[0], hmp[1], hma, fs, prop.tail, prop.from); drawCell(f.s, f.i, hx, fy, HERO_SC, fxs, { sx: sx, sy: sy, rot: rot, row: 1 }); }
   if(f.ham){
     // swung free: two fading after-images trail the head, then the hammer itself
     if(a && a.kind === 'light' && a.t > 1 && a.t <= a.a1 + 1 && !flash){ for(var gi = 2; gi >= 1; gi--){ ctx.globalAlpha *= gi === 2 ? 0.16 : 0.3; var ga = swingAng(a, Math.max(1, a.t - gi * 1.15)); if(a.dirn === 'up') ga = Math.max(ga, UPEND); drawHammerSprite(hx + fs * f.ham[0], feet + f.ham[1] * sy, fs, ga * D2R - 1.5708); ctx.globalAlpha /= gi === 2 ? 0.16 : 0.3; } }

@@ -6,15 +6,15 @@ This is written for the ChatGPT chat that designed the cast. It already knows ho
 2. Then send one sheet per message: attach the files in the table and paste that sheet's message.
 3. Send every finished sheet back to me as the original PNG file (not a screenshot), with the sheet's name.
 
-**Order that matters:** sheet W replaces the rough stand-in Warden, and sheets 1 to 3 replace everything Vesper does today. Those four come first.
+**Order that matters:** Vesper first. Sheet 1 is his run, the thing most wrong with him in the build today, and sheets 2 and 3 replace everything else he does. Sheet W, which replaces the rough stand-in Warden, comes after those.
 
 | Sheet | What | Attach with the message |
 |---|---|---|
 | Brief | Paste once | your Vesper design sheet (or `hero_design_crop.png`) |
-| W | The Warden facing his shield, 12 frames | `warden_design.png`, then `warden_guide.png` |
 | 1 | Vesper's run cycle, 12 frames | `run_guide.png` |
 | 2 | Vesper's poses, 8 frames | `poses_guide.png` |
 | 3 | Vesper's actions, 8 frames | `actions_guide.png` |
+| W | The Warden facing his shield, 12 frames | `warden_design.png`, then `warden_guide.png` |
 | 4 | Morrow, 8 frames | your Morrow painting + `grid_4x2.png` |
 | 5, 6, 7 | Nell, Orren, Rue, 8 frames each | your three-NPC painting + `grid_4x2.png` |
 | 8, 9, 10 | The Cantor, the Seam Regent, the Mirror Heir, 12 frames each | your three-villain painting + `grid_4x3.png` |
@@ -62,65 +62,6 @@ HOW WE'LL WORK
 - Under each sheet, tell me in a line or two anything you changed from the guide and any frame you're unsure of.
 
 Reply with Vesper's checklist and wait for the first sheet. Don't draw yet.
-```
-
----
-
-## Sheet W: the Warden (attach `warden_design.png`, then `warden_guide.png`)
-
-He is in the game now as a rough stand-in. This sheet is the real thing.
-
-```
-SHEET W: THE WARDEN. 12 frames, 4 columns by 3 rows, read left to right, top to bottom.
-
-This one isn't yours. He is an enemy already in the build: a heavy older man sealed in mossy stone armour, with a cannon for one arm and a tall arched stone tower shield on the other. He is slow, he leads with the shield, and the player has to break his guard or get behind him.
-
-Image 1 is his current sheet. Use it for his look only. Its poses are the bug: he faces away from his own shield in it, so the game was marching him at the player backwards.
-
-Image 2 is the pose guide: his own art cut up and turned round so that he faces the shield. It is a rough collage. Edges are ragged, pieces overlap badly, and his back is a flat dark patch where nothing has been painted yet.
-
-Paint one finished sheet over the pose guide.
-
-Keep him exactly on model: the same silhouette, proportions, armour and colours as image 1. The game has a second set of drawings of the man inside the armour, and they have to line up with these. Bring your own quality to the rendering, not to the design.
-
-True in every frame:
-- Side view, facing left. His head, chest, knees and the toes of both boots point left.
-- The shield is in front of him, on the left, between him and whatever he is walking toward. It is the leading edge of the figure. Frame 7 is the one exception.
-- The shield is drawn in front of his body, and his cannon arm stays tucked behind it except where a frame says otherwise.
-- Finish his back: wherever the guide has a flat dark patch, paint his back armour, the back of his rear shoulder plate and his rear leg.
-- Tidy the join where his arm meets the back of the shield, so he is clearly gripping it.
-- Every figure stays exactly where the guide has it, at the guide's size, with the soles of his boots on the guide's ground line.
-
-The 12 frames:
-1. Guard stance. Shield planted on the ground in front of him, knees bent, weight low.
-2. March, first footfall. Shield carried just clear of the ground. His leading boot has landed flat ahead and his trailing boot is pushing off.
-3. March, passing. The trailing leg swings through with its boot lifted. His body is at its highest and the shield rides a little higher.
-4. March, second footfall. The other boot has landed ahead. Same weight and height as frame 2.
-5. March, passing. The other leg swings through with its boot lifted and the sole showing.
-6. Wind-up. He heaves the shield off the ground and tips its top back toward himself. The cannon shows beneath it.
-7. Wind-up, top of the swing. The shield is hoisted high over his rear shoulder, his body coiled under it, chest open, cannon arm forward. This is the only frame where the shield is behind him.
-8. The slam. The shield is driven down into the ground in front of him and leans forward, his whole weight lunging in behind it.
-9. Recovering. He drags himself upright again behind the planted shield.
-10. Staggered. Down on one knee, the shield slumped and leaning, his head hanging. His guard is broken.
-11. Struck. His body is thrown back and the shield is knocked forward, tilting away from him.
-12. Collapsed. He lies slumped on the ground with the shield flat in front of him.
-
-Frames 2 to 5 are one marching loop, played 2, 3, 4, 5 and round again. The legs must move on from each frame to the next, and frame 5 must lead back into frame 2. He weighs a great deal: every footfall should look like it shakes the floor.
-```
-
-If he comes back wrong, paste the line that fits:
-
-```
-He still has his back to the shield. Redo the sheet with him facing left in every frame, with the shield in front of him on the left, as in the pose guide. Change nothing else.
-```
-```
-You kept the flat dark patches. Redo the sheet with his back, rear shoulder plate and rear leg fully painted where those patches were.
-```
-```
-The marching frames are all the same. Redo frames 2 to 5 so the legs swap: one boot ahead in frame 2, the other boot ahead in frame 4, and a lifted boot swinging through in frames 3 and 5. Change nothing else.
-```
-```
-He has drifted off model. Redo the sheet with the same silhouette, proportions, armour and colours as image 1, at exactly the size and place each figure has in the pose guide.
 ```
 
 ---
@@ -183,6 +124,65 @@ The arms look like cloth. Redo the sheet with hard ceramic and metal arms and vi
 ```
 ```
 The background isn't transparent. Give me the same image again as a PNG with a fully transparent background. If you can't, use flat pure green (#00FF00) with no shadows.
+```
+
+---
+
+## Sheet W: the Warden (attach `warden_design.png`, then `warden_guide.png`)
+
+He is in the game now as a rough stand-in. This sheet is the real thing.
+
+```
+SHEET W: THE WARDEN. 12 frames, 4 columns by 3 rows, read left to right, top to bottom.
+
+This one isn't yours. He is an enemy already in the build: a heavy older man sealed in mossy stone armour, with a cannon for one arm and a tall arched stone tower shield on the other. He is slow, he leads with the shield, and the player has to break his guard or get behind him.
+
+Image 1 is his current sheet. Use it for his look only. Its poses are the bug: he faces away from his own shield in it, so the game was marching him at the player backwards.
+
+Image 2 is the pose guide: his own art cut up and turned round so that he faces the shield. It is a rough collage. Edges are ragged, pieces overlap badly, and his back is a flat dark patch where nothing has been painted yet.
+
+Paint one finished sheet over the pose guide.
+
+Keep him exactly on model: the same silhouette, proportions, armour and colours as image 1. The game has a second set of drawings of the man inside the armour, and they have to line up with these. Bring your own quality to the rendering, not to the design.
+
+True in every frame:
+- Side view, facing left. His head, chest, knees and the toes of both boots point left.
+- The shield is in front of him, on the left, between him and whatever he is walking toward. It is the leading edge of the figure. Frame 7 is the one exception.
+- The shield is drawn in front of his body, and his cannon arm stays tucked behind it except where a frame says otherwise.
+- Finish his back: wherever the guide has a flat dark patch, paint his back armour, the back of his rear shoulder plate and his rear leg.
+- Tidy the join where his arm meets the back of the shield, so he is clearly gripping it.
+- Every figure stays exactly where the guide has it, at the guide's size, with the soles of his boots on the guide's ground line.
+
+The 12 frames:
+1. Guard stance. Shield planted on the ground in front of him, knees bent, weight low.
+2. March, first footfall. Shield carried just clear of the ground. His leading boot has landed flat ahead and his trailing boot is pushing off.
+3. March, passing. The trailing leg swings through with its boot lifted. His body is at its highest and the shield rides a little higher.
+4. March, second footfall. The other boot has landed ahead. Same weight and height as frame 2.
+5. March, passing. The other leg swings through with its boot lifted and the sole showing.
+6. Wind-up. He heaves the shield off the ground and tips its top back toward himself. The cannon shows beneath it.
+7. Wind-up, top of the swing. The shield is hoisted high over his rear shoulder, his body coiled under it, chest open, cannon arm forward. This is the only frame where the shield is behind him.
+8. The slam. The shield is driven down into the ground in front of him and leans forward, his whole weight lunging in behind it.
+9. Recovering. He drags himself upright again behind the planted shield.
+10. Staggered. Down on one knee, the shield slumped and leaning, his head hanging. His guard is broken.
+11. Struck. His body is thrown back and the shield is knocked forward, tilting away from him.
+12. Collapsed. He lies slumped on the ground with the shield flat in front of him.
+
+Frames 2 to 5 are one marching loop, played 2, 3, 4, 5 and round again. The legs must move on from each frame to the next, and frame 5 must lead back into frame 2. He weighs a great deal: every footfall should look like it shakes the floor.
+```
+
+If he comes back wrong, paste the line that fits:
+
+```
+He still has his back to the shield. Redo the sheet with him facing left in every frame, with the shield in front of him on the left, as in the pose guide. Change nothing else.
+```
+```
+You kept the flat dark patches. Redo the sheet with his back, rear shoulder plate and rear leg fully painted where those patches were.
+```
+```
+The marching frames are all the same. Redo frames 2 to 5 so the legs swap: one boot ahead in frame 2, the other boot ahead in frame 4, and a lifted boot swinging through in frames 3 and 5. Change nothing else.
+```
+```
+He has drifted off model. Redo the sheet with the same silhouette, proportions, armour and colours as image 1, at exactly the size and place each figure has in the pose guide.
 ```
 
 ---
