@@ -130,6 +130,20 @@ In all three sheets his arms came out as soft wrapped sleeves and his fists as r
 Change nothing else. Every fist stays where it is now, at the same size, closed the same way, ruby red, with the gold band at the wrist. Every pose, foot and the body stay exactly where they are, at the same size and in the same place in each cell. Same layout, 1536 x 1024, transparent background, no hammer, no long cape.
 ```
 
+## Sheets 1, 2 and 3, fourth pass: faceted fists and the near arm
+
+The third pass gave the far arm its bronze cable, but the fists and the near arm kept their old outline, because the pass was painted inside it. This pass lets the fists' outline change. Attach `riff_arms_pass3.png` and your Vesper design sheet.
+
+```
+SHEETS 1, 2 AND 3, FOURTH PASS: THE FISTS AND THE NEAR ARM. Start from your third-pass sheets. The head, hair, body, feet and the far arm with its bronze cable are right; keep them exactly as they are.
+
+The fists and the near arm still read as rounded boxing gloves and a cloth sleeve, because they kept their old outline. A faceted gauntlet needs a new outline, so in this pass the outline may change. Repaint in all 28 frames:
+- Both fists: faceted ruby crystal gauntlets. Flat cut planes and hard corners, the knuckles cut as facets, a bright highlight on two or three faces, like a cut gem built into a fist. Keep each fist's centre where it is now, at about the same size, closed the same way, ruby red, with the gold band at the wrist.
+- His near arm (his right, with the heavy dark bracer): hard ivory ceramic plates with visible seams, a round dark joint at the shoulder and at the elbow, and the heavy dark bracer with its gold band. Its outline may change a little where a plate or joint stands proud. Keep the shoulder, elbow and wrist where they are.
+
+Change nothing else. Same layout, 1536 x 1024, transparent background, no hammer, no long cape.
+```
+
 ## If a Vesper sheet comes back wrong
 
 Paste the line that fits:
