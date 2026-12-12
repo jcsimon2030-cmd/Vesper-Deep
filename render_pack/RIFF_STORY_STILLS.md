@@ -28,3 +28,11 @@ The level 1 words are in the game (commit 2049766). The camp now talks about a c
 - **S2 and S3 together:** the ticket and the cradle's clock tell how far apart the two flights were. The owner sets the exact readings later. No year on either.
 - **S4:** BUYOUT ACCEPTED beside his name. "I believe you." She tries everything she has. The screen thanks her for her feedback. On Friday her name is gone from it too. Nobody did it. It was done in his name.
 - **S5:** ACRE ABOVE. A seat above the world. Keep your skills. Leave the rest behind. One box: I consent to a clean start. His hand didn't shake. That's the part he remembers.
+
+## Already running in the game (commit a392d0d)
+
+S1, S4 and S5 play now as words on dark, in `src/78_scenes.js`: the radio line opens every NEW DESCENT, the buyout comes back at his second rest stone, the offer at his third. When the paintings arrive Claude drops each into `SCENE_ART` and the words lie over it, the painting at about half strength under a dark wash. So:
+
+- **Keep the middle third of the frame quiet** (no faces, no bright light there): the words stack in a column at the centre.
+- The painting is scaled to cover 16:9 and cropped at the edges on phones, so keep what matters inside the centre 80%.
+- S2 and S3 are not in the game yet; they wait for the cradle.
