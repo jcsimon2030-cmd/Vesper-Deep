@@ -172,7 +172,7 @@ window.addEventListener('pointerdown', function(e){ if(!restartDialogOpen() && (
 window.addEventListener('keydown', function(e){ if(!restartDialogOpen() && touchOn && KEYS[e.code]) touchShow(false); });
 window.addEventListener('pointerup', function(e){ if(e.pointerType !== 'mouse') audioInit(); }, true);
 window.addEventListener('touchend', function(){ audioInit(); }, { passive: true, capture: true });
-cv.addEventListener('pointerdown', function(e){ if(!restartDialogOpen() && e.pointerType !== 'mouse'){ pressed.confirm = true; if(tPanel && tPanel.classList.contains('open')) tPanelOpen(false); } });
+cv.addEventListener('pointerdown', function(e){ if(!restartDialogOpen() && e.pointerType !== 'mouse'){ pressed.confirm = true; titleTap = viewPoint(e); if(tPanel && tPanel.classList.contains('open')) tPanelOpen(false); } });
 // nothing on the page scrolls, zooms, selects or opens a menu
 ['touchstart', 'touchmove'].forEach(function(n){ document.addEventListener(n, function(e){
   // Save UI uses native buttons: cancelling touchstart would suppress their clicks.

@@ -31,7 +31,7 @@ function open({save = finished, legacy = null, block = '', mobile = false} = {})
       const canvasContext = new Proxy({createLinearGradient:()=>gradient,createRadialGradient:()=>gradient,measureText:()=>({width:10})},{get:(o,k)=>o[k]??(()=>{})});
       w.HTMLCanvasElement.prototype.getContext = () => canvasContext;
       w.requestAnimationFrame = fn => { raf = fn; return 1; };
-      w.HTMLDialogElement.prototype.showModal = function(){this.open=true;this.querySelector('[autofocus]').focus();};
+      w.HTMLDialogElement.prototype.showModal = function(){this.open=true;};
       w.HTMLDialogElement.prototype.close = function(){this.open=false;this.dispatchEvent(new w.Event('close'));};
       if(mobile){
         Object.defineProperty(w.navigator,'maxTouchPoints',{value:5});

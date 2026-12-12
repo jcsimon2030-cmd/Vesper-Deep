@@ -166,6 +166,7 @@ function requestRestart(){
   releaseMenuInput();
   resetError.textContent = ''; resetError.hidden = true;
   restartConfirm.showModal();
+  document.getElementById('keep-save').focus();
 }
 document.getElementById('keep-save').addEventListener('click', function(){ restartConfirm.close(); });
 document.getElementById('erase-save').addEventListener('click', function(){
@@ -177,13 +178,23 @@ document.getElementById('erase-save').addEventListener('click', function(){
   restartConfirm.close();
   cv.focus({ preventScroll: true });
 });
-restartConfirm.addEventListener('close', releaseMenuInput);
+restartConfirm.addEventListener('close', function(){ releaseMenuInput(); titleSel = 0; });
+// With a save, the title offers two choices: CONTINUE (picked first) and NEW DESCENT, which opens the same confirmation as R.
+var titleSel = 0, titleCX = VIEW_W / 2, TPICK = [['CONTINUE', -96], ['NEW DESCENT', 96]], TPW = 176, TPH = 42, TPY = 438;
+function titleChoices(){ return hasSave && !saveReadBlocked; }
+function titleHit(p){ for(var i = 0; i < 2; i++) if(Math.abs(p.x - titleCX - TPICK[i][1]) <= TPW / 2 + 10 && p.y >= TPY - 12 && p.y <= TPY + TPH + 12) return i; return -1; }
+function titleGo(pick){ if(pick === 0) startPlay(false); else if(pick === 1) requestRestart(); }
+cv.addEventListener('mousemove', function(e){
+  var h = G.mode === 'title' && titleChoices() && !restartDialogOpen() ? titleHit(viewPoint(e)) : -1;
+  if(h >= 0) titleSel = h; cv.style.cursor = h >= 0 ? 'pointer' : '';
+});
+function rbox(x, y, w, h, r){ ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
 function drawTitle(t){
   var a = Math.min(1, G.titleT / 60), g = ctx.createLinearGradient(0, 0, 0, VIEW_H);
   g.addColorStop(0, 'rgba(2,4,12,0.78)'); g.addColorStop(0.5, 'rgba(2,4,12,0.30)'); g.addColorStop(1, 'rgba(2,4,12,0.82)'); ctx.fillStyle = g; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
   ctx.globalAlpha = a;
   var tsh = TITLEART ? 150 : 0; if(TITLEART){ ctx.globalAlpha = a * 0.62; ctx.drawImage(TITLEART, VIEW_W - 372, 0, 360, 540); ctx.globalAlpha = a; }
-  ctx.save(); ctx.translate(-tsh, 0);
+  ctx.save(); ctx.translate(-tsh, 0); titleCX = VIEW_W / 2 - tsh;
   glowAt('teal', VIEW_W / 2, 118, 620, 0.2);
   if(LOGO){
     // the painted logo: it settles in from a little above, its amber seed breathing
@@ -199,8 +210,19 @@ function drawTitle(t){
   txt('A people gave their voices to a machine of singing crystal. It kept the voices, and its dust wears the people still.', VIEW_W / 2, 254, 14, 'rgba(225,232,245,0.85)', 'center', 'italic');
   txt('You are the last Veilwright never Tuned. You carry a hammer, and one true note.', VIEW_W / 2, 275, 14, 'rgba(225,232,245,0.85)', 'center', 'italic');
   var bl = 0.55 + 0.45 * Math.sin(t * 3);
+  if(titleChoices()){
+    for(var i = 0; i < 2; i++){
+      var on = i === titleSel, cx = VIEW_W / 2 + TPICK[i][1];
+      if(on) glowAt('gold', cx, TPY + TPH / 2, 120, 0.16 + 0.06 * Math.sin(t * 3));
+      rbox(cx - TPW / 2, TPY, TPW, TPH, 8); ctx.fillStyle = on ? 'rgba(34,24,8,0.78)' : 'rgba(4,8,18,0.62)'; ctx.fill();
+      ctx.lineWidth = on ? 1.6 : 1; ctx.strokeStyle = on ? 'rgba(255,217,138,' + (0.7 + 0.3 * Math.sin(t * 3)).toFixed(3) + ')' : 'rgba(170,190,210,0.42)'; ctx.stroke();
+      txt(TPICK[i][0], cx + 2, TPY + 27, 15, on ? '#fff4d8' : 'rgba(215,228,242,0.72)', 'center', '', 4);
+    }
+    txt(touchOn ? 'Tap a choice' : 'Left or right to choose, Enter to go', VIEW_W / 2, 501, 11, 'rgba(170,190,210,0.75)', 'center', '', 1);
+  } else {
   ctx.globalAlpha = a * bl; txt(saveReadBlocked ? 'RETRY LOADING YOUR SAVE' : touchOn ? (hasSave ? 'TAP TO CONTINUE THE DESCENT' : 'TAP TO DESCEND') : (hasSave ? 'PRESS ENTER OR JUMP TO CONTINUE THE DESCENT' : 'PRESS ANY KEY TO DESCEND'), VIEW_W / 2, 470, 15, '#fff4d8', 'center', '', 4); ctx.globalAlpha = a;
   if(hasSave || saveReadBlocked) txt(touchOn ? 'Begin anew: the gear, top right' : 'R: begin anew', VIEW_W / 2, 494, 11, 'rgba(170,190,210,0.75)', 'center', '', 1);
+  }
   txt('Keyboard, gamepad or touch.  Sound on: N mutes.', VIEW_W / 2, 518, 10.5, 'rgba(170,190,210,0.6)', 'center', '', 1);
   ctx.restore();
   ctx.globalAlpha = 1;
@@ -269,8 +291,17 @@ function frame(now){
   if(take('fps')) G.showFps = !G.showFps;
   if(G.mode === 'title'){
     if(take('restart') && (hasSave || saveReadBlocked)){ requestRestart(); }
+    else if(titleChoices()){
+      var tl = take('left'), tu = take('up'), tr = take('right'), td = take('down');
+      if((tl || tu) && titleSel !== 0){ titleSel = 0; sfx('ui'); } else if((tr || td) && titleSel !== 1){ titleSel = 1; sfx('ui'); }
+      // a tap or click picks the choice under it (elsewhere on the art does nothing); Enter, jump or strike take the one lit
+      if(anyKey && G.titleT > 30){
+        if(pressed.confirm && titleTap){ pressed.confirm = false; var hit = titleHit(titleTap); if(hit >= 0){ titleSel = hit; titleGo(hit); } }
+        else if(take('confirm') || pressed.jump || pressed.attack) titleGo(titleSel);
+      }
+    }
     else if(anyKey && G.titleT > 30 && (take('confirm') || pressed.jump || pressed.attack || (!hasSave && anyKey))){ startPlay(false); }
-    pressed.confirm = false; pressed.map = pressed.pause = false;
+    pressed.confirm = false; pressed.map = pressed.pause = false; titleTap = null;
   } else if(G.mode === 'win'){
     if(G.winT > 300){ if(take('restart')){ requestRestart(); } else if(take('confirm')){ G.mode = 'play'; } }
     pressed.confirm = pressed.restart = false;
