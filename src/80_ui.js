@@ -138,7 +138,46 @@ function touchWords(s){
     .replace('C raises the hammer', 'SLAM raises the hammer').replace('Shift dashes', 'DASH darts').replace('the heavy slam (C)', 'the heavy SLAM').replace('Down: rest', 'Pull the stick down: rest').replace(/^Down: /, 'Pull the stick down: ').replace('G sends Morrow out. Up + G: Reveal. Down + G: Shelter.', 'MORROW sends her out. Stick up + MORROW: Reveal. Stick down + MORROW: Shelter.')
     .replace('T throws the claw (hold up or down to aim it)', 'CLAW throws it (push the stick up or down to aim)').replace('T throws the claw', 'CLAW throws the claw');
 }
-var hasSave = false, eraseArm = 0;
+var hasSave = false, lastSaveIssue = null;
+var restartConfirm = document.getElementById('restart-confirm'), resetError = document.getElementById('reset-error');
+var saveNotice = document.getElementById('save-notice'), saveMessage = document.getElementById('save-message'), retrySave = document.getElementById('retry-save');
+function restartDialogOpen(){ return !!(restartConfirm && restartConfirm.open); }
+function releaseMenuInput(){
+  touchRelease();
+  for(var k in held) held[k] = false;
+  for(var p in pressed) pressed[p] = false;
+  anyKey = false;
+}
+function updateSaveNotice(){
+  if(saveIssue === lastSaveIssue) return;
+  lastSaveIssue = saveIssue;
+  saveNotice.hidden = !saveIssue;
+  saveMessage.textContent = saveIssue === 'read' ? 'Could not read your save. Your saved data has not been replaced.' : saveIssue === 'write' ? 'Progress hasn’t been saved. Stay here and retry before closing.' : '';
+  retrySave.textContent = saveIssue === 'read' ? 'Retry loading save' : 'Retry save';
+}
+retrySave.addEventListener('click', function(){
+  if(saveIssue === 'read') restoreSavedRun();
+  else if(saveIssue === 'write' && writeSave()) toast('Progress saved.');
+  updateSaveNotice();
+  if(!saveIssue) cv.focus({ preventScroll: true });
+});
+function requestRestart(){
+  if(restartDialogOpen()) return;
+  releaseMenuInput();
+  resetError.textContent = ''; resetError.hidden = true;
+  restartConfirm.showModal();
+}
+document.getElementById('keep-save').addEventListener('click', function(){ restartConfirm.close(); });
+document.getElementById('erase-save').addEventListener('click', function(){
+  if(!startPlay(true)){
+    resetError.textContent = 'Could not erase the save. Your descent has not been restarted.';
+    resetError.hidden = false;
+    return;
+  }
+  restartConfirm.close();
+  cv.focus({ preventScroll: true });
+});
+restartConfirm.addEventListener('close', releaseMenuInput);
 function drawTitle(t){
   var a = Math.min(1, G.titleT / 60), g = ctx.createLinearGradient(0, 0, 0, VIEW_H);
   g.addColorStop(0, 'rgba(2,4,12,0.78)'); g.addColorStop(0.5, 'rgba(2,4,12,0.30)'); g.addColorStop(1, 'rgba(2,4,12,0.82)'); ctx.fillStyle = g; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
@@ -160,8 +199,8 @@ function drawTitle(t){
   txt('A people gave their voices to a machine of singing crystal. It kept the voices, and its dust wears the people still.', VIEW_W / 2, 254, 14, 'rgba(225,232,245,0.85)', 'center', 'italic');
   txt('You are the last Veilwright never Tuned. You carry a hammer, and one true note.', VIEW_W / 2, 275, 14, 'rgba(225,232,245,0.85)', 'center', 'italic');
   var bl = 0.55 + 0.45 * Math.sin(t * 3);
-  ctx.globalAlpha = a * bl; txt(touchOn ? (hasSave ? 'TAP TO CONTINUE THE DESCENT' : 'TAP TO DESCEND') : (hasSave ? 'PRESS ENTER OR JUMP TO CONTINUE THE DESCENT' : 'PRESS ANY KEY TO DESCEND'), VIEW_W / 2, 470, 15, '#fff4d8', 'center', '', 4); ctx.globalAlpha = a;
-  if(hasSave) txt(touchOn ? (eraseArm > 0 ? 'Tap Begin anew again to erase the save' : 'Begin anew: the gear, top right') : eraseArm > 0 ? 'Press R again to erase the save and begin anew' : 'R: begin anew', VIEW_W / 2, 494, 11, eraseArm > 0 ? '#ff9ab0' : 'rgba(170,190,210,0.75)', 'center', '', 1);
+  ctx.globalAlpha = a * bl; txt(saveReadBlocked ? 'RETRY LOADING YOUR SAVE' : touchOn ? (hasSave ? 'TAP TO CONTINUE THE DESCENT' : 'TAP TO DESCEND') : (hasSave ? 'PRESS ENTER OR JUMP TO CONTINUE THE DESCENT' : 'PRESS ANY KEY TO DESCEND'), VIEW_W / 2, 470, 15, '#fff4d8', 'center', '', 4); ctx.globalAlpha = a;
+  if(hasSave || saveReadBlocked) txt(touchOn ? 'Begin anew: the gear, top right' : 'R: begin anew', VIEW_W / 2, 494, 11, 'rgba(170,190,210,0.75)', 'center', '', 1);
   txt('Keyboard, gamepad or touch.  Sound on: N mutes.', VIEW_W / 2, 518, 10.5, 'rgba(170,190,210,0.6)', 'center', '', 1);
   ctx.restore();
   ctx.globalAlpha = 1;
@@ -170,10 +209,10 @@ function drawPause(){
   ctx.fillStyle = 'rgba(2,4,10,0.84)'; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
   txt('PAUSED', VIEW_W / 2, 92, 30, '#eef8ff', 'center', '', 10);
   drawControls(150);
-  if(touchOn){ txt('Tap the pause button to return', VIEW_W / 2, 440, 14, '#fff4d8', 'center', '', 3); if(eraseArm > 0) txt('Tap Begin anew again to erase everything', VIEW_W / 2, 470, 11, '#ff9ab0', 'center'); return; }
+  if(touchOn){ txt('Tap the pause button to return', VIEW_W / 2, 440, 14, '#fff4d8', 'center', '', 3); return; }
   txt('Gamepad:  A jump   X strike   Y slam   B dash   LT ward   RT Morrow   RB focus   LB burst   Back map', VIEW_W / 2, 386, 11.5, 'rgba(190,205,225,0.8)', 'center');
   txt('P or Esc to return', VIEW_W / 2, 440, 14, '#fff4d8', 'center', '', 3);
-  txt(eraseArm > 0 ? 'Press R again to erase everything and begin anew' : 'R: abandon this descent and begin anew        `: frame counter', VIEW_W / 2, 470, 11, eraseArm > 0 ? '#ff9ab0' : 'rgba(170,190,210,0.7)', 'center');
+  txt('R: begin anew        `: frame counter', VIEW_W / 2, 470, 11, 'rgba(170,190,210,0.7)', 'center');
 }
 function rankOf(){
   var sh = G.shardCount / L.shards.length, ne = Object.keys(G.elixirs).length;
@@ -188,7 +227,7 @@ function drawWin(t){
   var rows = [['Time', fmtTime(G.time)], ['People freed', G.freedN + ' / ' + G.tunedN], ['Birds set free', G.birdsN + ' / ' + G.birdTot], ['Cavern shards', G.shardCount + ' / ' + L.shards.length], ['Crimson elixirs', Object.keys(G.elixirs).length + ' / 5'], ['Wounds taken', G.hits + ''], ['Times fallen', G.deaths + '']];
   for(var i = 0; i < rows.length; i++){ var show = G.winT > 100 + i * 24 ? 1 : 0; ctx.globalAlpha = a * show; txt(rows[i][0], VIEW_W / 2 - 20, 190 + i * 31, 17, 'rgba(210,225,245,0.9)', 'right'); txt(rows[i][1], VIEW_W / 2 + 20, 190 + i * 31, 19, i === 1 ? '#ffe6b0' : '#aef6ff', 'left', 'bold'); }
   if(G.winT > 240){ ctx.globalAlpha = Math.min(1, (G.winT - 240) / 40); var rk = rankOf(); glowAt('gold', VIEW_W / 2, 410, 220, 0.5); txt('RANK', VIEW_W / 2, 384, 12, 'rgba(255,244,216,0.8)', 'center', '', 6); txt(rk, VIEW_W / 2, 440, 60, '#fff4d8', 'center', 'bold'); }
-  if(G.winT > 300){ ctx.globalAlpha = 0.6 + 0.4 * Math.sin(t * 3); txt(touchOn ? 'Tap: keep exploring        Begin anew: the gear, top right' : 'R: descend again        Enter: keep exploring', VIEW_W / 2, 500, 13, '#eef8ff', 'center', '', 2); }
+  if(G.winT > 300){ ctx.globalAlpha = 0.6 + 0.4 * Math.sin(t * 3); txt(touchOn ? 'Tap: keep exploring        Begin anew: the gear, top right' : 'Enter: keep exploring        R: begin anew', VIEW_W / 2, 500, 13, '#eef8ff', 'center', '', 2); }
   ctx.globalAlpha = 1;
 }
 function render(t, dt, al){
@@ -211,32 +250,38 @@ function render(t, dt, al){
 }
 var lastT = 0, acc = 0, fpsAcc = 0, fpsN = 0;
 function startPlay(fresh){
-  if(fresh){ wipeSave(); newGame(null); }
+  if(fresh){
+    if(!wipeSave()) return false;
+    tPanelPaused = false; tPanelOpen(false); newGame(null); G.map = false;
+  }else if(saveReadBlocked) return false;
   G.mode = 'play'; G.regionT = 0; G.region = null; audioInit(); sfx('rest');
+  return true;
 }
 function frame(now){
   requestAnimationFrame(frame);
   var dt = Math.min(0.1, (now - lastT) / 1000 || 0); lastT = now;
   fpsAcc += dt; fpsN++; if(fpsAcc >= 0.5){ G.fps = fpsN / fpsAcc; fpsAcc = 0; fpsN = 0; }
+  updateSaveNotice();
+  if(restartDialogOpen()){ acc = 0; render(G.t, 0, 1); return; }
   if(G.mode === 'play' && !G.map) bgGovern(dt);
   pollPad(); audioTick(); if(touchOn) touchMenu(G.mode === 'title');
-  if(eraseArm > 0) eraseArm -= dt;
   if(take('mute')) setMute(!AU.muted);
   if(take('fps')) G.showFps = !G.showFps;
   if(G.mode === 'title'){
-    if(take('restart') && hasSave){ if(eraseArm > 0){ hasSave = false; eraseArm = 0; startPlay(true); } else eraseArm = 3; }
+    if(take('restart') && (hasSave || saveReadBlocked)){ requestRestart(); }
     else if(anyKey && G.titleT > 30 && (take('confirm') || pressed.jump || pressed.attack || (!hasSave && anyKey))){ startPlay(false); }
     pressed.confirm = false; pressed.map = pressed.pause = false;
   } else if(G.mode === 'win'){
-    if(G.winT > 300){ if(take('restart')){ hasSave = false; startPlay(true); } else if(take('confirm')){ G.mode = 'play'; } }
+    if(G.winT > 300){ if(take('restart')){ requestRestart(); } else if(take('confirm')){ G.mode = 'play'; } }
     pressed.confirm = pressed.restart = false;
   } else {
     if(take('map')) { G.map = !G.map; sfx('ui'); }
-    if(take('pause')){ if(G.map) G.map = false; else { G.mode = G.mode === 'pause' ? 'play' : 'pause'; eraseArm = 0; } sfx('ui'); }
-    if(G.mode === 'pause' && take('restart')){ if(eraseArm > 0){ eraseArm = 0; startPlay(true); } else eraseArm = 3; }
+    if(take('pause')){ if(G.map) G.map = false; else G.mode = G.mode === 'pause' ? 'play' : 'pause'; sfx('ui'); }
+    if(G.mode === 'pause' && take('restart')) requestRestart();
     pressed.confirm = pressed.restart = false;
   }
   anyKey = false;
+  if(restartDialogOpen()){ acc = 0; render(G.t, 0, 1); return; }
   acc += dt; var steps = 0, playing = G.mode !== 'pause' && !G.map;
   while(acc >= 1 / 60 && steps < 5){
     acc -= 1 / 60; steps++;
@@ -248,7 +293,7 @@ function frame(now){
 }
 function boot(){
   resize(); loadArt(); loadSprites(); loadFoes(); loadBirds(); loadCantor(); loadSovereign();
-  var s = loadSave(); hasSave = !!s; newGame(s);
+  restoreSavedRun();
   hero.onGround = true; G.mode = 'title'; G.titleT = 0;
   requestAnimationFrame(frame);
 }

@@ -1,8 +1,8 @@
 // ================= GAME: state, hero combat, puzzles, pickups, saving =================
-var SAVE_KEY = 'vesper-deep-v1';
-// a game saved under the old name carries over once
+var SAVE_KEY = 'vesper-deep-v1', LEGACY_SAVE_KEY = 'hollow-choir-v1';
+var saveIssue = '', saveReadBlocked = false, legacySaveForMigration = null;
+// Touch controls use the original migration; game saves wait for a validated restore.
 function carryOver(to, from){ try{ var v = localStorage.getItem(from); if(v != null && localStorage.getItem(to) == null) localStorage.setItem(to, v); if(v != null) localStorage.removeItem(from); }catch(e){} }
-carryOver(SAVE_KEY, 'hollow-choir-v1');
 var boss = null, items = [], mural = null, tones = [];
 var FLOOR_Y = 59 * T, ARENA = { x0: 127 * T, x1: 153 * T, y0: 48 * T, cx: 140 * T };
 
@@ -17,16 +17,76 @@ function ring(x, y, r, color, life){ parts.push({ x: x, y: y, vx: 0, vy: 0, life
 function dust(x, y, n, dir){ for(var i = 0; i < n; i++) part(x + rnd(-8, 8), y - rnd(0, 4), (dir || 0) * rnd(0.3, 1.6) + rnd(-0.8, 0.8), -rnd(0.2, 1.2), rnd(18, 34), rnd(4, 9), 'rgba(190,215,225,0.5)', 'dust', -0.01); }
 
 // ---------- save ----------
-function loadSave(){ try{ var s = localStorage.getItem(SAVE_KEY); return s ? JSON.parse(s) : null; }catch(e){ return null; } }
+var ERASED_SAVE = '{"v":1,"reset":true}';
+function validSaveShape(save){
+  function object(v){ return v !== null && typeof v === 'object' && !Array.isArray(v); }
+  function nonnegative(n){ return Number.isFinite(n) && n >= 0; }
+  function bits(n){ return n === 0 || n === 1 || n === false || n === true; }
+  if(!object(save) || save.v !== 1) return false;
+  if(save.way != null && typeof save.way !== 'string') return false;
+  if(save.shards != null && (typeof save.shards !== 'string' || /[^01]/.test(save.shards))) return false;
+  if(save.cracks != null && (!Array.isArray(save.cracks) || !save.cracks.every(function(n){ return Number.isSafeInteger(n) && n >= 0; }))) return false;
+  if(save.ex != null && (!Array.isArray(save.ex) || !save.ex.every(bits))) return false;
+  return ['elixirs','gates','lore','freed','birds','maps','finds','met','heard'].every(function(k){ return save[k] == null || object(save[k]); })
+    && ['time','hits','deaths','res','spent','cape'].every(function(k){ return save[k] == null || nonnegative(save[k]); })
+    && ['veil','bossDead','won','morrow','rue'].every(function(k){ return save[k] == null || bits(save[k]); });
+}
+function loadSave(){
+  legacySaveForMigration = null;
+  try{
+    var raw = localStorage.getItem(SAVE_KEY), fromLegacy = raw == null;
+    if(fromLegacy) raw = localStorage.getItem(LEGACY_SAVE_KEY);
+    var save = raw == null || (!fromLegacy && raw === ERASED_SAVE) ? null : JSON.parse(raw);
+    if(raw != null && (fromLegacy || raw !== ERASED_SAVE) && !validSaveShape(save)) throw new Error('Unrecognized save');
+    if(fromLegacy && save) legacySaveForMigration = raw;
+    saveReadBlocked = false; saveIssue = '';
+    return save;
+  }catch(e){ saveReadBlocked = true; saveIssue = 'read'; return null; }
+}
+function restoreSavedRun(){
+  var save = loadSave();
+  if(save){
+    try{ newGame(save); }
+    catch(e){ saveReadBlocked = true; saveIssue = 'read'; save = null; }
+  }
+  if(!save) newGame(null);
+  hasSave = !!save;
+  if(save && legacySaveForMigration != null){
+    var raw = legacySaveForMigration;
+    // The older bytes are valuable until a validated run was restored and
+    // an exact copy has been confirmed. If a current save exists, leave both.
+    try{
+      if(localStorage.getItem(SAVE_KEY) == null && localStorage.getItem(LEGACY_SAVE_KEY) === raw){
+        localStorage.setItem(SAVE_KEY, raw);
+        if(localStorage.getItem(SAVE_KEY) === raw && localStorage.getItem(LEGACY_SAVE_KEY) === raw) localStorage.removeItem(LEGACY_SAVE_KEY);
+      }
+    }catch(e){}
+  }
+  legacySaveForMigration = null;
+}
 function writeSave(){
+  if(saveReadBlocked) return false;
   try{
     var sh = ''; for(var i = 0; i < G.gotShard.length; i++) sh += G.gotShard[i] ? '1' : '0';
     var gates = {}; for(var k in L.gates) if(L.gates[k].perm) gates[k] = 1;
-    localStorage.setItem(SAVE_KEY, JSON.stringify({ v: 1, way: G.way, veil: hero.veil, elixirs: G.elixirs, shards: sh, gates: gates, cracks: G.cracks, bossDead: G.bossDead,
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ v: 1, way: G.way, veil: hero.veil, elixirs: G.elixirs, shards: sh, gates: gates, cracks: G.cracks, bossDead: G.bossDead, won: G.won,
       time: G.time, hits: G.hits, deaths: G.deaths, res: hero.res, lore: G.loreSeen, freed: G.freed, birds: G.birds, morrow: G.morrow ? 1 : 0, spent: G.spent || 0, cape: G.cape || 0, maps: G.maps || {}, rue: G.rue ? 1 : 0, finds: G.finds || {}, met: G.met || {}, heard: G.heard || {}, ex: Array.prototype.slice.call(explored) }));
-  }catch(e){}
+    hasSave = true; saveIssue = ''; return true;
+  }catch(e){ saveIssue = 'write'; return false; }
 }
-function wipeSave(){ try{ localStorage.removeItem(SAVE_KEY); }catch(e){} }
+function wipeSave(){
+  try{
+    if(localStorage.getItem(LEGACY_SAVE_KEY) == null) localStorage.removeItem(SAVE_KEY);
+    else{
+      // Clear both logical slots with one authoritative write. If that fails,
+      // neither save changes. An interrupted cleanup cannot revive the older one.
+      localStorage.setItem(SAVE_KEY, ERASED_SAVE);
+      try{ localStorage.removeItem(LEGACY_SAVE_KEY); localStorage.removeItem(SAVE_KEY); }catch(e){}
+    }
+    hasSave = false; saveReadBlocked = false; saveIssue = '';
+    return true;
+  }catch(e){ return false; }
+}
 
 function newGame(save){
   L = buildLevel();
@@ -40,7 +100,7 @@ function newGame(save){
   h.focusT = 0; h.guardT = 0; h.gbreak = 0; h.ward = WARD_MAX; h.wardT = 0; h.passT = 0; h.safeX = h.x; h.safeY = h.y; h.dead = false; h.runPhase = 0; h.landT = 0; h.idleT = 0; h.wallT = 0; h.stepT = 0;
   h.hairX = 0; h.hairY = 0; h.cape = null; h.ox = h.x; h.oy = h.y; h.blockT = 0; h.djT = 0; h.djDir = 1;
   if(save){
-    G.way = save.way || 'hollow'; h.veil = !!save.veil; G.elixirs = save.elixirs || {}; G.cracks = save.cracks || []; G.bossDead = !!save.bossDead;
+    G.way = save.way || 'hollow'; h.veil = !!save.veil; G.elixirs = save.elixirs || {}; G.cracks = save.cracks || []; G.bossDead = !!save.bossDead; G.won = G.bossDead && !!save.won;
     G.time = save.time || 0; G.hits = save.hits || 0; G.deaths = save.deaths || 0; G.loreSeen = save.lore || {}; G.morrow = save.morrow ? 1 : 0; G.spent = save.spent || 0; G.cape = save.cape || 0; G.maps = save.maps || {}; G.rue = save.rue ? 1 : 0; G.finds = save.finds || {}; G.met = save.met || {}; G.heard = save.heard || {}; G.freed = save.freed || {}; G.freedN = Object.keys(G.freed).length; G.birds = save.birds || {}; G.birdsN = Object.keys(G.birds).length; h.res = save.res != null ? save.res : 3;
     if(save.shards) for(var i = 0; i < G.gotShard.length; i++) if(save.shards.charAt(i) === '1'){ G.gotShard[i] = 1; G.shardCount++; }
     G.cracks.forEach(function(ix){ if(L.grid[ix] === CRACK) L.grid[ix] = AIR; });

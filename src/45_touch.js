@@ -152,12 +152,9 @@ function touchBuild(){
     else if(acts[i] === 'Done') tPanelOpen(false);
     else try{ if(document.fullscreenElement) document.exitFullscreen(); else root.requestFullscreen({ navigationUI: 'hide' }); }catch(e){}
   });
-  // the keyboard's R: start over. The first tap arms it, the second within three seconds does it.
+  // Touch and keyboard share the same explicit confirmation.
   var anew = tSeg(p, '', ['Begin anew'], function(){ return -1; }, function(){
-    var go = eraseArm > 0 || G.mode === 'win', cell = anew.querySelector('.tseg div');
-    pressed.restart = true;
-    if(go || (G.mode === 'title' && !hasSave)){ cell.textContent = 'Begin anew'; tPanelPaused = false; tPanelOpen(false); }
-    else { cell.textContent = 'Tap again to erase everything'; setTimeout(function(){ cell.textContent = 'Begin anew'; }, 3000); }
+    requestRestart();
   });
   anew.style.gridColumn = '1 / -1'; anew.firstChild.style.display = 'none';
 }
@@ -171,13 +168,16 @@ function touchShow(on){
   if(on){ tApply(false); tLayout(); } else hudDrop = 0;
 }
 // a finger shows the controls; a key puts them away again
-window.addEventListener('pointerdown', function(e){ if(e.pointerType === 'touch' || e.pointerType === 'pen'){ touchShow(true); anyKey = true; } }, true);
-window.addEventListener('keydown', function(e){ if(touchOn && KEYS[e.code]) touchShow(false); });
+window.addEventListener('pointerdown', function(e){ if(!restartDialogOpen() && (e.pointerType === 'touch' || e.pointerType === 'pen')){ touchShow(true); anyKey = true; } }, true);
+window.addEventListener('keydown', function(e){ if(!restartDialogOpen() && touchOn && KEYS[e.code]) touchShow(false); });
 window.addEventListener('pointerup', function(e){ if(e.pointerType !== 'mouse') audioInit(); }, true);
 window.addEventListener('touchend', function(){ audioInit(); }, { passive: true, capture: true });
-cv.addEventListener('pointerdown', function(e){ if(e.pointerType !== 'mouse'){ pressed.confirm = true; if(tPanel && tPanel.classList.contains('open')) tPanelOpen(false); } });
+cv.addEventListener('pointerdown', function(e){ if(!restartDialogOpen() && e.pointerType !== 'mouse'){ pressed.confirm = true; if(tPanel && tPanel.classList.contains('open')) tPanelOpen(false); } });
 // nothing on the page scrolls, zooms, selects or opens a menu
-['touchstart', 'touchmove'].forEach(function(n){ document.addEventListener(n, function(e){ if(e.cancelable) e.preventDefault(); }, { passive: false }); });
+['touchstart', 'touchmove'].forEach(function(n){ document.addEventListener(n, function(e){
+  // Save UI uses native buttons: cancelling touchstart would suppress their clicks.
+  if(e.cancelable && !(e.target.closest && e.target.closest('#restart-confirm, #save-notice'))) e.preventDefault();
+}, { passive: false }); });
 ['gesturestart', 'gesturechange', 'dblclick', 'contextmenu', 'selectstart'].forEach(function(n){ document.addEventListener(n, function(e){ e.preventDefault(); }); });
 window.addEventListener('resize', function(){ touchRelease(); setTimeout(tLayout, 60); });
 window.addEventListener('blur', touchRelease);

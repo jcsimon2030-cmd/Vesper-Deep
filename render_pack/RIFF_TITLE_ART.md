@@ -1,6 +1,6 @@
 # For Riff: a new title painting of Vesper
 
-## Second pass: the hammer and his build (do this now)
+## Second pass: the hammer and his build (done: your 2f86421 is in the game)
 
 Your painting is in the game as the title art, and the arms, fists, mask, cape, Morrow and the background are right. Two things are not, and the owner caught the first one straight away. `title_hammer_scale.jpg` shows both, with the game's Vesper and yours scaled to the same height.
 

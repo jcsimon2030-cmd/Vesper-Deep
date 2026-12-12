@@ -9,7 +9,6 @@ The owner attaches anything that is not in the repository: Vesper's design sheet
 | # | What | Note | Attach | Give it back |
 |---|---|---|---|---|
 | 1 | **Vesper's design sheet: the back view with his cape.** The rear view has no cloak. | `RIFF_DESIGN_SHEET_CAPE.md` | the design sheet | **to the owner, in your chat. Not GitHub.** |
-| 2 | **The title painting:** Vesper as he is now, the hammer on his shoulder, Morrow, the Deep behind them. | `RIFF_TITLE_ART.md` | Sheet 01, the corrected design sheet, `title_guide.png` | branch `riff/title-art`: `render_pack/sprite_sources/Vesper-Deep-Title.png` |
 | 3 | **Vesper's fists, Sheets 01, 02, 03.** Faceted ruby crystal, not round gloves. Fists only: see below. | `RIFF_HANDOFF.md`, "The next pass" | Sheets 01–03, the design sheet, `fists_now.png` | branch `riff/vesper-sprite-pack`, replacing the three sheets |
 | 4 | **The Cantor: 36 new frames,** in sheets 08B, 08C and 08D: his walk, a separate pose for each attack, and his fall. | `RIFF_MOTION_PASS.md` | `Vesper-Deep-Sheet-08-The-Cantor.png`, `grid_4x3.png` | branch `riff/vesper-sprite-pack`: `render_pack/sprite_sources/` |
 | 5 | **The camp moving:** sheets 05B, 06B and 07B, for Nell, Orren and Rue. | `RIFF_MOTION_PASS.md`, "The camp" | that person's first sheet, `grid_4x3.png` | same as 4 |
@@ -33,6 +32,8 @@ The fight now runs on the music's beat. Each attack is an eight-beat phrase: a c
 
 ## Already done: don't redo these
 
+- **Your title repaint** (`riff/title-art`, 2f86421) is the title art on main, at 720 x 1080. The hammer and his build are right now. One small thing for a later pass, not urgent: the cape clasp should hold three cyan gems, as on the design sheet; yours has one.
+- **Your save protection** (`riff/level1-save-safety`, 6f8b155) is on main and passes your 16 checks and the game's 10 suites. Two changes on the way in: four files had Windows line endings (CRLF) and were converted to LF, and the confirmation box and save notice now use the game's serif font. **Please commit with LF line endings** from now on.
 - **Your enemy moves and cybernetic Vesper pass** (`riff/level1-enemy-moves`) are on main, your two-handed run included. The owner had the hammer slid down a little, so the shaft shows under his hair between his fists and the head: `RUN_CARRY_ANGLE` is 0.2 instead of 0.35.
 - **Your Obsidian Sovereign** (`riff/obsidian-sovereign`, 752484d) is on main and passes your 125 checks.
 - **Your four large source sheets** (Sheets 01–03 of the cybernetic pass, and the Sovereign's parts) are left off main to keep it light. They stay on your branches; the game uses the atlases cut from them.
