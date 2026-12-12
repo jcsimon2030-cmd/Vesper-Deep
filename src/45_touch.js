@@ -11,7 +11,7 @@ var TICON = { jump: 'M5 13l7-7 7 7M5 20l7-7 7 7', attack: 'M3.5 9.5l6-6 5 5-6 6z
   heavy: 'M12 3v11M6.5 9.5L12 15l5.5-5.5M4 20.5h16', guard: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z', burst: 'M12 2v6M12 16v6M2 12h6M16 12h6M5 5l4 4M15 15l4 4M19 5l-4 4M9 15l-4 4', call: 'M3 8c4-3 7-2 9 3 2-5 5-6 9-3-2 1-4 3-5 6l-4 6-4-6c-1-3-3-5-5-6zM12 11v5',
   claw: 'M12 21v-6M12 15l-5.5-3.5L5 4.5M12 15l5.5-3.5L19 4.5M12 15V6M9 18h6',
   map: 'M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14', pause: 'M8 5v14M16 5v14', gear: 'M12 8.6a3.4 3.4 0 100 6.8 3.4 3.4 0 000-6.8zM12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1' };
-var tWrap = document.getElementById('touch'), tEl = {}, tGeo = {}, tPtr = {}, tDown = {}, tBuilt = false, tPanel = null, tPanelPaused = false;
+var tMenuOn = false, tWrap = document.getElementById('touch'), tEl = {}, tGeo = {}, tPtr = {}, tDown = {}, tBuilt = false, tPanel = null, tPanelPaused = false;
 var stick = { id: null, bx: 0, by: 0, dir: 0, trail: [], el: null, nub: null, zone: null };
 function tSvg(d){ return '<svg viewBox="0 0 24 24"><path d="' + d + '"/></svg>'; }
 function tBuzz(){ if(TS.buzz && navigator.vibrate) try{ navigator.vibrate(10); }catch(e){} }
@@ -80,7 +80,8 @@ function touchRelease(){ tPtr = {}; if(tBuilt){ tRefresh(); stickUp(null); } }
 // ---------- layout and settings ----------
 function tLayout(){
   if(!tBuilt || !touchOn) return;
-  TBTN.forEach(function(b){ var r = tEl[b[0]].getBoundingClientRect(); tGeo[b[0]] = { x: r.left + r.width / 2, y: r.top + r.height / 2, r: b[2] * TS.scale / 2 }; });
+  // hidden buttons (the title screen) measure as zero: keep the last real places, and touchMenu measures again when they come back
+  if(!tMenuOn) TBTN.forEach(function(b){ var r = tEl[b[0]].getBoundingClientRect(); tGeo[b[0]] = { x: r.left + r.width / 2, y: r.top + r.height / 2, r: b[2] * TS.scale / 2 }; });
   // the three corner icons sit over the shard counter only when the picture reaches that corner: then the counter steps down out of their way
   var c = cv.getBoundingClientRect(); hudDrop = (c.right > window.innerWidth - 132 && c.top < 44) ? Math.round((48 - c.top) * VIEW_H / c.height) : 0;
 }
@@ -159,8 +160,7 @@ function touchBuild(){
   anew.style.gridColumn = '1 / -1'; anew.firstChild.style.display = 'none';
 }
 // on the title the painting is the screen: the stick and the fighting buttons stand aside (a tap on the art starts), only the small top icons stay
-var tMenuOn = false;
-function touchMenu(on){ on = !!on; if(on === tMenuOn) return; tMenuOn = on; if(on) touchRelease(); tWrap.classList.toggle('menu', on); }
+function touchMenu(on){ on = !!on; if(on === tMenuOn) return; tMenuOn = on; if(on) touchRelease(); tWrap.classList.toggle('menu', on); if(!on) tLayout(); }
 function touchShow(on){
   if(on === touchOn) return;
   if(on) touchBuild(); else { if(tPanel) tPanelOpen(false); touchRelease(); }

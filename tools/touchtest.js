@@ -100,6 +100,17 @@ const { chromium } = require('playwright'); const out = process.argv[2] || __dir
   // portrait
   const c2 = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true }); const p2 = await c2.newPage();
   await p2.goto('file://' + __dirname + '/../debug.html'); await p2.waitForTimeout(1500); await p2.touchscreen.tap(195, 100); await p2.waitForTimeout(1500); await p2.screenshot({ path: out + '/touch_portrait.png' });
+  // turned sideways while the title hides the buttons: every button must still answer where it is drawn once play starts
+  const c3 = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true }); const p3 = await c3.newPage(); const e3 = [];
+  p3.on('pageerror', e => e3.push(String(e).slice(0, 200)));
+  await p3.goto('file://' + __dirname + '/../debug.html'); await p3.waitForTimeout(1500);
+  await p3.setViewportSize({ width: 844, height: 390 }); await p3.waitForTimeout(300);
+  const cdp3 = await c3.newCDPSession(p3), T3 = (type, pts) => cdp3.send('Input.dispatchTouchEvent', { type, touchPoints: (pts || []).map(q => ({ id: q[0], x: q[1], y: q[2], radiusX: 6, radiusY: 6, force: 1 })) });
+  await T3('touchStart', [[9, 422, 80]]); await T3('touchEnd'); await p3.waitForTimeout(1200);
+  const dead = [];
+  for(const [n, x, y] of await p3.evaluate(() => [...document.querySelectorAll('.tbn')].map(e => { const r = e.getBoundingClientRect(); return [e.tn, r.left + r.width / 2, r.top + r.height / 2]; }))){
+    await T3('touchStart', [[2, x, y]]); const held = await p3.evaluate(n => !!window.__g.h[n], n); await T3('touchEnd'); await p3.waitForTimeout(40); if(!held) dead.push(n); }
+  ok('turned sideways on the title: all nine buttons answer in play', (await p3.evaluate(() => window.__g.G.mode)) === 'play' && dead.length === 0 && e3.length === 0, 'dead: ' + dead.join(' ') + ' ' + JSON.stringify(e3));
   console.log(res.join('\n')); console.log(fails ? 'FAILED ' + fails : 'ALL PASS', res.length);
   await b.close();
 })();
