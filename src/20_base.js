@@ -1,5 +1,5 @@
 // ================= ENGINE BASE: canvas, helpers, shared state =================
-var VIEW_W = 960, VIEW_H = 540, RS = 1;
+var VIEW_W = 960, VIEW_H = 540, RS = 1, rsCap = 1.5;   // rsCap: lowered a step at a time by bgGovern when the device cannot keep up
 var cv = document.getElementById('game'), ctx = cv.getContext('2d');
 var FONT = '"Palatino Linotype","Book Antiqua",Palatino,Georgia,serif';
 function clamp(v, a, b){ return v < a ? a : (v > b ? b : v); }
@@ -28,7 +28,7 @@ var explored = null;
 function resize(){
   var ww = window.innerWidth, wh = window.innerHeight, w = Math.min(ww, wh * 16 / 9), h = w * 9 / 16;
   cv.style.width = Math.floor(w) + 'px'; cv.style.height = Math.floor(h) + 'px';
-  var nrs = clamp(w * (window.devicePixelRatio || 1) / VIEW_W, 1, 1.5);
+  var nrs = clamp(w * (window.devicePixelRatio || 1) / VIEW_W, 1, rsCap);
   nrs = Math.round(nrs * 4) / 4;
   if(nrs !== RS || cv.width !== Math.round(VIEW_W * nrs)){
     RS = nrs; cv.width = Math.round(VIEW_W * RS); cv.height = Math.round(VIEW_H * RS);

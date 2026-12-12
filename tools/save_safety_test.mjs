@@ -12,6 +12,8 @@ const original = readFileSync(new URL('../dist/Vesper_Deep.html', import.meta.ur
 const hook = '\nwindow.safety = {G, winReady: WIN_READY, get hero(){return hero}, writeSave, reachExit(){var e=items.find(x=>x.type==="exit");hero.x=e.px-hero.w/2;hero.y=e.py-hero.h;itemsTick();}}; render = function(){};\n';
 const html = original.replace(/\}\)\(\);\s*<\/script>\s*<\/body>/, hook + '})();\n</script>\n</body>');
 assert.notEqual(html, original);
+// A new descent now opens on the radio scene before play (src/78_scenes.js): either means the run has started.
+const descending = G => G.mode === 'play' || (G.mode === 'scene' && G.scene && G.scene.id === 'radio');
 function open({save = finished, legacy = null, block = '', mobile = false} = {}){
   let denied = block, raf = null, time = 1000, domErrors = [];
   const out = new VirtualConsole(); out.on('jsdomError', e => domErrors.push(e.message));
@@ -59,7 +61,7 @@ function open({save = finished, legacy = null, block = '', mobile = false} = {})
 }
 
 test('fresh title starts without erasing or requiring a dialog',()=>{const g=open({save:null});try{
-  g.frame(45);g.key('Enter');assert.equal(g.safety.G.mode,'play');assert.equal(g.saved(),null);
+  g.frame(45);g.key('Enter');assert.ok(descending(g.safety.G));assert.equal(g.saved(),null);
 }finally{g.close();}});
 
 for(const mode of ['title','pause','win']){
@@ -93,13 +95,13 @@ test('touch gear → Begin anew shares the same safe confirmation',()=>{const g=
   const tapButton=new g.w.Event('touchstart',{bubbles:true,cancelable:true});
   g.el('keep-save').dispatchEvent(tapButton);assert.equal(tapButton.defaultPrevented,false);
   g.click('keep-save');assert.equal(g.saved(),finished);assert.equal(g.safety.G.mode,'win');
-  g.tap(action);g.click('erase-save');assert.equal(g.saved(),null);assert.equal(g.safety.G.mode,'play');assert.equal(g.safety.G.won,false);
+  g.tap(action);g.click('erase-save');assert.equal(g.saved(),null);assert.ok(descending(g.safety.G));assert.equal(g.safety.G.won,false);
 }finally{g.close();}});
 
 test('failed erase stays in victory and preserves the saved run',()=>{const g=open({block:'remove'});try{
   g.victory();g.key('KeyR');g.click('erase-save');assert.equal(g.el('reset-error').hidden,false);
   assert.equal(g.el('restart-confirm').open,true);assert.equal(g.safety.G.mode,'win');assert.equal(g.saved(),finished);
-  g.allow();g.click('erase-save');assert.equal(g.saved(),null);assert.equal(g.safety.G.mode,'play');assert.equal(g.safety.G.won,false);
+  g.allow();g.click('erase-save');assert.equal(g.saved(),null);assert.ok(descending(g.safety.G));assert.equal(g.safety.G.won,false);
 }finally{g.close();}});
 
 test('a failed write retains old bytes; retry restores exact victories, rescues and upgrades',()=>{const g=open({block:'write'});try{
@@ -165,7 +167,7 @@ test('a refused two-slot reset leaves both copies and interrupted cleanup cannot
   const g=open({save:'broken current',legacy:finished,block:'write'});try{
     g.key('KeyR');g.click('erase-save');assert.equal(g.el('reset-error').hidden,false);
     assert.equal(g.saved(),'broken current');assert.equal(g.w.localStorage.getItem(LEGACY),finished);
-    g.allow('legacy-remove');g.click('erase-save');assert.equal(g.safety.G.mode,'play');
+    g.allow('legacy-remove');g.click('erase-save');assert.ok(descending(g.safety.G));
     const reload=open({save:g.saved(),legacy:g.w.localStorage.getItem(LEGACY)});try{
       reload.frame();assert.equal(reload.el('save-notice').hidden,true);assert.equal(reload.safety.G.won,false);
       assert.equal(reload.w.localStorage.getItem(LEGACY),finished);

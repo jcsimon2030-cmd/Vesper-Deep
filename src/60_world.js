@@ -349,6 +349,7 @@ function loadArt(){
   [['far', '@@ASSET8@@'], ['mid', '@@ASSET9@@']].forEach(function(d){ var img = new Image(); img.onload = function(){ BGI[d[0]] = img; }; img.src = d[1]; });
   var fr = new Image(); fr.onload = function(){ try{ makeProps(fr); clearChunks(); }catch(e){} }; fr.src = '@@ASSET10@@';
   LAYER.spires = makeSpires(); LAYER.arches = makeArches(); LAYER.husks = makeHusks(); LAYER.front = makeFront();
+  for(var lk in LAYER) layerBands(LAYER[lk]);
 }
 function mk(w, h){ var c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
 function makeSpires(){
@@ -451,39 +452,60 @@ function scaledBg(k, w, h){
   if(!c || c.rs !== RS){ c = BGS[k] = mk(Math.round(w * RS), Math.round(h * RS)); c.rs = RS; c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); }
   return c;
 }
+// The rows of a layer that hold anything, as [top, bottom) bands (gaps under 24 rows bridged): the empty rows are never drawn,
+// which spares most of the screen-sized blank the front framing would otherwise lay over every frame.
+function layerBands(img){
+  var w = img.width, h = img.height, d, b = [], s0 = -1, y, x, on;
+  try{ d = img.getContext('2d').getImageData(0, 0, w, h).data; }catch(e){ return; }   // unreadable: the layer is drawn whole
+  if(!d || d.length < w * h * 4) return;
+  for(y = 0; y <= h; y++){
+    on = false; if(y < h) for(x = 3 + y * w * 4; x < (y + 1) * w * 4; x += 4) if(d[x]){ on = true; break; }
+    if(on && s0 < 0) s0 = y;
+    if(!on && s0 >= 0){ if(b.length && s0 - b[b.length - 1][1] < 24) b[b.length - 1][1] = y; else b.push([s0, y]); s0 = -1; }
+  }
+  img.bands = b;
+}
+function drawBands(img, x, y){ var b = img.bands || [[0, img.height]], i; for(i = 0; i < b.length; i++) ctx.drawImage(img, 0, b[i][0], img.width, b[i][1] - b[i][0], x, y + b[i][0], img.width, b[i][1] - b[i][0]); }
 function tileLayer(img, par, y, alpha, parY){
   if(!img) return; var w = img.width, ox = -((RX * par) % w + w) % w;
   ctx.globalAlpha = alpha; var oy = y - (RY - L.pxH / 2) * (parY || 0);
-  for(var x = ox; x < VIEW_W; x += w) ctx.drawImage(img, x, oy);
+  for(var x = ox; x < VIEW_W; x += w) drawBands(img, x, oy);
   ctx.globalAlpha = 1;
 }
-// The backdrop is about ten full-screen layers. Where frames run slow it is painted at half size and stretched; everything in front of it stays sharp.
+// The backdrop is about eight full-screen layers, the most of what a frame paints (drawBackground, below, says how that is kept down).
 var bgLow = false, bgSlow = 0, bgEma = 1 / 60, bgBuf = null;
+// A device that keeps missing frames gives up detail one step at a time, each step given time to prove itself before the next:
+// first the distant background drops to half resolution, then the whole picture from 1.5x to 1.25x to 1x. Nothing comes back up.
 function bgGovern(dt){
-  if(bgLow || dt <= 0 || dt >= 0.1) return;
+  if((bgLow && RS <= 1) || dt <= 0 || dt >= 0.1) return;
   bgEma += (dt - bgEma) * 0.05;
-  if(bgEma > 0.0215){ if(++bgSlow > 90) bgLow = true; } else if(bgSlow > 0) bgSlow -= 2;
+  if(bgEma > 0.0215){ if(++bgSlow > 90){ bgSlow = 0; bgEma = 1 / 60; if(!bgLow) bgLow = true; else { rsCap = Math.max(1, RS - 0.25); resize(); } } } else if(bgSlow > 0) bgSlow -= 2;
 }
+// The distant layers are soft painting: on a dense screen they are painted at 1x and stretched (the art holds little more detail than that),
+// and at half of that once the device shows it is struggling (bgGovern). Ten of the fifteen times a frame paints the screen are back here.
 function drawBackground(t, dt){
-  if(!bgLow){ paintBackground(t, dt); return; }
-  var w = Math.ceil(cv.width / 2), h = Math.ceil(cv.height / 2), main = ctx, rs = RS;
+  var bs = Math.min(RS, 1) * (bgLow ? 0.5 : 1);
+  if(bs >= RS){ paintBackground(t, dt); return; }
+  var w = Math.ceil(VIEW_W * bs), h = Math.ceil(VIEW_H * bs), main = ctx, rs = RS;
   if(!bgBuf || bgBuf.width !== w || bgBuf.height !== h) bgBuf = mk(w, h);
-  ctx = bgBuf.getContext('2d'); RS = rs / 2;
+  ctx = bgBuf.getContext('2d'); RS = bs;
   ctx.setTransform(RS, 0, 0, RS, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
   try { paintBackground(t, dt); } finally { ctx = main; RS = rs; }
-  ctx.drawImage(bgBuf, 0, 0, w * 2 / RS, h * 2 / RS);
+  ctx.drawImage(bgBuf, 0, 0, w / bs, h / bs);
 }
 function paintBackground(t, dt){
   var rb = REG_BG[G.region ? G.region.id : 'hollow'] || REG_BG.hollow, i;
   bgMix = damp(bgMix, rb.mid, 1.4, dt); bgDark = damp(bgDark, rb.dark, 1.4, dt); bgRay = damp(bgRay, rb.ray, 1.4, dt);
   for(i = 0; i < 4; i++) bgTint[i] = damp(bgTint[i], rb.tint[i], 1.4, dt);
-  ctx.fillStyle = '#050c16'; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
   var u = clamp(RX / Math.max(1, L.pxW - VIEW_W), 0, 1), v = clamp(RY / Math.max(1, L.pxH - VIEW_H), 0, 1);
-  var bf = scaledBg('far', 1600, 1066), bm = scaledBg('mid', 1680, 1120);
-  if(bf && bgMix < 0.99) ctx.drawImage(bf, Math.round(-u * 640 * RS) / RS, Math.round(-v * 420 * RS) / RS, 1600, 1066);
-  if(bm && bgMix > 0.01){ ctx.globalAlpha = bgMix; ctx.drawImage(bm, Math.round(-u * 720 * RS) / RS, Math.round(-v * 480 * RS) / RS, 1680, 1120); ctx.globalAlpha = 1; }
-  ctx.fillStyle = 'rgba(' + Math.round(bgTint[0]) + ',' + Math.round(bgTint[1]) + ',' + Math.round(bgTint[2]) + ',' + bgTint[3].toFixed(3) + ')'; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
-  ctx.fillStyle = 'rgba(3,9,18,0.34)'; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+  var bf = scaledBg('far', 1600, 1066), bm = scaledBg('mid', 1680, 1120), far = bf && bgMix < 0.99, mid = bm && bgMix > 0.01;
+  // both paintings are opaque and always cover the view, so the plain fill is only for the moment before they load
+  if(!far && !(mid && bgMix >= 0.99)){ ctx.fillStyle = '#050c16'; ctx.fillRect(0, 0, VIEW_W, VIEW_H); }
+  if(far) ctx.drawImage(bf, Math.round(-u * 640 * RS) / RS, Math.round(-v * 420 * RS) / RS, 1600, 1066);
+  if(mid){ ctx.globalAlpha = bgMix >= 0.99 ? 1 : bgMix; ctx.drawImage(bm, Math.round(-u * 720 * RS) / RS, Math.round(-v * 480 * RS) / RS, 1680, 1120); ctx.globalAlpha = 1; }
+  // the region's tint, then the general darkening (3,9,18 at 0.34), laid down as the one fill they add up to
+  var ta = bgTint[3], A = 1 - (1 - ta) * 0.66, k = ta * 0.66 / A, d = 0.34 / A;
+  ctx.fillStyle = 'rgba(' + Math.round(bgTint[0] * k + 3 * d) + ',' + Math.round(bgTint[1] * k + 9 * d) + ',' + Math.round(bgTint[2] * k + 18 * d) + ',' + A.toFixed(3) + ')'; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
   // distant crystal cathedral
   ctx.save(); ctx.globalCompositeOperation = 'lighter'; tileLayer(LAYER.spires, 0.16, -60, 0.55, 0.05); ctx.restore();
   drawFarWater(t);
@@ -519,7 +541,7 @@ function drawSpores(t){
 }
 function drawForeground(){
   var img = LAYER.front; if(!img) return; var w = img.width, ox = -((RX * 1.3 + Math.sin(G.t * 0.55) * 5) % w + w) % w;
-  ctx.globalAlpha = 0.92; for(var x = ox; x < VIEW_W; x += w) ctx.drawImage(img, x, 0); ctx.globalAlpha = 1;
+  ctx.globalAlpha = 0.92; for(var x = ox; x < VIEW_W; x += w) drawBands(img, x, 0); ctx.globalAlpha = 1;
 }
 
 // ---------- Living tiles: rune gates, veilglass, spectral bridges ----------
@@ -579,6 +601,7 @@ function drawGates(t){
 
 // ---------- Light: a darkness layer with holes cut by every glowing thing ----------
 var lightCv = mk(240, 135), lightCtx = lightCv.getContext('2d'), lights = [];
+var lightVig = lightCtx.createRadialGradient(120, 67.5, 135 * 0.42, 120, 67.5, 135 * 0.98); lightVig.addColorStop(0, 'rgba(0,0,0,0)'); lightVig.addColorStop(1, 'rgba(0,2,8,0.62)');
 function addLight(x, y, r, a){ lights.push(x, y, r, a == null ? 1 : a); }
 function drawLight(){
   var g = lightCtx, s = 0.25, i;
@@ -590,9 +613,9 @@ function drawLight(){
     if(x < -r || y < -r || x > 240 + r || y > 135 + r) continue;
     g.globalAlpha = lights[i + 3]; g.drawImage(glowWhite, x - r, y - r, r * 2, r * 2);
   }
-  g.globalAlpha = 1; ctx.imageSmoothingEnabled = true; ctx.drawImage(lightCv, 0, 0, VIEW_W, VIEW_H);
-  lights.length = 0;
-  var vg = ctx.createRadialGradient(VIEW_W / 2, VIEW_H / 2, VIEW_H * 0.42, VIEW_W / 2, VIEW_H / 2, VIEW_H * 0.98);
-  vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,2,8,0.62)'); ctx.fillStyle = vg; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
-  if(G.vign > 0){ var dv = ctx.createRadialGradient(VIEW_W / 2, VIEW_H / 2, VIEW_H * 0.3, VIEW_W / 2, VIEW_H / 2, VIEW_H * 0.9); dv.addColorStop(0, 'rgba(255,0,40,0)'); dv.addColorStop(1, 'rgba(255,20,60,' + (0.45 * G.vign).toFixed(3) + ')'); ctx.fillStyle = dv; ctx.fillRect(0, 0, VIEW_W, VIEW_H); }
+  g.globalAlpha = 1; lights.length = 0;
+  // layered over the dark the same way they would be over the scene, so the one stretched draw below is the same picture
+  g.globalCompositeOperation = 'source-over'; g.fillStyle = lightVig; g.fillRect(0, 0, 240, 135);
+  if(G.vign > 0){ var dv = g.createRadialGradient(120, 67.5, 135 * 0.3, 120, 67.5, 135 * 0.9); dv.addColorStop(0, 'rgba(255,0,40,0)'); dv.addColorStop(1, 'rgba(255,20,60,' + (0.45 * G.vign).toFixed(3) + ')'); g.fillStyle = dv; g.fillRect(0, 0, 240, 135); }
+  ctx.imageSmoothingEnabled = true; ctx.drawImage(lightCv, 0, 0, VIEW_W, VIEW_H);
 }

@@ -131,7 +131,8 @@ var SFX = {
   sift: function(a){ var v = a || 1; noise(0.55, 0.028 * v, 5200, 'highpass', 0, 0, 0.5); noise(0.4, 0.02 * v, 1800, 'bandpass', 900, 0.05, 2); },
   clank: function(a){ var v = a || 1; noise(0.07, 0.05 * v, 1500 + Math.random() * 1400, 'bandpass', 600, 0, 3); tone(240 + Math.random() * 220, 0.06, 'square', 0.013 * v, 120); },
   freed: function(){ [0, 2, 4].forEach(function(s, i){ tone(SCALE[s] * 2, 1.3, 'sine', 0.08, 0, i * 0.16, true); }); tone(SCALE[0], 1.6, 'triangle', 0.04, 0, 0, true); },
-  ui: function(){ tone(660, 0.08, 'sine', 0.06); }
+  ui: function(){ tone(660, 0.08, 'sine', 0.06); },
+  radio: function(){ noise(0.5, 0.05, 1900, 'bandpass', 0, 0, 2.2); noise(0.18, 0.035, 3400, 'bandpass', 0, 0.32, 3); tone(1020, 0.12, 'square', 0.008, 0, 0.1); }
 };
 function sfx(name, a){ if(AU.ctx && !AU.muted && SFX[name]) try{ SFX[name](a); }catch(e){} }
 
@@ -231,7 +232,7 @@ function audioTick(){
   var a = AU.ctx, M = AU.mus, now, w, duck; if(!a) return; now = auNow();
   w = musWant(); M.I += (w - M.I) * (w > M.I ? 0.02 : 0.004);
   // held, or down: the score goes dull and far off
-  duck = G.mode === 'pause' || (G.mode === 'play' && (hero.dead || G.map)) ? 1 : 0;
+  duck = G.mode === 'pause' || G.mode === 'scene' || (G.mode === 'play' && (hero.dead || G.map)) ? 1 : 0;
   if(duck !== M.duck){ M.duck = duck; AU.mbus.frequency.setTargetAtTime(duck ? 520 : 9000, now, 0.25); AU.mg.gain.setTargetAtTime(duck ? 0.6 : 0.9, now, 0.25); }
   if(AU.muted){ M.next = 0; return; }
   // the Cantor's fight: the score keeps his time, half-beat for half-beat, so every blow lands on the music's beat (and a phrase on a chord)

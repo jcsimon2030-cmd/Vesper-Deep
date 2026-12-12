@@ -72,7 +72,7 @@ function writeSave(){
     var sh = ''; for(var i = 0; i < G.gotShard.length; i++) sh += G.gotShard[i] ? '1' : '0';
     var gates = {}; for(var k in L.gates) if(L.gates[k].perm) gates[k] = 1;
     localStorage.setItem(SAVE_KEY, JSON.stringify({ v: 1, tale: TALE, way: G.way, veil: hero.veil, elixirs: G.elixirs, shards: sh, gates: gates, cracks: G.cracks, bossDead: G.bossDead, won: G.won,
-      time: G.time, hits: G.hits, deaths: G.deaths, res: hero.res, lore: G.loreSeen, freed: G.freed, birds: G.birds, morrow: G.morrow ? 1 : 0, spent: G.spent || 0, cape: G.cape || 0, maps: G.maps || {}, rue: G.rue ? 1 : 0, finds: G.finds || {}, met: G.met || {}, heard: G.heard || {}, ex: Array.prototype.slice.call(explored) }));
+      time: G.time, hits: G.hits, deaths: G.deaths, res: hero.res, lore: G.loreSeen, freed: G.freed, birds: G.birds, morrow: G.morrow ? 1 : 0, spent: G.spent || 0, cape: G.cape || 0, maps: G.maps || {}, rue: G.rue ? 1 : 0, finds: G.finds || {}, met: G.met || {}, heard: G.heard || {}, ways: G.ways || {}, mem: G.mem || {}, ex: Array.prototype.slice.call(explored) }));
     hasSave = true; saveIssue = ''; return true;
   }catch(e){ saveIssue = 'write'; return false; }
 }
@@ -93,7 +93,7 @@ function wipeSave(){
 function newGame(save){
   L = buildLevel();
   enemies = []; shots = []; parts = []; waves = []; rocks = []; ghosts = [];
-  G.gotShard = new Uint8Array(L.shards.length); G.freed = {}; G.freedN = 0; G.birds = {}; G.birdsN = 0; G.elixirs = {}; G.cracks = []; G.loreSeen = {}; G.way = 'hollow'; G.morrow = 0; G.spent = 0; G.cape = 0; G.maps = {}; G.rue = 0; G.finds = {}; G.met = {}; G.heard = {};
+  G.gotShard = new Uint8Array(L.shards.length); G.freed = {}; G.freedN = 0; G.birds = {}; G.birdsN = 0; G.elixirs = {}; G.cracks = []; G.loreSeen = {}; G.way = 'hollow'; G.morrow = 0; G.spent = 0; G.cape = 0; G.maps = {}; G.rue = 0; G.finds = {}; G.met = {}; G.heard = {}; G.ways = { hollow: 1 }; G.mem = {}; G.scene = null; G.fresh = !save;
   G.time = 0; G.hits = 0; G.deaths = 0; G.bossDead = false; G.fight = false; G.cfight = false; G.sealOpen = false; G.won = false; G.shardCount = 0; G.freeze = 0; G.seq = 0;
   explored = new Uint8Array(Math.ceil(L.W / 4) * Math.ceil(L.H / 4));
   hero = makeHero(L.spawn.px, L.spawn.py);
@@ -103,7 +103,7 @@ function newGame(save){
   h.hairX = 0; h.hairY = 0; h.cape = null; h.ox = h.x; h.oy = h.y; h.blockT = 0; h.djT = 0; h.djDir = 1;
   if(save){
     G.way = save.way || 'hollow'; h.veil = !!save.veil; G.elixirs = save.elixirs || {}; G.cracks = save.cracks || []; G.bossDead = !!save.bossDead; G.won = G.bossDead && !!save.won;
-    G.time = save.time || 0; G.hits = save.hits || 0; G.deaths = save.deaths || 0; G.loreSeen = save.lore || {}; G.morrow = save.morrow ? 1 : 0; G.spent = save.spent || 0; G.cape = save.cape || 0; G.maps = save.maps || {}; G.rue = save.rue ? 1 : 0; G.finds = save.finds || {}; G.met = save.tale === TALE && save.met || {}; G.heard = save.tale === TALE && save.heard || {}; G.freed = save.freed || {}; G.freedN = Object.keys(G.freed).length; G.birds = save.birds || {}; G.birdsN = Object.keys(G.birds).length; h.res = save.res != null ? save.res : 3;
+    G.time = save.time || 0; G.hits = save.hits || 0; G.deaths = save.deaths || 0; G.loreSeen = save.lore || {}; G.morrow = save.morrow ? 1 : 0; G.spent = save.spent || 0; G.cape = save.cape || 0; G.maps = save.maps || {}; G.rue = save.rue ? 1 : 0; G.finds = save.finds || {}; G.met = save.tale === TALE && save.met || {}; G.heard = save.tale === TALE && save.heard || {}; G.ways = save.ways || {}; G.ways.hollow = 1; G.ways[G.way] = 1; G.mem = save.mem || {}; G.freed = save.freed || {}; G.freedN = Object.keys(G.freed).length; G.birds = save.birds || {}; G.birdsN = Object.keys(G.birds).length; h.res = save.res != null ? save.res : 3;
     if(save.shards) for(var i = 0; i < G.gotShard.length; i++) if(save.shards.charAt(i) === '1'){ G.gotShard[i] = 1; G.shardCount++; }
     G.cracks.forEach(function(ix){ if(L.grid[ix] === CRACK) L.grid[ix] = AIR; });
     for(var k in (save.gates || {})) if(L.gates[k]){ setGate(L, k, true); L.gates[k].perm = true; }
@@ -118,6 +118,8 @@ function newGame(save){
   mural.cueT = 0; mural.lit = -1; mural.solved = L.gates.sq.open;
   placeAtWay(G.way); morrowNew();
   spawnEnemies();
+  var ws = L.ents.filter(function(e){ return e.type === 'way' && e.id === G.way; })[0];
+  if(ws && ws.after === 'cantor' && !cantorDone()){ G.way = ws.back; placeAtWay(G.way); }   // a save made in his room while he still sang
   cam.x = clamp(h.x - VIEW_W / 2, 0, L.pxW - VIEW_W); cam.y = clamp(h.y - VIEW_H * 0.6, 0, L.pxH - VIEW_H);
   G.region = null; G.banner = null; G.toast = null; G.lore = null;
   if(typeof worldChanged === 'function') worldChanged();
@@ -493,7 +495,10 @@ function itemsTick(){
     if(e.type === 'npc'){ if(npcTick(e)) talk = true; continue; }
     if(e.type === 'lore' && !talk && !G.cfight && Math.abs(e.px - cx) < 70 && Math.abs(e.py - 30 - cy) < 70){ G.lore = e; G.loreSeen[e.uid] = 1; }
     else if(e.type === 'way'){
+      if(e.after === 'cantor' && !cantorDone()){ e.rested = false; continue; }
       if(near && G.way !== e.id){ G.way = e.id; writeSave(); }
+      if(near && !G.ways[e.id]){ G.ways[e.id] = 1; writeSave(); }
+      if(near && SCENES_ON && h.onGround && !h.dead && !G.cfight && !G.fight && memOwed() && musWant() < 0.5){ sceneOpen(memOwed()); return; }
       if(near && h.onGround && !G.cfight){ G.prompt = 'Down: rest at the waystone'; if(take('down') || (held.down && h.idleT > 6 && !e.rested)){ e.rested = true; h.hp = h.maxHp; G.way = e.id; spawnEnemies(); writeSave(); sfx('rest'); e.hitT = 60; toast('Rested. The cavern stirs again.'); ring(e.px, e.py - 40, 100, 'rgba(160,240,255,0.8)', 40); } }
       else e.rested = false;
     }
@@ -570,6 +575,7 @@ function tick(){
   if(G.toast && ++G.toast.t > G.toast.dur) G.toast = null;
   if(G.mode === 'title'){ G.titleT++; hero.ox = hero.x; hero.oy = hero.y; hero.idleT++; partsTick(); cam.px = cam.x; cam.py = cam.y; return; }
   if(G.mode === 'win'){ G.winT++; if(G.winT === 50) sfx('chirp', 1); partsTick(); return; }
+  if(G.mode === 'scene'){ sceneTick(); return; }
   if(G.mode !== 'play') return;
   if(G.hitstop > 0){ G.hitstop--; hero.ox = hero.x; hero.oy = hero.y; cam.px = cam.x; cam.py = cam.y; return 'hold'; }
   if(G.freeze > 0){ G.freeze--; if(G.freeze % 6 === 0) part(heroCX() + rnd(-40, 40), hero.y + hero.h, 0, -rnd(1, 3), 40, 3, '#d9b0ff', 'glow', -0.03); }

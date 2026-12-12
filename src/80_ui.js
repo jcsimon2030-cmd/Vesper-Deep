@@ -280,6 +280,7 @@ function render(t, dt, al){
   if(hero.dead){ var da = clamp((G.deadT - 30) / 80, 0, 1); ctx.fillStyle = 'rgba(0,0,0,' + da + ')'; ctx.fillRect(0, 0, VIEW_W, VIEW_H); ctx.globalAlpha = da; txt('THE NOTE FALTERS', VIEW_W / 2, VIEW_H / 2, 26, '#e8dcff', 'center', '', 8); ctx.globalAlpha = 1; }
   if(G.mode === 'title') drawTitle(t);
   else if(G.mode === 'win') drawWin(t);
+  else if(G.mode === 'scene') drawScene(t);
   else { drawHUD(t); if(G.map) drawMap(t); else if(G.mode === 'pause') drawPause(); }
 }
 var lastT = 0, acc = 0, fpsAcc = 0, fpsN = 0;
@@ -288,7 +289,8 @@ function startPlay(fresh){
     if(!wipeSave()) return false;
     tPanelPaused = false; tPanelOpen(false); newGame(null); G.map = false;
   }else if(saveReadBlocked) return false;
-  G.mode = 'play'; G.regionT = 0; G.region = null; audioInit(); sfx('rest');
+  G.mode = 'play'; G.regionT = 0; G.region = null; audioInit();
+  if(G.fresh && SCENES_ON){ G.fresh = false; sceneOpen('radio'); } else sfx('rest');   // a new descent opens on the radio, in the dark
   return true;
 }
 function frame(now){
@@ -298,7 +300,7 @@ function frame(now){
   updateSaveNotice();
   if(restartDialogOpen()){ acc = 0; render(G.t, 0, 1); return; }
   if(G.mode === 'play' && !G.map) bgGovern(dt);
-  pollPad(); audioTick(); if(touchOn) touchMenu(G.mode === 'title');
+  pollPad(); audioTick(); if(touchOn) touchMenu(G.mode === 'title' || G.mode === 'scene');
   if(take('mute')) setMute(!AU.muted);
   if(take('fps')) G.showFps = !G.showFps;
   if(G.mode === 'title'){
@@ -314,6 +316,8 @@ function frame(now){
     }
     else if(anyKey && G.titleT > 30 && (take('confirm') || pressed.jump || pressed.attack || (!hasSave && anyKey))){ startPlay(false); }
     pressed.confirm = false; pressed.map = pressed.pause = false; titleTap = null;
+  } else if(G.mode === 'scene'){
+    sceneInput(); pressed.confirm = pressed.restart = pressed.map = pressed.pause = false;
   } else if(G.mode === 'win'){
     if(G.winT < WIN_TAG){ if(G.winT < 90) pressed.jump = pressed.attack = false; else if(take('confirm') || take('jump') || take('attack')) G.winT = WIN_TAG; }
     else if(G.winT > WIN_READY){ if(take('restart')){ requestRestart(); } else if(take('confirm')){ G.mode = 'play'; } }

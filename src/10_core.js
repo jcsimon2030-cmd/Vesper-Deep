@@ -103,6 +103,7 @@ function buildLevel(){
 
   // ---- 4. The Harmonic Vault ----
   carve(108, 17, 112, 20);
+  ent('way', 110, 21, { id: 'vault' });   // the head of the shaft: a fall to the Cantor starts from here, not from the bottom of the climb
   carve(113, 8, 154, 20); chamfer(113, 8, 154, 3);
   fill(121, 8, 122, 20, ROCK); gate('tg1', 121, 17, 122, 20, 'rune');
   plat(117, 119, 18); plat(114, 116, 16);
@@ -133,7 +134,7 @@ function buildLevel(){
   L.cantorRoom = { c0: 140, c1: 160, r0: 34, r1: 44, relic: 143 }; gate('cseal', 152, 33, 153, 33, 'seal');
   ent('cantor', 147, 45, {});
   ent('relic', 143, 45, {});
-  ent('way', 156, 45, { id: 'reliquary' });
+  ent('way', 156, 45, { id: 'reliquary', after: 'cantor', back: 'vault' });   // asleep while he sings: claim it mid-fight and every death would drop you back into the fight with the seal shut
   ent('lore', 150, 45, { text: 'The Veil is not a cloak. It is the Choir\'s own pass: for one step the glass takes you for one of its bodies, and lets you by.\n\nA note, wedged behind the stone: My daughter was born deaf. The bell never asked her to answer.' });
   carve(114, 41, 139, 44); fill(137, 41, 137, 44, PHASE);
   row(142, 145, 44); row(132, 135, 44);
