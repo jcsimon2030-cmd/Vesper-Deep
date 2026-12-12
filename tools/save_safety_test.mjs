@@ -23,7 +23,7 @@ function open({save = finished, legacy = null, block = '', mobile = false} = {})
       for(const [method, op] of [['getItem','read'],['setItem','write'],['removeItem','remove']]){
         const real = w.Storage.prototype[method];
         w.Storage.prototype[method] = function(key, ...args){
-          if(key === KEY && denied === op) throw new w.DOMException('Test storage denied', 'QuotaExceededError');
+          if((key === KEY && denied === op) || (key === LEGACY && op === 'remove' && denied === 'legacy-remove')) throw new w.DOMException('Test storage denied', 'QuotaExceededError');
           return real.call(this, key, ...args);
         };
       }
@@ -132,4 +132,43 @@ test('an existing v1 save and an interrupted legacy migration still load',()=>{c
   const legacy=open({save:null,legacy:old,block:'write'});try{
     assert.equal(legacy.safety.hero.veil,true);assert.equal(legacy.w.localStorage.getItem(LEGACY),old);
   }finally{legacy.close();}
+});
+
+test('corrupt current save preserves a valid older copy and blocks overwriting either',()=>{
+  const g=open({save:'broken current',legacy:finished});try{
+    g.frame(45);g.key('Enter');assert.equal(g.safety.G.mode,'title');assert.equal(g.safety.writeSave(),false);
+    assert.equal(g.el('save-notice').hidden,false);g.click('retry-save');
+    assert.equal(g.saved(),'broken current');assert.equal(g.w.localStorage.getItem(LEGACY),finished);
+  }finally{g.close();}
+});
+
+test('wrongly typed v1 fields show the recovery message instead of crashing boot',()=>{
+  for(const bad of [{cracks:'bad'}, {shards:{a:1}}, {ex:'1001'}, {maps:1}]){
+    const raw=JSON.stringify({...JSON.parse(finished),...bad});const g=open({save:raw,legacy:finished});try{
+      g.frame(45);g.key('Enter');assert.equal(g.safety.G.mode,'title');assert.equal(g.el('save-notice').hidden,false);
+      assert.equal(g.safety.writeSave(),false);assert.equal(g.saved(),raw);assert.equal(g.w.localStorage.getItem(LEGACY),finished);
+    }finally{g.close();}
+  }
+});
+
+test('a valid legacy save migrates after restoration and an existing current save takes precedence',()=>{
+  const migration=open({save:null,legacy:finished});try{
+    assert.equal(migration.safety.G.won,true);assert.equal(migration.saved(),finished);assert.equal(migration.w.localStorage.getItem(LEGACY),null);
+  }finally{migration.close();}
+  const latest=JSON.stringify({v:1,way:'hollow',veil:false,morrow:0});
+  const both=open({save:latest,legacy:finished});try{
+    assert.equal(both.safety.G.won,false);assert.equal(both.saved(),latest);assert.equal(both.w.localStorage.getItem(LEGACY),finished);
+  }finally{both.close();}
+});
+
+test('a refused two-slot reset leaves both copies and interrupted cleanup cannot revive a legacy save',()=>{
+  const g=open({save:'broken current',legacy:finished,block:'write'});try{
+    g.key('KeyR');g.click('erase-save');assert.equal(g.el('reset-error').hidden,false);
+    assert.equal(g.saved(),'broken current');assert.equal(g.w.localStorage.getItem(LEGACY),finished);
+    g.allow('legacy-remove');g.click('erase-save');assert.equal(g.safety.G.mode,'play');
+    const reload=open({save:g.saved(),legacy:g.w.localStorage.getItem(LEGACY)});try{
+      reload.frame();assert.equal(reload.el('save-notice').hidden,true);assert.equal(reload.safety.G.won,false);
+      assert.equal(reload.w.localStorage.getItem(LEGACY),finished);
+    }finally{reload.close();}
+  }finally{g.close();}
 });

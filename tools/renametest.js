@@ -28,10 +28,12 @@ const { chromium } = require('playwright');
   await p.close();
   // a newer save under the new key is never overwritten by a leftover old one
   p = await c.newPage(); await p.goto(url); await p.waitForTimeout(500);
-  await p.evaluate(() => { localStorage.setItem('vesper-deep-v1', '{"keep":1}'); localStorage.setItem('hollow-choir-v1', '{"old":1}'); });
+  const current = JSON.stringify({ v:1, way:'hollow', morrow:1 });
+  const legacy = JSON.stringify({ v:1, way:'hollow', morrow:0 });
+  await p.evaluate(([current, legacy]) => { localStorage.setItem('vesper-deep-v1', current); localStorage.setItem('hollow-choir-v1', legacy); }, [current, legacy]);
   await p.close(); p = await c.newPage(); p.on('pageerror', e => errs.push(String(e))); await p.goto(url); await p.waitForTimeout(500);
   const st2 = await p.evaluate(() => ({ n: localStorage.getItem('vesper-deep-v1'), o: localStorage.getItem('hollow-choir-v1') }));
-  ok('an existing new save is kept', st2.n === '{"keep":1}' && st2.o === null);
+  ok('an existing current save takes precedence without deleting its older copy', st2.n === current && st2.o === legacy);
   ok('no console errors', errs.length === 0); if(errs.length) console.log(errs);
   console.log(fail ? 'FAILED ' + fail : 'ALL PASS ' + pass);
   await b.close(); process.exit(fail ? 1 : 0);

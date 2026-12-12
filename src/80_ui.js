@@ -156,10 +156,8 @@ function updateSaveNotice(){
   retrySave.textContent = saveIssue === 'read' ? 'Retry loading save' : 'Retry save';
 }
 retrySave.addEventListener('click', function(){
-  if(saveIssue === 'read'){
-    var save = loadSave();
-    if(!saveReadBlocked){ hasSave = !!save; newGame(save); }
-  }else if(saveIssue === 'write' && writeSave()) toast('Progress saved.');
+  if(saveIssue === 'read') restoreSavedRun();
+  else if(saveIssue === 'write' && writeSave()) toast('Progress saved.');
   updateSaveNotice();
   if(!saveIssue) cv.focus({ preventScroll: true });
 });
@@ -295,7 +293,7 @@ function frame(now){
 }
 function boot(){
   resize(); loadArt(); loadSprites(); loadFoes(); loadBirds(); loadCantor(); loadSovereign();
-  var s = loadSave(); hasSave = !!s; newGame(s);
+  restoreSavedRun();
   hero.onGround = true; G.mode = 'title'; G.titleT = 0;
   requestAnimationFrame(frame);
 }
