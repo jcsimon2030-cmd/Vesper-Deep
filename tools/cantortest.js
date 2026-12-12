@@ -35,7 +35,7 @@ const { chromium } = require('playwright'); const out = process.argv[2] || '';
 
   // 2. drop in through the shaft: the fight starts, the seal closes
   await fresh(); await E(()=>{ const g=window.__g,h=g.hero,T=48; h.x=152.5*T-h.w/2; h.y=40*T; h.vx=h.vy=0; }); s=await until(s=>s.fight,200);
-  ok(s.fight&&s.es==='intro','landing in his room starts the fight ('+s.es+')'); ok(!s.seal&&s.sealTile,'the seal closes the shaft behind her'); ok(/holding the note/.test(s.banner),'his name comes up');
+  ok(s.fight&&s.es==='intro','landing in his room starts the fight ('+s.es+')'); ok(!s.seal&&s.sealTile,'the seal closes the shaft behind her'); ok(/relay is singing through him/.test(s.banner),'his name comes up');
   s=await until(s=>s.es!=='intro',120); ok(s.es==='stand'||s.es==='walk'||s.es==='turn'||s.es==='wind','after the intro he moves ('+s.es+')'); await shot('intro');
 
   // 3. the hymn turned at the last moment: the dust's grip loosens and he reels; turned twice, he is open; she takes nothing; the next blow rips

@@ -95,7 +95,7 @@ function sovMoveTick(b,hx){
   }
 }
 function sovRescueTick(b){
-  if(b.t===1){ sfx('solve');banner('The lattice lets go','Listen. They’re alive.',140); }
+  if(b.t===1){ sfx('solve');banner('The threads let go','Listen. They’re alive.',140); }
   SOV_CAGES.forEach(function(c,i){
     if(b.t!==c.at)return;
     var p=sovCagePoint(c);

@@ -478,7 +478,7 @@ function bossTick(){
   if(sovMoveTick(b,hx)){ if(b.grip > 0 && ++b.gripT > 150) b.grip=Math.max(0,b.grip-0.02); return; }
   switch(b.state){
     case 'intro':
-      if(b.t === 1) banner('The Obsidian Sovereign', 'Mind of the lattice. Keeper of the Tuned.', 260);
+      if(b.t === 1) banner('The Obsidian Sovereign', 'It keeps this cavern for the Choir. It wants the birds for eyes.', 260);
       if(b.t === 40){ sfx('roar'); shake(10, 0, 0); }
       bossFly(ARENA.cx, HOV, 2.4); if(b.t >= 130) bossNext(); break;
     case 'hover':

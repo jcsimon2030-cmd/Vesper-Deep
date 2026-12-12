@@ -119,7 +119,7 @@ function morrowTick(){
     // she comes to him a moment after he arrives, or at once if he sets off without her
     if(!h.dead && (m.t > 150 || Math.abs(hx - m.px) > 120 || Math.abs(h.y - 22 - m.py) > 70)){
       G.morrow = 1; writeSave(); morrowGo('follow'); m.vy = -3; m.hintT = 330; sfx('chirp', 2); sfx('reveal'); ring(m.x, m.y, 60, 'rgba(255,214,130,0.9)', 24);
-      banner('Morrow', 'She has been waiting for someone the dust has no hold on. She flies at your shoulder now.', 300);
+      banner('Morrow', 'She dragged you out of the wreck. She hasn\'t left your shoulder since.', 300);
     }
     return;
   }

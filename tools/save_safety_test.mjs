@@ -9,7 +9,7 @@ const {JSDOM, VirtualConsole} = createRequire(import.meta.url)(process.env.VESPE
 const KEY = 'vesper-deep-v1', LEGACY = 'hollow-choir-v1';
 const finished = JSON.stringify({v:1, way:'hollow', veil:true, bossDead:true, won:true, freed:{tuned:1}, birds:{bird:1}, morrow:1, elixirs:{sample:1}, spent:3, time:500});
 const original = readFileSync(new URL('../dist/Vesper_Deep.html', import.meta.url), 'utf8');
-const hook = '\nwindow.safety = {G, get hero(){return hero}, writeSave, reachExit(){var e=items.find(x=>x.type==="exit");hero.x=e.px-hero.w/2;hero.y=e.py-hero.h;itemsTick();}}; render = function(){};\n';
+const hook = '\nwindow.safety = {G, winReady: WIN_READY, get hero(){return hero}, writeSave, reachExit(){var e=items.find(x=>x.type==="exit");hero.x=e.px-hero.w/2;hero.y=e.py-hero.h;itemsTick();}}; render = function(){};\n';
 const html = original.replace(/\}\)\(\);\s*<\/script>\s*<\/body>/, hook + '})();\n</script>\n</body>');
 assert.notEqual(html, original);
 function open({save = finished, legacy = null, block = '', mobile = false} = {}){
@@ -54,7 +54,7 @@ function open({save = finished, legacy = null, block = '', mobile = false} = {})
   function tap(node){node.dispatchEvent(new w.MouseEvent('pointerdown',{bubbles:true,cancelable:true}));frame();}
   function click(id){el(id).click();frame();}
   const saved=()=>w.localStorage.getItem(KEY);
-  function victory(){safety.G.mode='win';safety.G.winT=310;frame();}
+  function victory(){safety.G.mode='win';safety.G.winT=safety.winReady+10;frame();}
   return {w,doc,safety,key,tap,click,frame,saved,victory,el,allow(op=''){denied=op;},close(){w.close();}};
 }
 
@@ -80,7 +80,7 @@ test('Escape cancels after victory; Enter then keeps exploring',()=>{const g=ope
 test('the real exit trigger records victory and reloading with reset open preserves it',()=>{const g=open({save:JSON.stringify({...JSON.parse(finished),won:false})});try{
   g.frame(45);g.key('Enter');g.safety.reachExit();
   assert.equal(g.safety.G.mode,'win');assert.equal(JSON.parse(g.saved()).won,true);
-  g.frame(305);g.key('KeyR');assert.equal(g.el('restart-confirm').open,true);
+  g.frame(g.safety.winReady+5);g.key('KeyR');assert.equal(g.el('restart-confirm').open,true);
   const reload=open({save:g.saved()});try{
     assert.equal(reload.el('restart-confirm').open,false);assert.equal(reload.safety.G.won,true);
   }finally{reload.close();}

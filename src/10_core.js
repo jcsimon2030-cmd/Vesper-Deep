@@ -47,8 +47,8 @@ function buildLevel(){
   carve(3, 35, 9, 38); fill(10, 35, 10, 38, PHASE);
   L.spawn = { c: 7, r: 50, px: 7.5 * T, py: 50 * T };
   ent('way', 5, 50, { id: 'hollow' });
-  ent('lore', 10, 50, { text: 'Here the Choir first sang into the lattice. The crystal learned every voice and kept it. Walk, and it will learn your steps too.\n\nScratched small along the edge: The old bells knew who rang them. This one keeps ringing after I leave.', hint: 'Move with A D or the arrows. Space leaps: hold it to rise higher.' });
-  ent('lore', 25, 50, { text: 'The Veilwrights bound their oaths in heartstone and gave them weight. A vow that cannot be lifted was never a vow.', hint: 'X strikes, three in a chain. Hold up or, in the air, down to aim. C raises the hammer for a heavy slam that breaks weak stone.' });
+  ent('lore', 10, 50, { text: 'The rescue bells were hung here to find the lost. When the Choir came down the shafts it learned their ring, and now it rings them too. Answer only the ones you can see.\n\nScratched small along the edge: The old bells knew who rang them. This one keeps ringing after I leave.', hint: 'Move with A D or the arrows. Space leaps: hold it to rise higher.' });
+  ent('lore', 25, 50, { text: 'Heartstone grows where the water runs, and holds a charge with no line to anything. Our pumps ran on it the year the lines went dead. Then others wanted it more than we wanted water.', hint: 'X strikes, three in a chain. Hold up or, in the air, down to aim. C raises the hammer for a heavy slam that breaks weak stone.' });
   ent('lore', 7, 39, { text: 'We sealed the first vial where only a shadow could pass. If you read this, you have become one.' });
   ent('elixir', 5, 39, { id: 0 });
   // the camp: three who were never Tuned
@@ -64,7 +64,7 @@ function buildLevel(){
   carve(41, 36, 92, 49); chamfer(41, 36, 92, 4, -1);
   // a loft in the roof that only the claw reaches: a ring under the roof of the hall, then one up inside it
   carve(67, 30, 72, 35); plat(70, 72, 33);
-  ent('lore', 71, 33, { text: 'The Veilwrights hung rings in the high places for the ones who carried the claw. The dust climbs nothing it cannot sing to, and nothing up here sings.', hint: 'T throws the claw (hold up or down to aim it). Jump while it reels you in to let go early.' });
+  ent('lore', 71, 33, { text: 'Rescue crews hung rings in the high places, for lines and for the ones who carried a claw. The dust climbs nothing it cannot sing to, and nothing up here sings.', hint: 'T throws the claw (hold up or down to aim it). Jump while it reels you in to let go early.' });
   row(70, 72, 32); arc(67, 69, 31, 0.6);
   carve(48, 50, 80, 61); spikes(48, 80, 61); fill(48, 61, 50, 61, ROCK);
   fill(52, 50, 55, 51, ROCK); fill(60, 50, 63, 51, ROCK); fill(68, 50, 71, 51, ROCK); fill(76, 50, 77, 51, ROCK);
@@ -73,9 +73,9 @@ function buildLevel(){
   ent('elixir', 42, 55, { id: 1 });
   plat(52, 53, 58); plat(56, 57, 55); plat(58, 59, 52);
   carve(81, 57, 86, 60); plat(77, 78, 58); plat(79, 80, 55); plat(78, 79, 52);
-  ent('lore', 42, 50, { text: 'The Span carried the willing to the Vault to be Tuned. The dust of the lattice went in with a breath and grew its shell over whatever it found. They are still in there. The dust only wears them.', hint: 'Shift dashes, once in the air. Strike downward onto crystal blooms, thorns or foes to rebound.' });
-  ent('lore', 84, 50, { text: 'The masked ones did not carry hammers to break people. A true note, struck hard, rings through shell and bone alike, and the dust cannot keep hold of anything that rings.', hint: 'Cracked stone with light in its seams breaks under the heavy slam (C).' });
-  ent('lore', 84, 61, { text: 'A lattice of veilglass. It was grown to keep the living out and let the oathbound through.' });
+  ent('lore', 42, 50, { text: 'The Span carried the ones who said yes to the Vault, to be Joined. The dust went in with a breath and grew its shell over whatever it found. Down here we call what walked back out the Tuned. Most of them are still in there. The dust only wears them.', hint: 'Shift dashes, once in the air. Strike downward onto crystal blooms, thorns or foes to rebound.' });
+  ent('lore', 84, 50, { text: 'A hammer is not for breaking people. Heartstone tuned to its own note answers to no one. A true note, struck hard, rings through shell and bone alike, and the Choir\'s threads cannot keep hold of anything that rings.', hint: 'Cracked stone with light in its seams breaks under the heavy slam (C).' });
+  ent('lore', 84, 61, { text: 'Veilglass. The Choir grew it over the old doors. It lets its own through and throws everyone else back.' });
   [[50, 48], [58, 48], [66, 48], [74, 47], [62, 58], [66, 57], [70, 58], [74, 57]].forEach(function(b){ ent('bulb', b[0], b[1], {}); });
   ent('slime', 46, 50, {}); ent('slime', 61, 50, {}); ent('slime', 88, 50, {});
   ent('shrieker', 58, 36, {}); ent('shrieker', 70, 36, { patrol: 1 }); ent('shrieker', 80, 36, {}); ent('spitter', 84, 45, {});
@@ -97,7 +97,7 @@ function buildLevel(){
   carve(91, 12, 97, 14); gate('short', 95, 12, 96, 14, 'bars');
   ent('lever', 99, 15, { opens: 'short' });
   carve(88, 12, 90, 35);
-  ent('lore', 93, 15, { text: 'The lattice took the birds before it took us. It wanted eyes that could fly, so it closed them in shells and hung them where its cables caught. Break the shell and the bird inside goes free.\n\nA torn label, riveted to an empty shell: FIELD EYES: EIGHT. NO JUDGEMENT REQUIRED. RETURN THE EYES WHEN THE JOB IS DONE.' });
+  ent('lore', 93, 15, { text: 'The Choir took the birds before it took us. It wanted eyes that could fly, so it closed them in shells and hung them where its cables caught. Break the shell and the bird inside goes free.\n\nA torn label, riveted to an empty shell: FIELD EYES: EIGHT. NO JUDGEMENT REQUIRED. RETURN THE EYES WHEN THE JOB IS DONE.' });
   ent('slime', 104, 50, {}); ent('shrieker', 106, 39, {}); ent('spitter', 99, 39, {}); ent('shrieker', 99, 27, {}); ent('spitter', 106, 27, {}); ent('shrieker', 103, 8, { patrol: 1 });
   row(98, 100, 46); row(105, 107, 43); row(102, 104, 40); col(103, 34, 38); row(105, 107, 31); row(101, 103, 28); col(102, 22, 26); row(105, 107, 16); row(93, 96, 33); col(89, 16, 34);
 
@@ -113,14 +113,14 @@ function buildLevel(){
   L.bridges.br1 = { id: 'br1', c0: 131, c1: 140, r0: 21, r1: 21, on: false };
   ent('bell', 129, 21, { bridge: 'br1', dur: 420, tone: 2 });
   ent('bell', 142, 21, { bridge: 'br1', dur: 420, tone: 2 });
-  ent('lore', 113, 21, { text: 'The Vault is the lattice laid bare: a machine grown from singing crystal. Every pillar a voice, every gate a rest between notes. Strike, and it answers for a breath.', hint: 'Strike a bell pillar with the hammer. What it opens does not stay open.' });
+  ent('lore', 113, 21, { text: 'The Vault is the Choir\'s relay for this cavern: heartstone dug out of our springs and strung with its threads. Every pillar holds a voice. Every gate is a rest between notes. Strike, and it answers for a breath.', hint: 'Strike a bell pillar with the hammer. What it opens does not stay open.' });
   ent('lore', 143, 21, { text: 'Four voices closed the old hymn. The wall above still hums their order to anyone who will stand and listen.' });
   [144, 146, 148, 150].forEach(function(c, i){ ent('tone', c, 21, { idx: i }); });
   ent('mural', 147, 15, { order: [2, 0, 3, 1], opens: 'sq' });
   gate('sq', 155, 17, 156, 20, 'rune');
   carve(157, 15, 164, 20);
   ent('elixir', 161, 21, { id: 3 });
-  ent('lore', 159, 21, { text: 'We built the Sovereign to keep the Choir in tune. It found the surest way: one voice, its own. Those who refused the Tuning hid a true note in their children and went quiet.\n\nScratched under it on a slate: v. 30 waited for sign-off. v. 31 signed for v. 32. There is no record of who signed v. 31.' });
+  ent('lore', 159, 21, { text: 'They built the Sovereign to keep this cavern for the Choir. It counts everything down here as a part, and the birds as eyes. Those who refused the Joining went down where it does not look.\n\nScratched under it on a slate: v. 30 waited for a witness. v. 31 supplied a witness. v. 32 did not see the difference.' });
   fill(152, 21, 153, 22, CRACK); carve(152, 23, 153, 33);
   plat(127, 129, 17);
   ent('slime', 118, 21, {}); ent('sentinel', 126, 21, {}); ent('spitter', 128, 15, {}); ent('spitter', 133, 14, {}); ent('spitter', 138, 14, {});
@@ -134,7 +134,7 @@ function buildLevel(){
   ent('cantor', 147, 45, {});
   ent('relic', 143, 45, {});
   ent('way', 156, 45, { id: 'reliquary' });
-  ent('lore', 150, 45, { text: 'The Veil is not a cloak. It is the oath that the body may be set aside for one step when the way is barred.\n\nA note, wedged behind the stone: My daughter was born deaf. The lattice insists her silence is a fault.' });
+  ent('lore', 150, 45, { text: 'The Veil is not a cloak. It is the Choir\'s own pass: for one step the glass takes you for one of its bodies, and lets you by.\n\nA note, wedged behind the stone: My daughter was born deaf. The bell never asked her to answer.' });
   carve(114, 41, 139, 44); fill(137, 41, 137, 44, PHASE);
   row(142, 145, 44); row(132, 135, 44);
 
@@ -146,7 +146,7 @@ function buildLevel(){
   carve(87, 55, 124, 58); fill(90, 55, 90, 58, PHASE);
   ent('way', 116, 59, { id: 'walk' });
   ent('bell', 122, 59, { opens: 'seal', perm: true, heavy: true, tone: 4 });
-  ent('lore', 107, 59, { text: 'The Wardens were the first the dust took, and the proudest. The moss has their joints now, and still it stands them at their posts. Ring it out of one and see who gets up.', hint: 'A raised shield turns light blows. Dash through the swing and strike the back, or break the guard with a heavy slam.' });
+  ent('lore', 107, 59, { text: 'The Wardens kept the gates before the dust came, and they keep them still. Some of them are still deciding who may pass. Ring the dust out of one and see who gets up.', hint: 'A raised shield turns light blows. Dash through the swing and strike the back, or break the guard with a heavy slam.' });
   ent('lore', 120, 59, { text: 'The Great Bell is the one voice the Sovereign could not rewrite. It answers only a blow with the whole heart behind it.' });
   gate('seal', 125, 55, 126, 58, 'seal');
   ent('slime', 131, 45, {}); ent('sentinel', 124, 45, {}); ent('spitter', 119, 41, {});

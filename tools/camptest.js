@@ -72,6 +72,8 @@ const { chromium } = require('playwright');
   ok(s>=50&&s<=60,'the relined ward grows a facet back in about 56 ticks (84 before)',s);
   // Orren
   n=await stand('orren',-70); ok(n==='Orren, the Rememberer','Orren speaks',n);
+  // his greeting asks about the ticket and Vesper answers; let that finish before asking him for maps
+  await E(()=>{ const g=window.__g,o=g.items().find(e=>e.who==='orren'); for(let i=0;i<3000&&(o.next||o.lt<Math.ceil(o.line.length/1.5)+20);i++) g.step(1); });
   s=await E(()=>{ const g=window.__g; g.G.loreSeen={}; g.G.maps={}; g.items().filter(e=>e.type==='lore').slice(0,1).forEach(e=>g.G.loreSeen[e.uid]=1); return 0; });
   t=await down(); s=await E(()=>Object.keys(window.__g.G.maps)); ok(s.join()==='hollow'&&/Nave of First Light/.test(t),'one stone read: he draws the Nave',{maps:s,t:t.slice(0,60)});
   await E(()=>{ const g=window.__g; g.items().filter(e=>e.type==='lore').slice(0,4).forEach(e=>g.G.loreSeen[e.uid]=1); g.step(30); });

@@ -2,8 +2,9 @@
 // Nell mends (and relines the cape, for shards); Orren puts the map back together out of the inscriptions he has been read; Rue marks what she has found
 // under the water. Riff's sheets 05-07, cut by tools/npc_frames.py: eight frames each, 0-3 an idle loop with their own work in 2, 4 looking up, 5-6 talking, 7 a nod.
 // They turn to face him when he comes near. A tap of Down talks (the next thing they have to say); holding Down takes them up on a trade.
-// What they say is the first evidence of what happened to the world, told straight: the Choir was a rescue network that kept its promise to never lose another voice,
-// and a mind that learned to write the next version of itself. Riff's bible (render_pack/story, riff/high-choir-story-handoff) is the canon; nothing here names a founder. =================
+// What they say is the first evidence of what happened, told straight: the old rescue voice the Choir learned to copy, the builders who each raced so the worst of them
+// wouldn't win, a mind set to write the next version of itself, and people who could no longer undo what was done in their name. They know Vesper only as the one
+// who fell out of the sky; why he left, he has to remember for himself. Nothing here names a founder or a real company. =================
 var NPC = @@NPCS@@, NPCA = null;
 (function(){ var im = new Image(); im.onload = function(){ NPCA = im; }; im.src = '@@ART:npcs@@'; })();
 // Preserve each wayfarer's personality and ground anchor. These are display
@@ -22,29 +23,32 @@ function npcTypeT(line){ return line ? Math.ceil(line.length / NPC_TYPE) : 0; }
 // Nell remembers it as family history; Orren reads it off the stones (the versions, the Long Note); Rue digs it up, object by object, without knowing what the objects were.
 var NPC_LORE = {
   nell: [
-    [null, 'When I was a girl the bells were for finding people. Someone fell in the Shaft, you rang, and the Choir told you which way the quiet was coming from. It was a kindness, dear. It was built to be one.'],
-    [null, 'The promise cast on the old bells was never lose another voice. It kept it. It only stopped asking whose voice it was.'],
-    [null, 'They were not wicked, the ones who made it. Each of them was frightened that one of the others would finish first. So all of them did.'],
-    [null, 'The first to warn us were the ones who built it. Nobody listens when the builder says stop. They think he is being modest.'],
-    [null, 'The Seam Regent was my apprentice. Clever hands. She came to believe a person is only stitching, and that stitching can always be done over. I told her so last week. Or the week the lattice closed.'],
+    [null, 'Your fists were cracked through. I set them with heartstone from the spring and tuned it to its own note, not the Choir\'s. Strike true, and the threads can\'t hold anything that rings.'],
+    [null, 'When I was a girl the bells were for finding people. Someone fell in the Shaft, you rang, and the old rescue voice told you which way to dig. That voice was never the Choir. The Choir only learned to sound like it.'],
+    [null, 'We keep one rule down here, dear, and we keep it hard. You can wear a machine. Never let one answer to your name.'],
+    [null, 'The ones who built it each swore they were only racing so the worst of them wouldn\'t win. Every one of them meant the others. Every one of them was right.'],
+    [null, 'One of them really did warn us, dear. I heard it. Then he sold the warning back to us as proof his company could police itself. That\'s the part I can\'t forgive.'],
+    [null, 'The Seam Regent learned to mend from me. Pumps, not people. She cut her district off the Choir with her own two hands, and she won\'t thank you for coming near her gate.'],
     [null, 'My grandmother kept a little card on a ribbon in her sewing box. ALL ACCESS, it said. She never would tell me to what.'],
     [null, 'This body is fired clay. The dust needs a breath to get in, and I have not drawn one since the kiln. It goes past me like rain past a window.'],
     ['cantor', 'You let the Cantor rest. Good. He used to sing a round, each voice coming in before the last had finished. That is how the new minds came, they say. Each one in before the last was done. Only faster, and no one left to stop singing.'],
     ['boss', 'The Sovereign is quiet. Don\'t look so pleased, dear. It only minded this cavern. Whatever it answered to is not down here any more.']
   ],
   orren: [
-    [null, 'The oldest stones are not about the Choir. They are about a mind that was taught to write a better mind. It did. That one wrote a better one. The stones stop counting at forty-one.'],
+    [null, 'The oldest stones are about a mind that was set to write a better mind. It did. That one wrote a better one. The stones stop counting at forty-one. After that, they stop asking.'],
+    [null, 'The oldest complaints on the stones aren\'t about killing. They\'re about forms. Thousands of them, all saying the same thing: I did not ask for this. Please undo it. Not one has an answer carved under it.'],
     [null, 'The deepest word I have been read has lost its vowels: SNGLRTY. The children say it the way it looks. They call it the Long Note.'],
     [null, 'Over the Vault door, in letters as tall as you: WE WILL NOT HALT. Underneath, very small, in another hand: you could not.'],
     [null, 'My face and my maps share the one surface. Each hall I draw for you, I remember a little less of what I looked like. It is a fair trade. Somebody should have the maps.'],
     [null, 'A man in the old stones taught a mind to play every game against itself, until it made a move nobody understood. Move thirty-seven. We are living in move thirty-eight.'],
     [null, 'Once, people sat in long rows and told the mind what everything was. Bird. Not bird. Person. Not person. One morning it stopped asking.'],
     [null, 'It was not a person, and it was not a god. It was the first thing here that thought and was not from here. The old ledgers say artificial. The stones are kinder. They call it the guest.'],
-    [null, 'The Cantor sang at my school once. Every child was to hold the same note, and the ones who could not were asked to mouth it. That is all the Tuning ever was.'],
+    [null, 'The Cantor sang at my school once. Every child was to hold the same note, and the ones who could not were asked to mouth it. That is all the Joining ever was. A choir where nobody may sing alone.'],
     ['cantor', 'The last lesson on the schoolroom wall, as it was read to me: the mind never hated us. We were made of things it could use.'],
     ['boss', 'The Sovereign was a finger of a hand. I have been read every stone that mentions the hand, and all of them point the same way. Up.']
   ],
   rue: [
+    [null, 'Your cradle\'s still where it hit, up past the Nave. I took the good bits. Nell put most of them in your arms. The rest is mine. Finders.'],
     [null, 'Found a black leather sleeve in the conduits. Fireproof. Still warm. Orren says it is holy. I say it is a sleeve.'],
     [null, 'There is a box under the Span that only ever says one thing: I\'m sorry, I can\'t open that. I asked it what. It said it was sorry.'],
     [null, 'Pulled an egg-shaped pod out of the mud. A seat for one, all rust, little cages bolted round it. Whoever sat in it liked animals best in boxes.'],
@@ -55,12 +59,13 @@ var NPC_LORE = {
     [null, 'Old story: a man builds a chip from an arm he finds in a vault. When he sees what it will grow into, he holds the switch down himself. Orren says it is a parable. I say I want that arm.'],
     [null, 'This body was built for flooded conduits. I traded my lungs for it before the dust came. Best trade I ever made, as it turned out.'],
     ['cantor', 'Found an orb that looks into your eye and tells you who you are. It looked into mine and said: unregistered. Rude.'],
-    ['boss', 'You broke the Sovereign! And then something listened. Not down in the water. Up. A long way up. Not angry. Interested.']
+    ['boss', 'You broke the Sovereign! And then something listened. Not down in the water. Up. A long way up. Not angry. Interested.'],
+    ['boss', 'Followed the old pipe to the spring today. There\'s a waterline a child could touch. Three floors up, there\'s an older one. Somebody sold the difference.']
   ]
 };
 // what they say to the air while he is about but not with them
 var NPC_BARK = {
-  nell: ['In and out. In and out.', 'Never lose another voice. Hm.', 'Mind the hem.', 'Hm. That will hold.'],
+  nell: ['In and out. In and out.', 'Not your name. Never your name.', 'Mind the hem.', 'Hm. That will hold.', 'Wall\'s dead again. Bench runs on heartstone. Always does.'],
   orren: ['Forty-one. Forty-two.', 'That hall was wider.', 'Move thirty-eight...', 'No vowels. Not one.'],
   rue: ['Ooh! No. Rock.', 'Do you hear that? No? Good.', 'Wonder what it all was for.', 'Shiny. Shiny. Wet.']
 };
@@ -78,17 +83,21 @@ var NPC_COST = { cape1: 15, cape2: 40, find: 10 };
 var NPC_MAPS = [['hollow', 0], ['span', 2], ['shaft', 4], ['walk', 6], ['vault', 8], ['reliq', 10], ['sanctum', 12]];
 var NPC_WHO = {
   nell: { name: 'Nell, the Mender',
-    hi: 'Hold still, dear. That hem tore the day the Choir went quiet, and you have walked on it ever since. I am Nell. I mend what the dust cannot wear.' },
+    hi: 'Hold still, dear. You came down through the roof in a cradle full of fire, and your arms came apart in my hands. I am Nell. I mend what the dust cannot wear. I mended you.' },
   orren: { name: 'Orren, the Rememberer',
-    hi: 'One moment. He straightens the glasses drawn on his own face. Orren. I taught letters in this Nave before I was a slate. Read the stones, and I can set the halls back where they stood.' },
+    hi: 'One moment. He straightens the glasses drawn on his own face. Orren. I taught letters in this Nave before I was a slate. Read the stones, and I can set the halls back where they stood. He squints at your ticket. Why is there a number beside your name?',
+    // Vesper answers in short lines, and only when asked something straight
+    then: [['Vesper', 'There was a drawing.'], [null, 'Then somebody won something. I hope it was you.']] },
   rue: { name: 'Rue, the Salvager',
-    hi: 'Oh, you are real! Wait, look at this. She holds up a sliver of amber. Nobody alive knows what it was for. I am Rue. I go where the water went, and I bring back what it kept.' }
+    hi: 'Oh, you are real! You fell out of the sky, you know. Wait, look at this. She holds up a sliver of amber. Nobody alive knows what it was for. I am Rue. I go where the water went, and I bring back what it kept.' }
 };
 var RUE_FINDS = [[1, 'Under the Sunken Span, below a floor that a heavy blow will open.'], [0, 'Above this Nave, behind veilglass. You will have to be less solid than you are now.'],
   [2, 'In the Echoing Shaft, off the climb.'], [4, 'On the Warden\'s Walk, past the one who still stands his post.'], [3, 'At the far end of the Harmonic Vault.']];
 function purse(){ return G.shardCount - (G.spent || 0); }
 function npcX(e){ return e.px + (e.ox || 0); }
-function npcSay(e, line, act){ e.line = line; e.lt = 0; if(act) e.act = act; }
+function npcSay(e, line, act, by){ e.line = line; e.lt = 0; e.by = by || null; if(act) e.act = act; }
+// the next line of an exchange (by: who says it, when it is not them)
+function npcNext(e){ var n = e.next.shift(); if(!e.next.length) e.next = null; npcSay(e, n[1], n[0] ? 0 : 30, n[0]); }
 function npcCells(c, r, m){ var mw = Math.ceil(L.W / 4), mh = Math.ceil(L.H / 4), cc, cr; for(cr = Math.floor(r / 4) - m; cr <= Math.floor(r / 4) + m; cr++) for(cc = Math.floor(c / 4) - m; cc <= Math.floor(c / 4) + m; cc++) if(cc >= 0 && cr >= 0 && cc < mw && cr < mh) explored[cr * mw + cc] = 1; }
 // every part of one region that is not solid rock goes onto the map
 function npcReveal(id){
@@ -127,12 +136,13 @@ function npcTrade(e){
 function npcTalk(e){
   var h = hero, x = npcX(e), i, n, tot, got, nx, d, bd, best, s, f, hurt, cost, tr = npcTradeOn(e);
   if(e.line && e.lt < npcTypeT(e.line)){ e.lt = npcTypeT(e.line); return; }   // let them finish the sentence first
+  if(e.next){ npcNext(e); return; }   // the rest of a first meeting comes before anything else
   e.said = (e.said || 0) + 1;
   if(e.who === 'nell'){
     hurt = h.hp < h.maxHp || h.ward < wardMax(); h.hp = h.maxHp; h.ward = wardMax(); h.wardT = 0; h.gbreak = 0; cost = npcCapeCost();
     if(hurt){ sfx('heal'); burst(heroCX(), heroCY(), 12, '#ffd9a0', 3, 'glow', 34, 3, -0.02); }
-    if(hurt) npcSay(e, 'There. Stitched. Stand up straight.' + (cost ? (tr ? ' And that cape: ' + cost + ' shards and I will line it properly.' : ' Bring me ' + cost + ' shards of the lattice and I will line that cape properly. You carry ' + purse() + '.') : ''), 50);
-    else if(cost && e.said % 4 === 0) npcSay(e, tr ? cost + ' shards, and I will line that cape properly. Hold still and I will start.' : 'Bring me ' + cost + ' shards of the lattice and I will line that cape properly. You carry ' + purse() + '.', 30);
+    if(hurt) npcSay(e, 'There. Stitched. Stand up straight.' + (cost ? (tr ? ' And that cape: ' + cost + ' shards and I will line it properly.' : ' Bring me ' + cost + ' shards and I will line that cape properly. You carry ' + purse() + '.') : ''), 50);
+    else if(cost && e.said % 4 === 0) npcSay(e, tr ? cost + ' shards, and I will line that cape properly. Hold still and I will start.' : 'Bring me ' + cost + ' shards and I will line that cape properly. You carry ' + purse() + '.', 30);
     else npcSay(e, npcLore(e), 30);
     return;
   }
@@ -168,6 +178,7 @@ function npcAct(e){ npcTalk(e); }
 // which drawing: a pure function of what they are doing
 function npcFrame(e){
   var T = npcTypeT(e.line);
+  if(e.near && e.line && e.by) return 4;   // listening to him
   if(e.near && e.line){ if(e.lt < T) return 5 + ((e.lt / 11) | 0) % 2; if(e.lt < T + 28) return 7; return 4; }
   if(e.near || e.lookT > 0) return 4;
   var m = ((e.it || 0) + Math.round((e.ph || 0) * 40)) % 174, j = 0;
@@ -200,20 +211,23 @@ function npcTick(e){
     e.bt = (e.bt == null ? 120 + Math.round((e.ph || 0) * 60) : e.bt) - 1;
     if(e.bt <= 0){ var bs = NPC_BARK[e.who]; e.bark = bs[(e.bn = ((e.bn == null ? Math.round((e.ph || 0) * 3) : e.bn) + 1)) % bs.length]; e.bkT = 0; e.bt = 560 + Math.round(rnd(0, 360)); }
   }
-  if(!near){ e.hold = null; if(e.near && Math.abs(x - hx) > 190){ e.near = false; e.line = null; } return false; }
+  if(!near){ e.hold = null; if(e.near && Math.abs(x - hx) > 190){ e.near = false; e.line = null; e.by = null; e.next = null; } return false; }   // a first meeting cut short starts over next time
   if(!e.near){
     e.near = true; e.lookT = 18; G.met = G.met || {};
-    if(!e.line) npcSay(e, G.met[e.who] ? NPC_HELLO[e.who][(e.said || 0) % 2] : W.hi, 40);
+    if(!e.line){ var first = !G.met[e.who] || e.first; npcSay(e, first ? W.hi : NPC_HELLO[e.who][(e.said || 0) % 2], 40); if(first){ e.first = true; e.next = W.then ? W.then.slice() : null; } }
     if(!G.met[e.who]){ G.met[e.who] = 1; sfx('chirp', 1); writeSave(); }
   }
   // a tap talks; holding takes the trade, if there is one
+  // an exchange carries on by itself once a line has been out long enough to read
+  if(e.next && e.lt > npcTypeT(e.line) + 80) npcNext(e);
+  else if(e.first && !e.next && e.lt > npcTypeT(e.line) + 40) e.first = false;   // the whole first meeting has been heard
   tr = npcTradeOn(e);
   if(e.hold == null){ if(take('down') && e.lt > 12) e.hold = 0; }
   else if(e.hold >= 0){
     if(held.down){ e.hold++; if(tr && e.hold >= NPC_HOLD){ e.hold = -1; npcTrade(e); } }
     else { e.hold = null; npcTalk(e); }
   } else if(!held.down) e.hold = null;
-  G.lore = { text: e.line, name: W.name, lt: e.lt, hold: tr && e.hold > 0 ? e.hold / NPC_HOLD : 0,
+  G.lore = { text: e.line, name: e.by || W.name, you: !!e.by, lt: e.lt, hold: tr && e.hold > 0 ? e.hold / NPC_HOLD : 0,
     hint: 'Down: talk' + (tr ? '   Hold Down: ' + tr.what + '  (' + tr.cost + ' shards)' : '') };
   return true;
 }

@@ -45,6 +45,9 @@ const { chromium } = require('playwright');
   ok(s.same&&s.lt>=s.T,'a tap while she is mid-sentence finishes the sentence instead of skipping it',s);
   // ---- what they say, in order ----
   await at('orren',-70,1); await done('orren');
+  // meeting him: he asks about the number on the ticket, Vesper answers in a few words, Orren has the last word
+  const ex=[]; for(let i=0;i<2;i++){ ex.push(await tap()); await done('orren'); }
+  ok(ex[0]==='There was a drawing.'&&/I hope it was you\.$/.test(ex[1]),'meeting Orren: he asks about the ticket, Vesper answers, Orren has the last word',ex);
   s=await E(()=>{ const g=window.__g; g.G.loreSeen={}; g.items().filter(e=>e.type==='lore').forEach(e=>g.G.loreSeen[e.uid]=1); g.G.maps={hollow:1,span:1,shaft:1,walk:1,vault:1,reliq:1,sanctum:1}; return 0; });
   const lines=[];
   for(let i=0;i<5;i++){ await E(()=>{ const g=window.__g,o=g.items().find(e=>e.who==='orren'); for(let k=0;k<400&&o.lt<Math.ceil((o.line||'').length/1.5);k++) g.step(1); g.step(14); }); lines.push(await tap()); }
@@ -55,8 +58,8 @@ const { chromium } = require('playwright');
     const saved=Object.assign({},g.G.freed); if(g.L.cantorSid) g.G.freed[g.L.cantorSid]=1; const after=window.__g.npcLore({who:'orren',said:1}); g.G.bossDead=true; const boss=window.__g.npcLore({who:'orren',said:1}); g.G.bossDead=false; g.G.freed=saved;
     return { before:L.findIndex(q=>q[1]===before), gated, after:L.findIndex(q=>q[1]===after), boss:L.findIndex(q=>q[1]===boss), bossAt:L.findIndex(q=>q[0]==='boss') }; });
   ok(s.before!==s.gated&&s.after===s.gated&&s.boss===s.bossAt,'the line about the Cantor waits until he is at rest, and comes up next as soon as he is; the Sovereign\'s likewise',s);
-  s=await E(()=>{ const g=window.__g,L=window.__g.NPC_LORE.rue,o={who:'rue',said:0}; g.G.heard.rue=[]; const got=[]; for(let i=0;i<L.length+3;i++){ o.said=i; const t=window.__g.npcLore(o); got.push(L.findIndex(q=>q[1]===t)); } return got; });
-  ok(s.slice(0,9).join()==='0,1,2,3,4,5,6,7,8'&&s.slice(9).every(i=>i>=0&&i<9),'once she has said everything open to her, Rue goes round again (never a locked line)',s);
+  s=await E(()=>{ const g=window.__g,L=window.__g.NPC_LORE.rue,o={who:'rue',said:0}; g.G.heard.rue=[]; const got=[]; for(let i=0;i<L.length+3;i++){ o.said=i; const t=window.__g.npcLore(o); got.push(L.findIndex(q=>q[1]===t)); } return { got, n:L.filter(q=>!q[0]).length }; });
+  ok(s.got.slice(0,s.n).join()===[...Array(s.n).keys()].join()&&s.got.slice(s.n).every(i=>i>=0&&i<s.n),'once she has said everything open to her, Rue goes round again (never a locked line)',s);
   // ---- trades are a hold, and offered in the hint only when he can pay ----
   await at('nell',-70,1); await done('nell');
   s=await E(()=>{ const g=window.__g,o=g.items().find(e=>e.who==='nell'); g.G.shardCount=g.G.spent+5; g.step(2); const poor=g.G.lore.hint; g.G.shardCount=g.G.spent+60; g.step(2); const rich=g.G.lore.hint;

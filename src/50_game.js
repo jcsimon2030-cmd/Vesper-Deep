@@ -1,6 +1,8 @@
 // ================= GAME: state, hero combat, puzzles, pickups, saving =================
 var SAVE_KEY = 'vesper-deep-v1', LEGACY_SAVE_KEY = 'hollow-choir-v1';
 var saveIssue = '', saveReadBlocked = false, legacySaveForMigration = null;
+// which telling of the story a save was made under: from an older one, the camp greets him afresh and says its new lines from the start
+var TALE = 2;
 // Touch controls use the original migration; game saves wait for a validated restore.
 function carryOver(to, from){ try{ var v = localStorage.getItem(from); if(v != null && localStorage.getItem(to) == null) localStorage.setItem(to, v); if(v != null) localStorage.removeItem(from); }catch(e){} }
 var boss = null, items = [], mural = null, tones = [];
@@ -69,7 +71,7 @@ function writeSave(){
   try{
     var sh = ''; for(var i = 0; i < G.gotShard.length; i++) sh += G.gotShard[i] ? '1' : '0';
     var gates = {}; for(var k in L.gates) if(L.gates[k].perm) gates[k] = 1;
-    localStorage.setItem(SAVE_KEY, JSON.stringify({ v: 1, way: G.way, veil: hero.veil, elixirs: G.elixirs, shards: sh, gates: gates, cracks: G.cracks, bossDead: G.bossDead, won: G.won,
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ v: 1, tale: TALE, way: G.way, veil: hero.veil, elixirs: G.elixirs, shards: sh, gates: gates, cracks: G.cracks, bossDead: G.bossDead, won: G.won,
       time: G.time, hits: G.hits, deaths: G.deaths, res: hero.res, lore: G.loreSeen, freed: G.freed, birds: G.birds, morrow: G.morrow ? 1 : 0, spent: G.spent || 0, cape: G.cape || 0, maps: G.maps || {}, rue: G.rue ? 1 : 0, finds: G.finds || {}, met: G.met || {}, heard: G.heard || {}, ex: Array.prototype.slice.call(explored) }));
     hasSave = true; saveIssue = ''; return true;
   }catch(e){ saveIssue = 'write'; return false; }
@@ -101,7 +103,7 @@ function newGame(save){
   h.hairX = 0; h.hairY = 0; h.cape = null; h.ox = h.x; h.oy = h.y; h.blockT = 0; h.djT = 0; h.djDir = 1;
   if(save){
     G.way = save.way || 'hollow'; h.veil = !!save.veil; G.elixirs = save.elixirs || {}; G.cracks = save.cracks || []; G.bossDead = !!save.bossDead; G.won = G.bossDead && !!save.won;
-    G.time = save.time || 0; G.hits = save.hits || 0; G.deaths = save.deaths || 0; G.loreSeen = save.lore || {}; G.morrow = save.morrow ? 1 : 0; G.spent = save.spent || 0; G.cape = save.cape || 0; G.maps = save.maps || {}; G.rue = save.rue ? 1 : 0; G.finds = save.finds || {}; G.met = save.met || {}; G.heard = save.heard || {}; G.freed = save.freed || {}; G.freedN = Object.keys(G.freed).length; G.birds = save.birds || {}; G.birdsN = Object.keys(G.birds).length; h.res = save.res != null ? save.res : 3;
+    G.time = save.time || 0; G.hits = save.hits || 0; G.deaths = save.deaths || 0; G.loreSeen = save.lore || {}; G.morrow = save.morrow ? 1 : 0; G.spent = save.spent || 0; G.cape = save.cape || 0; G.maps = save.maps || {}; G.rue = save.rue ? 1 : 0; G.finds = save.finds || {}; G.met = save.tale === TALE && save.met || {}; G.heard = save.tale === TALE && save.heard || {}; G.freed = save.freed || {}; G.freedN = Object.keys(G.freed).length; G.birds = save.birds || {}; G.birdsN = Object.keys(G.birds).length; h.res = save.res != null ? save.res : 3;
     if(save.shards) for(var i = 0; i < G.gotShard.length; i++) if(save.shards.charAt(i) === '1'){ G.gotShard[i] = 1; G.shardCount++; }
     G.cracks.forEach(function(ix){ if(L.grid[ix] === CRACK) L.grid[ix] = AIR; });
     for(var k in (save.gates || {})) if(L.gates[k]){ setGate(L, k, true); L.gates[k].perm = true; }
@@ -567,7 +569,7 @@ function tick(){
   if(G.banner && ++G.banner.t > G.banner.dur) G.banner = null;
   if(G.toast && ++G.toast.t > G.toast.dur) G.toast = null;
   if(G.mode === 'title'){ G.titleT++; hero.ox = hero.x; hero.oy = hero.y; hero.idleT++; partsTick(); cam.px = cam.x; cam.py = cam.y; return; }
-  if(G.mode === 'win'){ G.winT++; partsTick(); return; }
+  if(G.mode === 'win'){ G.winT++; if(G.winT === 50) sfx('chirp', 1); partsTick(); return; }
   if(G.mode !== 'play') return;
   if(G.hitstop > 0){ G.hitstop--; hero.ox = hero.x; hero.oy = hero.y; cam.px = cam.x; cam.py = cam.y; return 'hold'; }
   if(G.freeze > 0){ G.freeze--; if(G.freeze % 6 === 0) part(heroCX() + rnd(-40, 40), hero.y + hero.h, 0, -rnd(1, 3), 40, 3, '#d9b0ff', 'glow', -0.03); }

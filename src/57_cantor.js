@@ -278,7 +278,7 @@ function cantorHurt(e, open, kind){
 }
 function cantorBegin(e){
   G.cfight = true; if(G.regionT < 180) G.regionT = 180; setGate(L, 'cseal', false); sfx('gate'); e.state = 'intro'; e.t = 0; e.dir = heroCX() > e.x + e.w / 2 ? 1 : -1;
-  banner('The Cantor', 'Master of the Choir. He is holding the note still.', 170);
+  banner('The Cantor', 'Keeper of the passage. The relay is singing through him.', 170);
 }
 function cantorDie(e){
   e.dying = true; e.state = 'die'; e.t = 0; e.vx = 0; e.kvx = 0; e.hp = 0; e.ring = null; e.guard = false; sfx('purge'); hitstop(8); addRes(1); dustPurge(e);
@@ -287,7 +287,7 @@ function cantorDie(e){
 }
 function cantorEnd(e){
   G.cfight = false; setGate(L, 'cseal', true); G.freedShown = G.freedN; G.freedPulse = 70; sfx('freed');
-  banner('The Cantor', 'Let go. The Veil is yours to take.', 240);
+  banner('The Cantor', 'He will not sing for the relay again. The Veil is yours to take.', 240);
 }
 // ---------- drawing him ----------
 function drawCantor(e, t){
