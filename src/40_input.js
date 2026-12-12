@@ -8,6 +8,7 @@ function act(name, down){
   else held[name] = false;
 }
 window.addEventListener('keydown', function(e){
+  if(restartDialogOpen() || e.target.id === 'retry-save') return;
   if(e.code === 'F2'){ e.preventDefault(); if(!e.repeat) G.boxes = !G.boxes; return; }
   var a = KEYS[e.code]; if(!a) return;
   e.preventDefault(); if(e.repeat) return;
@@ -16,7 +17,7 @@ window.addEventListener('keydown', function(e){
 });
 window.addEventListener('keyup', function(e){ var a = KEYS[e.code]; if(!a) return; act(a, false); if(e.code === 'ArrowUp') act('jumpAlt', false); });
 window.addEventListener('blur', function(){ held = {}; });
-cv.addEventListener('mousedown', function(){ audioInit(); anyKey = true; pressed.confirm = true; });
+cv.addEventListener('mousedown', function(){ if(!restartDialogOpen()){ audioInit(); anyKey = true; pressed.confirm = true; } });
 var PADMAP = [[0, 'jump'], [2, 'attack'], [3, 'heavy'], [1, 'dash'], [5, 'focus'], [6, 'guard'], [4, 'burst'], [7, 'call'], [8, 'map'], [9, 'pause'], [10, 'claw'], [11, 'claw'], [12, 'up'], [13, 'down'], [14, 'left'], [15, 'right']];
 var padHeld = {};
 function pollPad(){

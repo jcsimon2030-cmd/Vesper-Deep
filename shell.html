@@ -52,11 +52,29 @@ canvas{display:block;background:#050c16;image-rendering:auto;outline:none}
 .tseg{display:flex;gap:6px}
 .tseg div{flex:1;text-align:center;padding:6px 2px;white-space:nowrap;border-radius:6px;border:1px solid rgba(150,220,255,.35);color:rgba(215,232,245,.8)}
 .tseg div.sel{background:rgba(120,220,255,.28);border-color:#aef6ff;color:#fff}
+#restart-confirm,#save-notice{box-sizing:border-box;background:#101d2c;color:#eef8ff;border:1px solid #708798;border-radius:10px;font:16px/1.45 system-ui,sans-serif}
+#restart-confirm{width:min(420px,calc(100vw - 32px));padding:20px;max-height:calc(100dvh - 24px);overflow:auto}
+#restart-confirm::backdrop{background:rgba(2,4,12,.78)}
+#restart-confirm h2{margin:0;font-size:21px}
+#restart-confirm p{margin:10px 0}
+#restart-confirm .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+#save-notice{position:fixed;z-index:6;left:max(10px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top));width:min(390px,calc(100vw - 140px));min-width:140px;padding:8px 10px;font-size:14px;border-color:#ebad75}
+#save-notice button,#restart-confirm button{font:inherit;padding:8px 13px;min-height:44px;background:#233d4b;color:#fff;border:1px solid #9dc5d7;border-radius:6px}
+#restart-confirm button:focus-visible,#save-notice button:focus-visible{outline:2px solid #aef6ff;outline-offset:2px}
+#restart-confirm #erase-save{background:#51262e;border-color:#e4999e}
+#reset-error{color:#ffb7b7}
 </style>
 </head>
 <body>
 <canvas id="game" width="960" height="540" tabindex="0"></canvas>
 <div id="touch" aria-hidden="true"></div>
+<div id="save-notice" hidden><div id="save-message" role="alert"></div><button id="retry-save" type="button">Retry save</button></div>
+<dialog id="restart-confirm" aria-labelledby="reset-title" aria-describedby="reset-description">
+  <h2 id="reset-title">Start a new descent?</h2>
+  <p id="reset-description">Starting over will erase your saved progress, including discoveries and rescues.</p>
+  <p id="reset-error" role="alert" hidden></p>
+  <div class="actions"><button id="keep-save" type="button" autofocus>Keep progress</button><button id="erase-save" type="button">Erase save and start over</button></div>
+</dialog>
 <script>
 (function(){
 'use strict';
