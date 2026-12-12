@@ -16,6 +16,7 @@ The owner attaches anything that is not in the repository: Vesper's design sheet
 | 6 | **The camp moving:** sheets 05B, 06B and 07B, for Nell, Orren and Rue. | `RIFF_MOTION_PASS.md`, "The camp" | that person's first sheet, `grid_4x3.png` | same as 3 |
 | 7 | **New enemies and the claw:** sheets 15 (the Lamplighter), 16 (the Penitent), 17 (new frames for the Warden, Tender and Courier moves) and 18 (Vesper's claw poses). | `RIFF_NEW_FOES.md` | Sheet W, `foes_now.jpg`, `grid_4x3.png`; for 18, Sheets 01–03 and the design sheet | same as 3 |
 | 8 | **Vesper's design sheet: the back view with his cape.** The rear view has no cloak. | `RIFF_DESIGN_SHEET_CAPE.md` | the design sheet | **to the owner, in your chat. Not GitHub.** |
+| 9 | **The music for level 1:** a title theme, five region tracks with pulse stems, both bosses at their exact tempos, the ending. Not painting: it can run alongside the list. | `RIFF_MUSIC_BRIEF.md` | nothing | branch `riff/music`: `render_pack/music_sources/` |
 
 ### Item 2: fists only now
 
