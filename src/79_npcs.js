@@ -85,9 +85,7 @@ var NPC_WHO = {
   nell: { name: 'Nell, the Mender',
     hi: 'Hold still, dear. You came down through the roof in a cradle full of fire, and your arms came apart in my hands. I am Nell. I mend what the dust cannot wear. I mended you.' },
   orren: { name: 'Orren, the Rememberer',
-    hi: 'One moment. He straightens the glasses drawn on his own face. Orren. I taught letters in this Nave before I was a slate. Read the stones, and I can set the halls back where they stood. He squints at your ticket. Why is there a number beside your name?',
-    // Vesper answers in short lines, and only when asked something straight
-    then: [['Vesper', 'There was a drawing.'], [null, 'Then somebody won something. I hope it was you.']] },
+    hi: 'One moment. He straightens the glasses drawn on his own face. Orren. I taught letters in this Nave before I was a slate. Read the stones, and I can set the halls back where they stood.' },
   rue: { name: 'Rue, the Salvager',
     hi: 'Oh, you are real! You fell out of the sky, you know. Wait, look at this. She holds up a sliver of amber. Nobody alive knows what it was for. I am Rue. I go where the water went, and I bring back what it kept.' }
 };
@@ -95,9 +93,7 @@ var RUE_FINDS = [[1, 'Under the Sunken Span, below a floor that a heavy blow wil
   [2, 'In the Echoing Shaft, off the climb.'], [4, 'On the Warden\'s Walk, past the one who still stands his post.'], [3, 'At the far end of the Harmonic Vault.']];
 function purse(){ return G.shardCount - (G.spent || 0); }
 function npcX(e){ return e.px + (e.ox || 0); }
-function npcSay(e, line, act, by){ e.line = line; e.lt = 0; e.by = by || null; if(act) e.act = act; }
-// the next line of an exchange (by: who says it, when it is not them)
-function npcNext(e){ var n = e.next.shift(); if(!e.next.length) e.next = null; npcSay(e, n[1], n[0] ? 0 : 30, n[0]); }
+function npcSay(e, line, act){ e.line = line; e.lt = 0; if(act) e.act = act; }
 function npcCells(c, r, m){ var mw = Math.ceil(L.W / 4), mh = Math.ceil(L.H / 4), cc, cr; for(cr = Math.floor(r / 4) - m; cr <= Math.floor(r / 4) + m; cr++) for(cc = Math.floor(c / 4) - m; cc <= Math.floor(c / 4) + m; cc++) if(cc >= 0 && cr >= 0 && cc < mw && cr < mh) explored[cr * mw + cc] = 1; }
 // every part of one region that is not solid rock goes onto the map
 function npcReveal(id){
@@ -136,7 +132,6 @@ function npcTrade(e){
 function npcTalk(e){
   var h = hero, x = npcX(e), i, n, tot, got, nx, d, bd, best, s, f, hurt, cost, tr = npcTradeOn(e);
   if(e.line && e.lt < npcTypeT(e.line)){ e.lt = npcTypeT(e.line); return; }   // let them finish the sentence first
-  if(e.next){ npcNext(e); return; }   // the rest of a first meeting comes before anything else
   e.said = (e.said || 0) + 1;
   if(e.who === 'nell'){
     hurt = h.hp < h.maxHp || h.ward < wardMax(); h.hp = h.maxHp; h.ward = wardMax(); h.wardT = 0; h.gbreak = 0; cost = npcCapeCost();
@@ -178,7 +173,6 @@ function npcAct(e){ npcTalk(e); }
 // which drawing: a pure function of what they are doing
 function npcFrame(e){
   var T = npcTypeT(e.line);
-  if(e.near && e.line && e.by) return 4;   // listening to him
   if(e.near && e.line){ if(e.lt < T) return 5 + ((e.lt / 11) | 0) % 2; if(e.lt < T + 28) return 7; return 4; }
   if(e.near || e.lookT > 0) return 4;
   var m = ((e.it || 0) + Math.round((e.ph || 0) * 40)) % 174, j = 0;
@@ -211,23 +205,21 @@ function npcTick(e){
     e.bt = (e.bt == null ? 120 + Math.round((e.ph || 0) * 60) : e.bt) - 1;
     if(e.bt <= 0){ var bs = NPC_BARK[e.who]; e.bark = bs[(e.bn = ((e.bn == null ? Math.round((e.ph || 0) * 3) : e.bn) + 1)) % bs.length]; e.bkT = 0; e.bt = 560 + Math.round(rnd(0, 360)); }
   }
-  if(!near){ e.hold = null; if(e.near && Math.abs(x - hx) > 190){ e.near = false; e.line = null; e.by = null; e.next = null; } return false; }   // a first meeting cut short starts over next time
+  if(!near){ e.hold = null; if(e.near && Math.abs(x - hx) > 190){ e.near = false; e.line = null; } return false; }   // a first meeting cut short starts over next time
   if(!e.near){
     e.near = true; e.lookT = 18; G.met = G.met || {};
-    if(!e.line){ var first = !G.met[e.who] || e.first; npcSay(e, first ? W.hi : NPC_HELLO[e.who][(e.said || 0) % 2], 40); if(first){ e.first = true; e.next = W.then ? W.then.slice() : null; } }
+    if(!e.line){ var first = !G.met[e.who] || e.first; npcSay(e, first ? W.hi : NPC_HELLO[e.who][(e.said || 0) % 2], 40); if(first) e.first = true; }
     if(!G.met[e.who]){ G.met[e.who] = 1; sfx('chirp', 1); writeSave(); }
   }
   // a tap talks; holding takes the trade, if there is one
-  // an exchange carries on by itself once a line has been out long enough to read
-  if(e.next && e.lt > npcTypeT(e.line) + 80) npcNext(e);
-  else if(e.first && !e.next && e.lt > npcTypeT(e.line) + 40) e.first = false;   // the whole first meeting has been heard
+  if(e.first && e.lt > npcTypeT(e.line) + 40) e.first = false;   // the whole greeting has been heard
   tr = npcTradeOn(e);
   if(e.hold == null){ if(take('down') && e.lt > 12) e.hold = 0; }
   else if(e.hold >= 0){
     if(held.down){ e.hold++; if(tr && e.hold >= NPC_HOLD){ e.hold = -1; npcTrade(e); } }
     else { e.hold = null; npcTalk(e); }
   } else if(!held.down) e.hold = null;
-  G.lore = { text: e.line, name: e.by || W.name, you: !!e.by, lt: e.lt, hold: tr && e.hold > 0 ? e.hold / NPC_HOLD : 0,
+  G.lore = { text: e.line, name: W.name, lt: e.lt, hold: tr && e.hold > 0 ? e.hold / NPC_HOLD : 0,
     hint: 'Down: talk' + (tr ? '   Hold Down: ' + tr.what + '  (' + tr.cost + ' shards)' : '') };
   return true;
 }

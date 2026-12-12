@@ -45,9 +45,6 @@ const { chromium } = require('playwright');
   ok(s.same&&s.lt>=s.T,'a tap while she is mid-sentence finishes the sentence instead of skipping it',s);
   // ---- what they say, in order ----
   await at('orren',-70,1); await done('orren');
-  // meeting him: he asks about the number on the ticket, Vesper answers in a few words, Orren has the last word
-  const ex=[]; for(let i=0;i<2;i++){ ex.push(await tap()); await done('orren'); }
-  ok(ex[0]==='There was a drawing.'&&/I hope it was you\.$/.test(ex[1]),'meeting Orren: he asks about the ticket, Vesper answers, Orren has the last word',ex);
   s=await E(()=>{ const g=window.__g; g.G.loreSeen={}; g.items().filter(e=>e.type==='lore').forEach(e=>g.G.loreSeen[e.uid]=1); g.G.maps={hollow:1,span:1,shaft:1,walk:1,vault:1,reliq:1,sanctum:1}; return 0; });
   const lines=[];
   for(let i=0;i<5;i++){ await E(()=>{ const g=window.__g,o=g.items().find(e=>e.who==='orren'); for(let k=0;k<400&&o.lt<Math.ceil((o.line||'').length/1.5);k++) g.step(1); g.step(14); }); lines.push(await tap()); }

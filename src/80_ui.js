@@ -74,7 +74,7 @@ function drawHUD(t){
   if(G.lore && G.mode === 'play'){
     var nm = G.lore.name ? 20 : 0, lines = wrap(G.lore.text, 560, 15), ph = 30 + nm + lines.length * 21 + (G.lore.hint ? 26 : 0), py = VIEW_H - ph - (G.fight || G.cfight ? 70 : 26);
     ctx.fillStyle = 'rgba(5,8,18,0.82)'; ctx.fillRect(VIEW_W / 2 - 310, py, 620, ph); ctx.strokeStyle = 'rgba(150,230,255,0.45)'; ctx.lineWidth = 1; ctx.strokeRect(VIEW_W / 2 - 310.5, py + 0.5, 620, ph);
-    if(nm) txt(G.lore.name.toUpperCase(), VIEW_W / 2, py + 22, 11, G.lore.you ? '#aef6ff' : '#ffd9a0', 'center', 'bold', 3);
+    if(nm) txt(G.lore.name.toUpperCase(), VIEW_W / 2, py + 22, 11, '#ffd9a0', 'center', 'bold', 3);
     // spoken lines come out a few letters at a time; the layout is fixed from the whole line, so nothing jumps
     var shown = G.lore.lt == null ? 1e9 : Math.floor(G.lore.lt * NPC_TYPE);
     for(i = 0; i < lines.length && shown > 0; i++){
@@ -207,8 +207,8 @@ function drawTitle(t){
     ctx.fillStyle = 'rgba(190,235,255,0.75)'; ctx.fillRect(VIEW_W / 2 - 210, 178, 420, 1.2);
     txt('I.   THREE BIRDS', VIEW_W / 2, 204, 15, 'rgba(190,235,255,0.9)', 'center', '', 6);
   }
-  txt('They promised a place above the world. He signed away everything he remembered for a seat.', VIEW_W / 2, 254, 14, 'rgba(225,232,245,0.85)', 'center', 'italic');
-  txt('The ship came down. You are Vesper. You kept your hands, a hammer, and one true note.', VIEW_W / 2, 275, 14, 'rgba(225,232,245,0.85)', 'center', 'italic');
+  txt('They sold you a place above the world. Your ticket says one way.', VIEW_W / 2, 254, 14, 'rgba(225,232,245,0.85)', 'center', 'italic');
+  txt('Morrow found you in the wreck. Now you have a hammer and one true note.', VIEW_W / 2, 275, 14, 'rgba(225,232,245,0.85)', 'center', 'italic');
   var bl = 0.55 + 0.45 * Math.sin(t * 3);
   if(titleChoices()){
     for(var i = 0; i < 2; i++){
@@ -244,7 +244,7 @@ function rankOf(){
 // the ending: the third bird's tag, pressed to his crystal, then the tally. A press skips the tag; the tally takes input once it is all up.
 var WIN_TAG = 600, WIN_READY = WIN_TAG + 300;
 var TAG_SET = 'The third bird lands on his fist. There is a tag on its foot. Pressed to his crystal, it plays:';
-var TAG_V = [[130, 0.8, '"Ves? If this reaches you, please don\'t let them answer for me."', '#ffe6b0', 'italic'], [320, 1, '"Please disregard the previous message. This resident is safe and does not wish to be contacted."', 'rgba(200,228,248,0.95)', '']];
+var TAG_V = [[130, 0.8, '"Ves? If this reaches you, please don\'t let them answer for me."', '#ffe6b0', 'italic'], [320, 1, '"Please disregard the previous message. This resident is safe and does not wish to be contacted."', '#ffe6b0', 'italic']];   // the same voice, the same hand: only the words have changed
 // a line typed out from the left edge it will have when whole, so nothing jumps
 function typed(s, n, y, size, col, st){ ctx.font = st + ' ' + size + 'px ' + FONT; txt(s.slice(0, Math.max(0, Math.floor(n))), VIEW_W / 2 - ctx.measureText(s).width / 2, y, size, col, 'left', st); }
 function drawWin(t){
@@ -257,8 +257,7 @@ function drawWin(t){
     ctx.globalAlpha = 1; return;
   }
   w -= WIN_TAG; a = Math.min(1, w / 50); ctx.globalAlpha = a;
-  txt('SOMEONE KNOWS HIS NAME', VIEW_W / 2, 104, 34, '#f2fbff', 'center', '', 8);
-  txt('The third bird carries a tag. A voice on it calls him Ves. He doesn\'t know it. He knows he should.', VIEW_W / 2, 138, 14, 'rgba(225,232,245,0.9)', 'center', 'italic');
+  txt('SOMEONE KNOWS HIS NAME', VIEW_W / 2, 118, 34, '#f2fbff', 'center', '', 8);
   var rows = [['Time', fmtTime(G.time)], ['People freed', G.freedN + ' / ' + G.tunedN], ['Birds set free', G.birdsN + ' / ' + G.birdTot], ['Cavern shards', G.shardCount + ' / ' + L.shards.length], ['Crimson elixirs', Object.keys(G.elixirs).length + ' / 5'], ['Wounds taken', G.hits + ''], ['Times fallen', G.deaths + '']];
   for(i = 0; i < rows.length; i++){ var show = w > 100 + i * 24 ? 1 : 0; ctx.globalAlpha = a * show; txt(rows[i][0], VIEW_W / 2 - 20, 176 + i * 31, 17, 'rgba(210,225,245,0.9)', 'right'); txt(rows[i][1], VIEW_W / 2 + 20, 176 + i * 31, 19, i === 1 ? '#ffe6b0' : '#aef6ff', 'left', 'bold'); }
   if(w > 240){ ctx.globalAlpha = Math.min(1, (w - 240) / 40); var rk = rankOf(); glowAt('gold', VIEW_W / 2, 422, 220, 0.5); txt('RANK', VIEW_W / 2, 398, 12, 'rgba(255,244,216,0.8)', 'center', '', 6); txt(rk, VIEW_W / 2, 452, 60, '#fff4d8', 'center', 'bold'); }
